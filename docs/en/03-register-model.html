@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register and bit map · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="register-and-bit-map">Register and bit map</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#declaring-a-table">Declaring a table</a></li><li><a href="#four-table-families">Four table families</a></li><li><a href="#what-a-table-entry-describes">What a table entry describes</a></li><li><a href="#pointers-getters-and-setters">Pointers, getters and setters</a></li><li><a href="#holding-registers">Holding Registers</a></li><li><a href="#input-registers">Input Registers</a></li><li><a href="#register-arrays">Register arrays</a></li><li><a href="#fields-in-an-array-of-structures">Fields in an array of structures</a></li><li><a href="#coils">Coils</a></li><li><a href="#discrete-inputs">Discrete Inputs</a></li><li><a href="#coils-and-discrete-inputs-arrays">Coils and Discrete Inputs arrays</a></li><li><a href="#bit-fields-in-an-array-of-structures">Bit fields in an array of structures</a></li><li><a href="#sorting-overlaps-and-table-size">Sorting, overlaps and table size</a></li><li><a href="#address-gaps-in-the-map">Address gaps in the map</a></li><li><a href="#partial-reads-and-writes">Partial reads and writes</a></li><li><a href="#macro-reference">Macro reference</a></li><li><a href="#common-errors">Common errors</a></li><li><a href="#binding-map-fields">Binding map fields</a></li></ul></details>
+<p><a href="../ru/03-register-model.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>Yambex describes the Modbus map with tables. This chapter covers the four table families, common macros,
+sorting, address gaps, partial access, arrays, bit masks and full-write requirements.</p>
+<p>Before starting, see:</p>
+<ul>
+<li><a href="00-overview.html">00-overview.md</a></li>
+<li><a href="01-quick-start.html">01-quick-start.md</a></li>
+<li><a href="02-integration-model.html">02-integration-model.md</a></li>
+</ul>
+<h2 id="declaring-a-table">Declaring a table</h2>
+<p>Use an <a href="technical/x-macro.html">X-macro list</a> to define a field together with its access rules, validation
+and post-write actions. It produces the same tables and can coexist with ordinary entries in one map.
+The following sections use ordinary table declarations.</p>
+<pre><code class="language-c">static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;deviceData.unit),
+    HREG(1, 2, MB_TYPE_FLOAT, &amp;deviceData.pressure)
+};
+</code></pre>
+<p><code>MB_TABLE(Type, name)</code> combines the type, array name and storage placement. In C++11, a static, directly
+addressable table automatically receives <code>constexpr</code>. In C99, with <code>MB_TABLE_IN_RAM</code> or on AVR, the
+declaration uses <code>MB_TABLE_PRE</code> and <code>MB_TABLE_POST</code>. Use ordinary braces. No special end-of-table macro
+is required. Use the same form for bit, access, value-validation and post-write handler tables.
+<code>MB_TABLE_ARRAY(name)</code> passes the array and its element count to the builder. See the complete
+<a href="../../examples/reference/mb_register_tables.h">example covering all tables</a>.</p>
+<p><code>MB_DEFINE_MAP</code> combines table categories, <code>MB_DECLARE_MAP</code> declares the binding in a shared header and
+<code>MB_BIND_MAP</code> binds the map at startup. One description serves C99 and C++11. The source language and
+storage determine when the map is prepared. <a href="technical/static-map-profile.html">One map definition</a>.</p>
+<p>Specify <code>HREG</code> explicitly. A C type alone cannot determine wire word order, scaling or representation.
+Declare permissions and handlers in separate tables. The declaration macro does not generate implicit
+rules. All addresses here are zero-based Modbus offsets. Entering <code>40001</code> does not automatically produce
+zero. Convert the device manual’s notation when defining the map.</p>
+<p>Application structures do not need packing. Field pointers and <code>offsetof</code> account for their actual
+alignment. The structure’s <code>sizeof</code> does not determine the map length. Define conversion explicitly for
+compound types so that alignment padding does not enter the protocol data.</p>
+<h2 id="four-table-families">Four table families</h2>
+<p>Yambex uses a separate table for each Modbus address space.</p>
+<div aria-labelledby="four-table-families" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Modbus address space</th>
+<th scope="col">Contents</th>
+<th scope="col">Table entry type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td>Read/write 16-bit registers</td>
+<td><code>MbHoldingRegItem</code></td>
+</tr>
+<tr>
+<td>Input Registers</td>
+<td>Read-only 16-bit registers</td>
+<td><code>MbInputRegItem</code></td>
+</tr>
+<tr>
+<td>Coils</td>
+<td>Read/write bits</td>
+<td><code>MbCoilItem</code></td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td>Read-only bits</td>
+<td><code>MbDiscreteInputItem</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each table is a C array containing only actual descriptors. The array binding stores the entry count in
+<code>MbTableRefs</code>.</p>
+<pre><code class="language-c">static uint16_t g_temperature_c10;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10),
+};
+</code></pre>
+<h2 id="what-a-table-entry-describes">What a table entry describes</h2>
+<p>One table entry specifies:</p>
+<ul>
+<li>the starting Modbus address</li>
+<li>the range length</li>
+<li>the data type</li>
+<li>a pointer to a value or array</li>
+<li>optional getters and setters</li>
+<li>an optional full-write flag for Holding Registers and Coils.</li>
+</ul>
+<p>For registers, measure the length in 16-bit Modbus registers. For Coils and Discrete Inputs, measure the
+length in Modbus bits.</p>
+<h3 id="descriptor-length">Descriptor length</h3>
+<p>By default, the compact length field limits one entry to <code>127</code> registers or bits. If one
+<code>HREG</code>/<code>IREG</code>/<code>COIL</code>/<code>DI</code> needs a longer range, define this empty macro:</p>
+<pre><code class="language-c">#define MB_EXTENDED_DESCRIPTOR_ROWS
+</code></pre>
+<p>It expands the length field from 8 to 16 bits and raises the limit to <code>32767</code>. The most significant bit
+still holds <code>write_full</code>. Declare entries with the supplied <code>HREG*</code>, <code>IREG*</code>, <code>COIL*</code> and <code>DI*</code> macros.
+In compact mode they reject lengths above <code>127</code> at compile time. In a manually initialized C structure,
+the length can be truncated before <code>mbBuildMap(...)</code> is called.</p>
+<h2 id="pointers-getters-and-setters">Pointers, getters and setters</h2>
+<p>For a simple value, supply a pointer:</p>
+<pre><code class="language-c">static uint16_t g_temperature_c10;
+
+HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10)
+</code></pre>
+<p>For application-specific behavior, supply a getter and a setter:</p>
+<pre><code class="language-c">HREG(0, 1, MB_TYPE_UINT16, NULL, read_speed, write_speed)
+</code></pre>
+<p>A single entry can use both a pointer and a callback. For example, read through a pointer and write
+through a setter:</p>
+<pre><code class="language-c">HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10, NULL, write_temperature_checked)
+</code></pre>
+<p>Or read through a getter and write through a pointer:</p>
+<pre><code class="language-c">HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10, read_temperature_from_sensor, NULL)
+</code></pre>
+<p>For each direction:</p>
+<ul>
+<li>if the getter is absent, use the pointer to read</li>
+<li>if the setter is absent, use the pointer to write</li>
+<li>if a callback is present, use it for that direction.</li>
+</ul>
+<p>Every writable Holding Registers or Coils entry must have a pointer to writable memory or a setter.
+Binding a writable area to <code>const</code> data is an integration error.</p>
+<h3 id="readable-maps-and-synchronization">Readable maps and synchronization</h3>
+<p>Use a direct pointer to a named application field or array whenever practical. For concurrent updates,
+use a mutex shared with all producers. A separate Modbus data store is optional. For the locking
+requirements, see
+<a href="02-integration-model.html#direct-data-access-under-a-mutex">direct access under a mutex</a>.</p>
+<p>The entry should make the address, type and purpose of the data clear. Avoid replacing named fields with
+expressions such as <code>snapshot.bytes + address * 2</code> or reusing the same storage for different groups
+depending on the request. Macros and shared field lists are suitable when they preserve this
+relationship and make verification easier.</p>
+<h2 id="holding-registers">Holding Registers</h2>
+<p>Holding Registers support both reading and writing. Main macros:</p>
+<pre><code class="language-c">HREG(addr, len, type, pointer)
+HREG(addr, len, type, pointer, getter, setter)
+HREG_F(addr, len, type, pointer, write_full)
+HREG_F(addr, len, type, pointer, getter, setter, write_full)
+</code></pre>
+<p><code>HREG_F(...)</code> takes an explicit <code>write_full</code> flag. Select either <code>0</code> or <code>1</code> as the final argument.</p>
+<p>If <code>write_full</code> is <code>1</code>, the write must cover the entire data item. Use this for multi-register values
+that could become invalid if only part of the value changes.</p>
+<p>Example:</p>
+<pre><code class="language-c">static uint32_t g_counter32;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG_F(10, 2, MB_TYPE_UINT32, &amp;g_counter32, 1),
+};
+</code></pre>
+<p>Here <code>MB_TYPE_UINT32</code> occupies two Modbus registers. The <code>write_full</code> policy determines what happens if
+a write covers only one of them.</p>
+<p>For register arrays declared with <code>HREG_A_F(...)</code>, the <code>write_full</code> flag applies to each array element
+individually. For example, each <code>MB_TYPE_FLOAT</code> element occupies two Modbus registers. Writing one whole
+<code>float</code> is a full write. Writing only one register of that <code>float</code> is partial.</p>
+<p>The same rule applies to every fixed-width register type for which <code>mbDataTypeDefaultWordCount(type)</code>
+returns a nonzero element width. For <code>MB_TYPE_STRING</code> and other types without fixed width, <code>write_full</code>
+requires the entire entry window to be written.</p>
+<h2 id="input-registers">Input Registers</h2>
+<p>Input Registers support reads only. Main macros:</p>
+<pre><code class="language-c">IREG(addr, len, type, pointer)
+IREG(addr, len, type, pointer, getter)
+</code></pre>
+<p>There is no setter for Input Registers because Modbus defines no write for this area.</p>
+<p>Example:</p>
+<pre><code class="language-c">static uint16_t g_temperature;
+
+static MB_TABLE_PRE MbInputRegItem g_inputs[] MB_TABLE_POST = {
+    IREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature),
+};
+</code></pre>
+<h2 id="register-arrays">Register arrays</h2>
+<p>Use these macros for scalar arrays:</p>
+<pre><code class="language-c">HREG_A(addr, type, array, count)
+HREG_A_FROM(addr, type, array, first, count)
+HREG_A_F(addr, type, array, count, write_full)
+HREG_A_F_FROM(addr, type, array, first, count, write_full)
+
+IREG_A(addr, type, array, count)
+IREG_A_FROM(addr, type, array, first, count)
+</code></pre>
+<p><code>count</code> counts array elements. It does not count bytes or Modbus registers. The element type determines
+its width in Modbus registers.</p>
+<p>Select a macro as follows:</p>
+<ul>
+<li><code>HREG_A(...)</code> and <code>IREG_A(...)</code> expose an array starting at element zero</li>
+<li><code>HREG_A_FROM(...)</code> and <code>IREG_A_FROM(...)</code> expose a window starting at element <code>first</code></li>
+<li><code>HREG_A_F(...)</code> adds <code>write_full</code>, which requires whole elements for fixed-width register arrays</li>
+<li><code>HREG_A_F_FROM(...)</code> combines an array window with <code>write_full</code>.</li>
+</ul>
+<div aria-labelledby="register-arrays" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col" style="text-align:right">Registers per element</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_TYPE_UINT8</code>, <code>MB_TYPE_INT8</code></td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT16</code>, <code>MB_TYPE_INT16</code></td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT32</code>, <code>MB_TYPE_INT32</code>, <code>MB_TYPE_FLOAT</code></td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT64</code>, <code>MB_TYPE_INT64</code></td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Example:</p>
+<pre><code class="language-c">static uint16_t g_samples[150];
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG_A_FROM(100, MB_TYPE_UINT16, g_samples, 145, 5),
+};
+</code></pre>
+<p>This entry exposes <code>g_samples[145]..g_samples[149]</code> as Modbus registers <code>100..104</code>.</p>
+<p><code>HREG_A(...)</code> describes a contiguous scalar array. For the same named field in each element of a
+structure array, use <code>HREG_FIELD_A(...)</code> as described below. To transfer a whole structure as an
+application-defined type, see the <a href="04-data-types-and-callbacks.html">type guide</a>.</p>
+<h2 id="fields-in-an-array-of-structures">Fields in an array of structures</h2>
+<p>Use one macro for repeated entries with direct pointers:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem holdings[] MB_TABLE_POST = {
+    HREG_FIELD_A(38, MB_TYPE_UINT16, deviceData.emcc, unit, 6),
+    HREG_FIELD_A(44, MB_TYPE_UINT16, deviceData.emcc, gas, 6),
+    HREG_FIELD_A(50, MB_TYPE_FLOAT, deviceData.emcc, threshold[0], 6),
+    HREG_FIELD_A(62, MB_TYPE_FLOAT, deviceData.emcc, threshold[1], 6),
+};
+</code></pre>
+<p>Here <code>deviceData.emcc</code> is an actual array of at least six structures. Fields <code>unit</code> and <code>gas</code> have type
+<code>uint16_t</code>. Field <code>threshold</code> is an array of <code>float</code>. The first entry exposes <code>emcc[0].unit</code> through
+<code>emcc[5].unit</code> at addresses <code>38</code> through <code>43</code>. The third exposes <code>threshold[0]</code> from those same elements
+at addresses <code>50, 52, …, 60</code>. The structure size and padding between fields do not affect the map.</p>
+<p>The macro expands into <code>count</code> ordinary descriptors. Each points to the original field. Expansion
+creates neither data copies nor getters or setters. The table occupies the same storage as individually
+declared entries. The application must still synchronize access, for example by sharing a mutex with
+tasks that update these fields. The macro does not lock the data or make the group atomic.</p>
+<p>Available forms:</p>
+<pre><code class="language-c">HREG_FIELD_A(addr, type, array, field, count)
+HREG_FIELD_A_FROM(addr, type, array, field, first, count)
+HREG_FIELD_A_F(addr, type, array, field, count, write_full)
+HREG_FIELD_A_F_FROM(addr, type, array, field, first, count, write_full)
+IREG_FIELD_A(addr, type, array, field, count)
+IREG_FIELD_A_FROM(addr, type, array, field, first, count)
+</code></pre>
+<p><code>_FROM</code> starts at index <code>first</code> and retains <code>addr</code> as the first address. For example,
+<code>HREG_FIELD_A_FROM(100, MB_TYPE_UINT16, deviceData.emcc, unit, 2, 3)</code> exposes elements <code>2</code> through <code>4</code>
+at addresses <code>100</code> through <code>102</code>. With <code>write_full = 1</code>, the <code>_F</code> forms require a full write of each
+affected field. For <code>float</code>, a full write covers both registers of one value. It need not cover every
+field in the group. Follow the call with a comma as you would for <code>HREG(...)</code>.</p>
+<p>Requirements:</p>
+<ul>
+<li><code>count</code> must be an unsuffixed decimal integer from <code>1</code> through <code>256</code> or a macro expanding to such an
+integer. For example, <code>#define EMCC_COUNT 6</code> is valid. <code>6u</code>, <code>(6)</code>, <code>3 + 3</code>, <code>sizeof(...)</code> and
+enumeration constants are invalid here. The preprocessor uses the count to select an expansion. Split
+a longer array into several nonoverlapping <code>_FROM</code> windows.</li>
+<li><code>addr</code> and <code>first</code> must be nonnegative integer constant expressions. Pass an actual fixed-size array
+for <code>array</code>. A pointer is insufficient. Keep the object valid for the lifetime of the map.</li>
+<li><code>field</code> selects a scalar of built-in type <code>uint8_t</code>, <code>int8_t</code>, <code>uint16_t</code>, <code>int16_t</code>, <code>uint32_t</code>,
+<code>int32_t</code>, <code>float</code>, <code>uint64_t</code> or <code>int64_t</code>. The <code>MB_TYPE_*</code> variants with explicit byte order, a
+nested field such as <code>settings.limit</code> and an element such as <code>threshold[0]</code> are valid. Compound fields
+whose types appear in <code>YAMBEX_USER_TYPES</code> are also valid, as shown below. These macros cannot describe
+unregistered structures, strings, entire arrays or C bit-fields.</li>
+<li>Specify <code>type</code> as an <code>MB_TYPE_*</code> identifier or a macro expanding to one. Do not pass a numeric ID, an
+expression or an additional enumeration constant in place of the type name. Expansion uses the name to
+select metadata.</li>
+<li>Holding Registers fields must be writable. Input Registers can reference <code>const</code> data. For application
+callbacks, use the ordinary <code>HREG(...)</code> and <code>IREG(...)</code> forms.</li>
+</ul>
+<p>Before narrowing to <code>uint16_t</code>, compile-time checks cover field size, <code>MB_LONGEST_TYPE_BYTES</code>, the outer
+array window and the final address, including <code>65535</code>. C++11 and C11 also check the field against the
+registered type. With GCC, this check is available in C99 as well. Other C99 compilers check size.
+Verify type compatibility separately. C++11 and GCC reject a pointer passed in place of an array. With
+other C compilers, the caller must enforce this requirement. Check indices inside <code>field</code>, such as
+<code>threshold[0]</code>. The macros do not check nested array bounds.</p>
+<p>See <a href="technical/macro-dispatch.html#expanding-fields-of-an-array">Macro expansion</a> for details.</p>
+<h3 id="composite-field-with-a-registered-type">Composite field with a registered type</h3>
+<p>Given the following application catalog:</p>
+<pre><code class="language-c">#define YAMBEX_USER_TYPES(X) \
+    X(MEASUREMENT, 0x80u, DeviceMeasurement, measurement, 4u, \
+      ModbusMeasurementCodec, ModbusMeasurementCodec)
+</code></pre>
+<p>the map can use a single entry:</p>
+<pre><code class="language-c">HREG_FIELD_A(5, MB_TYPE_MEASUREMENT, deviceData.emcc, measurement, 6),
+</code></pre>
+<p>This creates six descriptors, each four registers wide, with addresses <code>5, 9, 13, 17, 21, 25</code> and
+pointers to <code>emcc[i].measurement</code>. Declare <code>DeviceMeasurement</code> and the conversion functions in the
+application type header. Use one function for both directions only if it implements both conversions.
+Otherwise specify different functions in the catalog. Include this catalog through the common
+configuration for every application and library translation unit.</p>
+<p>The descriptor length comes from <code>words</code>. The size of the native object comes from
+<code>sizeof(DeviceMeasurement)</code>. For example, a 6-byte object can have an 8-byte wire representation. The
+stride between structures in the array can differ from either size. The macro does not calculate field
+pointers from the Modbus length. The usual catalog and <code>MB_LONGEST_TYPE_BYTES</code> capacity requirements
+apply. The checks cover both the native object and the wire representation.</p>
+<p><code>IREG_FIELD_A</code>, <code>_FROM</code> and the <code>_F</code> variants are supported. A full write covers all registers of one
+compound value. The standard conversions, partial-write rules and write policies apply. The macro
+creates no separate array or snapshot. It uses <code>MbValue</code> working storage as for an ordinary <code>HREG</code>. On
+an C99 compiler without type-compatibility checking, size is checked automatically. Verify the type
+separately.</p>
+<p>For compound entries or a custom layout, you can also use:</p>
+<pre><code class="language-c">#define EMCC_MEASUREMENT_ROW(index, base) \
+    HREG((base) + 4U * (index), 4, MB_TYPE_MEASUREMENT, \
+         &amp;deviceData.emcc[index].measurement)
+static MB_TABLE_PRE MbHoldingRegItem holdings[] MB_TABLE_POST = {
+    MB_TABLE_REPEAT(6, EMCC_MEASUREMENT_ROW, 5),
+};
+#undef EMCC_MEASUREMENT_ROW
+</code></pre>
+<p>This produces the same addresses and pointers as the single-line form above. The application macro can
+specify another address stride, different fields and data callbacks. Check custom address arithmetic and
+indices yourself. <code>MB_TABLE_REPEAT</code> only repeats entries. For identical compound fields, prefer
+<code>HREG_FIELD_A</code> with metadata and bounds checks.</p>
+<h2 id="coils">Coils</h2>
+<p>Coils support bit reads and writes. The application can store them as individual Boolean values or bit
+masks.</p>
+<p>Main macros:</p>
+<pre><code class="language-c">COIL(addr, bit_count, bit_type, pointer)
+COIL(addr, bit_count, bit_type, pointer, getter, setter)
+COIL_F(addr, bit_count, bit_type, pointer, write_full)
+COIL_F(addr, bit_count, bit_type, pointer, getter, setter, write_full)
+</code></pre>
+<p>Use <code>bit_type</code> to select storage:</p>
+<div aria-labelledby="coils" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Application storage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_BIT_TYPE_BOOL</code></td>
+<td>One byte per Modbus bit</td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD8</code></td>
+<td>Bit mask in <code>uint8_t</code></td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD16</code></td>
+<td>Bit mask in <code>uint16_t</code></td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD32</code></td>
+<td>Bit mask in <code>uint32_t</code></td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD64</code></td>
+<td>Bit mask in <code>uint64_t</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Example using a bit mask:</p>
+<pre><code class="language-c">static uint8_t g_relay_mask;
+
+static MB_TABLE_PRE MbCoilItem g_coils[] MB_TABLE_POST = {
+    COIL(0, 8, MB_BIT_TYPE_BITFIELD8, &amp;g_relay_mask),
+};
+</code></pre>
+<p>Here one <code>uint8_t</code> holds 8 Coils. Bit <code>0</code> of the value corresponds to the first Coil in the table entry.</p>
+<p>Example using individual Boolean values:</p>
+<pre><code class="language-c">static uint8_t g_relay_state[4];
+
+static MB_TABLE_PRE MbCoilItem g_coils[] MB_TABLE_POST = {
+    COIL(20, 4, MB_BIT_TYPE_BOOL, g_relay_state),
+};
+</code></pre>
+<p>Each array element stores one Modbus bit.</p>
+<h2 id="discrete-inputs">Discrete Inputs</h2>
+<p>Discrete Inputs support reads only. They use the Coil storage formats without a setter.</p>
+<p>Main macros:</p>
+<pre><code class="language-c">DI(addr, bit_count, bit_type, pointer)
+DI(addr, bit_count, bit_type, pointer, getter)
+</code></pre>
+<p>Example:</p>
+<pre><code class="language-c">static uint16_t g_input_mask;
+
+static MB_TABLE_PRE MbDiscreteInputItem g_inputs[] MB_TABLE_POST = {
+    DI(0, 16, MB_BIT_TYPE_BITFIELD16, &amp;g_input_mask),
+};
+</code></pre>
+<h2 id="coils-and-discrete-inputs-arrays">Coils and Discrete Inputs arrays</h2>
+<p>Use these array macros for bit address spaces:</p>
+<pre><code class="language-c">COIL_A(addr, bit_type, array, count)
+COIL_A_FROM(addr, bit_type, array, first, count)
+COIL_A_F(addr, bit_type, array, count, write_full)
+COIL_A_F_FROM(addr, bit_type, array, first, count, write_full)
+
+DI_A(addr, bit_type, array, count)
+DI_A_FROM(addr, bit_type, array, first, count)
+</code></pre>
+<p>For <code>MB_BIT_TYPE_BOOL</code>, <code>count</code> counts Modbus bits. For <code>MB_BIT_TYPE_BITFIELD8/16/32/64</code>, <code>count</code> counts
+array elements. The number of Modbus bits is <code>count * mask_width</code>.</p>
+<p>Example:</p>
+<pre><code class="language-c">static uint8_t g_masks[4];
+
+static MB_TABLE_PRE MbCoilItem g_coils[] MB_TABLE_POST = {
+    COIL_A(0, MB_BIT_TYPE_BITFIELD8, g_masks, 4),
+};
+</code></pre>
+<p>This entry exposes 32 Coils in 4 elements of 8 bits each.</p>
+<h2 id="bit-fields-in-an-array-of-structures">Bit fields in an array of structures</h2>
+<p>Use direct-pointer forms for the same named field in several structures:</p>
+<pre><code class="language-c">COIL_FIELD_A(addr, bit_type, array, field, count)
+COIL_FIELD_A_FROM(addr, bit_type, array, field, first, count)
+COIL_FIELD_A_F(addr, bit_type, array, field, count, write_full)
+COIL_FIELD_A_F_FROM(addr, bit_type, array, field, first, count, write_full)
+DI_FIELD_A(addr, bit_type, array, field, count)
+DI_FIELD_A_FROM(addr, bit_type, array, field, first, count)
+</code></pre>
+<p>For example, for six devices:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbCoilItem coils[] MB_TABLE_POST = {
+    COIL_FIELD_A(0, MB_BIT_TYPE_BOOL, deviceData.emcc, enabled, 6),
+    COIL_FIELD_A(32, MB_BIT_TYPE_BITFIELD16, deviceData.emcc, flags, 6),
+};
+static MB_TABLE_PRE MbDiscreteInputItem inputs[] MB_TABLE_POST = {
+    DI_FIELD_A(0, MB_BIT_TYPE_BOOL, deviceData.emcc, alarm, 6),
+};
+</code></pre>
+<p>Fields <code>enabled</code> and <code>alarm</code> must have type <code>bool</code> or <code>uint8_t</code> and occupy one byte. Each occupies one
+Modbus address. Field <code>flags</code> has type <code>uint16_t</code>. Each element occupies 16 addresses, so the
+descriptors start at <code>32, 48, 64, 80, 96, 112</code>. For other mask widths, use <code>MB_BIT_TYPE_BITFIELD8/32/64</code>
+and the corresponding unsigned integer type. Nested fields and array elements within a structure are
+also valid.</p>
+<p>Each call creates <code>count</code> ordinary descriptors. The <code>count</code> and <code>first</code> parameters, array lifetime,
+outer bounds checks and compiler limitations are the same as for
+<a href="#fields-in-an-array-of-structures">Holding Registers fields</a>. The macro also checks that the type is
+enabled by <code>MB_LONGEST_BIT_TYPE_BYTES</code>. Coil fields must be writable. Discrete Inputs can reference
+<code>const</code>.</p>
+<p><code>BITFIELD*</code> exposes the entire mask. It cannot select one bit within it. C bit-fields such as
+<code>unsigned alarm : 1</code> are unsupported because they have no address. With <code>write_full = 1</code>, a write must
+cover each affected mask in full. Without this flag, a partial write preserves the other bits under the
+usual core rules. Tasks that change adjacent bits in the same mask must use the shared mutex too. These
+macros add no copying, locking or atomic operations.</p>
+<p>See the <a href="05-access-and-validation.html#repeating-rule-entries">rules chapter</a> for repeated access,
+validation, post-write and broadcast permission entries.</p>
+<h2 id="sorting-overlaps-and-table-size">Sorting, overlaps and table size</h2>
+<p>Addresses lie in the range <code>0..65535</code>. The final address of a nonempty range must not exceed <code>65535</code>. A
+range can end at <code>65535</code>.</p>
+<p>Apply these table rules:</p>
+<ul>
+<li>sort entries by ascending Modbus address</li>
+<li>keep entry ranges disjoint</li>
+<li>give each entry a nonzero length</li>
+<li>supply the exact active entry count for each bound table</li>
+<li>keep access rule ranges disjoint and consistent with the data tables</li>
+<li>sort validation rules by nondecreasing <code>first_addr</code>. Rules can overlap, in which case the same address
+undergoes several checks in sequence.</li>
+</ul>
+<p><code>mbBuildMap(...)</code> is the map builder. Category binding functions take explicit pointer/count pairs. For
+an actual C/C++ array, <code>MB_TABLE_ARRAY(array)</code> calculates the active count with <code>sizeof</code>. For a pointer,
+pass the pointer and count explicitly. The builder visits exactly <code>active_count</code> entries without looking
+for a sentinel. In C++, constant-expression checks can catch some errors before the map builder runs.</p>
+<h2 id="address-gaps-in-the-map">Address gaps in the map</h2>
+<p>Entries can be contiguous or separated by gaps.</p>
+<p>Example:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_a),
+    HREG(10, 1, MB_TYPE_UINT16, &amp;g_b),
+};
+</code></pre>
+<p>Addresses <code>1..9</code> are unmapped in this example.</p>
+<p>The configuration determines what happens if a read or write spans a gap:</p>
+<ul>
+<li>without gap support, a request spanning an unmapped address returns a Modbus exception</li>
+<li>with gap support, a read can return the configured fill value</li>
+<li>a write spanning a gap can be rejected or partially ignored, depending on the build policy.</li>
+</ul>
+<p>See the <a href="06-configuration.html">configuration reference</a> for the exact settings.</p>
+<h2 id="partial-reads-and-writes">Partial reads and writes</h2>
+<p>Partial reads are permitted. For example, if <code>uint32_t</code> occupies two Modbus registers, the client can
+read either register separately.</p>
+<p>Partial-write behavior depends on the address space and entry flags:</p>
+<ul>
+<li>an ordinary Holding Registers or Coils range permits partial writes</li>
+<li>an entry marked <code>write_full = 1</code> has special partial-write handling</li>
+<li>for fixed-width register arrays, full-write checks apply per element. A complete <code>uint32</code> or <code>float</code>
+can be written individually, but half an element is incomplete</li>
+<li>under the strict policy, an incomplete write to a full-write item returns a Modbus exception</li>
+<li>under the skip policy, that item remains unchanged and the client receives a normal write
+acknowledgment.</li>
+</ul>
+<p>For critical multi-register values, use the strict policy when success must confirm that the value was
+applied.</p>
+<h2 id="macro-reference">Macro reference</h2>
+<div aria-labelledby="macro-reference" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Task</th>
+<th scope="col">Macro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Register through a pointer</td>
+<td><code>HREG(addr, len, type, pointer)</code></td>
+</tr>
+<tr>
+<td>Holding Register through a getter and setter</td>
+<td><code>HREG(addr, len, type, pointer, getter, setter)</code></td>
+</tr>
+<tr>
+<td>Holding Register requiring a full write</td>
+<td><code>HREG_F(...)</code></td>
+</tr>
+<tr>
+<td>Input Register through a pointer</td>
+<td><code>IREG(addr, len, type, pointer)</code></td>
+</tr>
+<tr>
+<td>Input Register through a getter</td>
+<td><code>IREG(addr, len, type, pointer, getter)</code></td>
+</tr>
+<tr>
+<td>Holding Registers array</td>
+<td><code>HREG_A(...)</code>, <code>HREG_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Holding Registers array requiring whole-element writes</td>
+<td><code>HREG_A_F(...)</code>, <code>HREG_A_F_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Same named field in each element of a structure array</td>
+<td><code>HREG_FIELD_A(...)</code>, <code>IREG_FIELD_A(...)</code> and the <code>_FROM</code> and <code>_F</code> variants</td>
+</tr>
+<tr>
+<td>Input Registers array</td>
+<td><code>IREG_A(...)</code>, <code>IREG_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Coil through a pointer</td>
+<td><code>COIL(addr, bit_count, bit_type, pointer)</code></td>
+</tr>
+<tr>
+<td>Coil through a getter and setter</td>
+<td><code>COIL(addr, bit_count, bit_type, pointer, getter, setter)</code></td>
+</tr>
+<tr>
+<td>Coil requiring a full write</td>
+<td><code>COIL_F(...)</code></td>
+</tr>
+<tr>
+<td>Discrete Input through a pointer</td>
+<td><code>DI(addr, bit_count, bit_type, pointer)</code></td>
+</tr>
+<tr>
+<td>Discrete Input through a getter</td>
+<td><code>DI(addr, bit_count, bit_type, pointer, getter)</code></td>
+</tr>
+<tr>
+<td>Coil array</td>
+<td><code>COIL_A(...)</code>, <code>COIL_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Coil array requiring a full-entry write</td>
+<td><code>COIL_A_F(...)</code>, <code>COIL_A_F_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Discrete Inputs array</td>
+<td><code>DI_A(...)</code>, <code>DI_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Register access rule</td>
+<td><code>AREG(first_addr, reg_count, read_level, write_level)</code></td>
+</tr>
+<tr>
+<td>Bit access rule</td>
+<td><code>ABIT(first_addr, bit_count, read_level, write_level)</code></td>
+</tr>
+<tr>
+<td>Permitted Holding Register value range</td>
+<td><code>VREG_RANGE_U(...)</code>, <code>VREG_RANGE_S(...)</code>, <code>VREG_RANGE_F(...)</code></td>
+</tr>
+<tr>
+<td>Allowed-bit mask for a Holding Register</td>
+<td><code>VREG_MASK(...)</code></td>
+</tr>
+<tr>
+<td>List of permitted Holding Register values</td>
+<td><code>VREG_LIST_REF(...)</code></td>
+</tr>
+<tr>
+<td>Custom Holding Register validation</td>
+<td><code>VREG_USER(...)</code></td>
+</tr>
+<tr>
+<td>Validation of a Coil write</td>
+<td><code>VCOIL(...)</code>, <code>VCOIL_USER(...)</code>, <code>VCOIL_MASK(...)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="common-errors">Common errors</h2>
+<div aria-labelledby="common-errors" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Symptom</th>
+<th scope="col">Likely cause</th>
+<th scope="col">What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mbBuildMap(...)</code> returns an error</td>
+<td>Invalid table pointer/count pair</td>
+<td>Check the array form or the function with the <code>Count</code> suffix</td>
+</tr>
+<tr>
+<td><code>mbBuildMap(...)</code> returns an error</td>
+<td>Entries are out of order</td>
+<td>Check entry start addresses</td>
+</tr>
+<tr>
+<td><code>mbBuildMap(...)</code> returns an error</td>
+<td>Ranges overlap</td>
+<td>Check each entry’s address and length</td>
+</tr>
+<tr>
+<td>Reads succeed but writes fail</td>
+<td>The entry has no write path</td>
+<td>Check for a writable pointer or a setter</td>
+</tr>
+<tr>
+<td>Coils appear in the wrong order</td>
+<td>Bit-mask storage and Boolean-array storage were confused</td>
+<td>Compare <code>MB_BIT_TYPE_BOOL</code> and <code>MB_BIT_TYPE_BITFIELD*</code></td>
+</tr>
+<tr>
+<td>The array spans the wrong number of addresses</td>
+<td><code>count</code> was interpreted as bytes</td>
+<td><code>count</code> counts array elements</td>
+</tr>
+<tr>
+<td>A structure cannot be mapped with <code>HREG_A</code></td>
+<td><code>HREG_A</code> is intended for scalar arrays</td>
+<td>Use <code>HREG_FIELD_A</code> for individual fields or an application type for the entire structure</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="binding-map-fields">Binding map fields</h2>
+<p>Choose the <a href="04-data-types-and-callbacks.html">data representation</a> and
+<a href="../CONTEXT_GUIDE_EN.html">field access method</a>. Then define the
+<a href="05-access-and-validation.html">access and validation rules</a>.</p>
+<p>To select a table form, see the <a href="../registers/REGISTER_CAPABILITIES_EN.html">entry reference</a>. For
+preparation order in C99 and C++11, see the <a href="technical/static-map-profile.html">static map guide</a>. For a
+field and its rules in one entry, use an <a href="technical/x-macro.html">X-macro definition</a>.</p>
+<p><a href="../UML_DIAGRAMS.en.html#reading-registers">Register read diagram</a>.</p>
+</main></div></body></html>

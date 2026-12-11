@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Приём и передача Modbus RTU · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="приём-и-передача-modbus-rtu">Приём и передача Modbus RTU</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82-crc">Расчёт CRC</a></li><li><a href="#%D1%81%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5-%D0%BF%D0%BE%D1%82%D0%BE%D0%BA%D0%B0">Состояние потока</a></li><li><a href="#%D0%BB%D0%B8%D0%BD%D0%B5%D0%B9%D0%BD%D1%8B%D0%B9-%D0%B8-%D0%BA%D0%BE%D0%BB%D1%8C%D1%86%D0%B5%D0%B2%D0%BE%D0%B9-%D0%B1%D1%83%D1%84%D0%B5%D1%80%D1%8B">Линейный и кольцевой буферы</a></li><li><a href="#%D0%B0%D0%B4%D1%80%D0%B5%D1%81%D0%B0">Адреса</a></li></ul></details>
+<p><a href="../en/09-rtu-stream-check.html">English</a></p>
+<p>Драйвер последовательной линии накапливает адрес, код функции, данные и два байта контрольной суммы CRC. Задайте интервалы RTU для выбранной скорости и формата символа. Границу между кадрами определяет тишина на линии. Совпадение CRC само по себе не подтверждает, что отправитель закончил кадр. Если в изделии используется RS-485, переключайте направление после физического завершения передачи, когда последний символ покинул передатчик.</p>
+<p><strong>Slave.</strong> Передайте полный кадр в <code>mbProcessFrame</code>. Функция отправки должна принять весь ответ или сообщить об отказе. При асинхронной передаче скопируйте данные в буфер, которым драйвер владеет до завершения. Операция с общим массивом требует отдельного согласования условий повторного использования.</p>
+<p><strong>Master.</strong> Проверьте владельца буфера приёма до разрешения DMA. Доставьте события с номером операции и фактическими отметками времени через <code>mbMasterOnTx</code> и <code>mbMasterOnRtuRx</code>. Для кадра целиком примените <code>MB_MASTER_RX_START | MB_MASTER_RX_END</code>. При недопустимой паузе внутри кадра адаптер сообщает <code>MB_MASTER_RX_BAD_GAP</code>. Срок ответа отсчитывается от завершения отправки запроса. <a href="../MASTER_GUIDE_RU.html">Владение буферами и восстановление линии</a>.</p>
+<h2 id="расчёт-crc">Расчёт CRC</h2>
+<pre><code class="language-c">uint16_t crc = mbCrcInit();
+for (uint16_t i = 0u; i &lt; rx_len; ++i) {
+    crc = mbCrcUpdate(crc, rx[i]);
+}
+</code></pre>
+<p>Для полного кадра, включая CRC, <code>mbRtuCrcIsComplete(crc)</code> проверяет нулевой
+остаток. Корректный CRC сам по себе не доказывает конец кадра или допустимость
+команды. <code>MB_CRC_LOOKUP_TABLE</code> выбирает табличный расчёт; без него используется
+побитовый расчёт.</p>
+<h2 id="состояние-потока">Состояние потока</h2>
+<p>После начала нового кадра вызовите <code>mbRtuStreamCheckInit(...)</code>.
+Каждый принятый байт передайте в <code>mbRtuStreamCheckUpdate(...)</code>.
+После определения границы получите <code>MbRtuStreamResult</code> через
+<code>mbRtuStreamCheckResult(&amp;mb, &amp;check)</code>.</p>
+<div aria-labelledby="состояние-потока" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Статус</th>
+<th scope="col">Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_RTU_STREAM_NOT_READY</code></td>
+<td>Недостаточная длина для известной формы запроса либо превышение максимума.</td>
+</tr>
+<tr>
+<td><code>MB_RTU_STREAM_INVALID</code></td>
+<td>Длина достаточна для проверки, но CRC не совпал.</td>
+</tr>
+<tr>
+<td><code>MB_RTU_STREAM_NOT_FOR_US</code></td>
+<td>CRC корректен, адрес относится к другому устройству.</td>
+</tr>
+<tr>
+<td><code>MB_RTU_STREAM_PROCESSABLE</code></td>
+<td>Кадр можно передать основной обработке.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Поле <code>validation_status</code> уточняет причину. <code>PROCESSABLE</code> допускает
+неподдержанную команду: ядро может сформировать исключение для адресного запроса.
+Четырёхбайтовый префикс FC3 ещё не содержит полного запроса и получает
+<code>NOT_READY</code>, даже если CRC этих четырёх байтов совпадает.</p>
+<h2 id="линейный-и-кольцевой-буферы">Линейный и кольцевой буферы</h2>
+<p>Если кадр занимает непрерывный участок, передайте его начальный адрес и длину.
+Не передавайте начало всего накопителя, если кадр начинается внутри него.
+Если кадр пересекает конец кольцевого массива, скопируйте его в линейный буфер
+либо включите <code>MB_FEATURE_FRAME_READER</code>.</p>
+<p>Функция чтения копирует запрошенное число байтов по смещению от начала кадра
+и возвращает ноль при успехе. Пример с проверкой границ:</p>
+<pre><code class="language-c">typedef struct {
+    const uint8_t* ring;
+    uint16_t size;
+    uint16_t start;
+    uint16_t length;
+} AppRingFrame;
+
+static int8_t read_ring_frame(uint16_t offset, uint8_t* dst,
+                              uint16_t len, void* ctx)
+{
+    const AppRingFrame* frame = (const AppRingFrame*)ctx;
+    if (!frame || !frame-&gt;ring || !dst || frame-&gt;size == 0u ||
+        frame-&gt;start &gt;= frame-&gt;size || frame-&gt;length &gt; frame-&gt;size ||
+        (uint32_t)offset + len &gt; frame-&gt;length) {
+        return -1;
+    }
+    for (uint16_t i = 0u; i &lt; len; ++i) {
+        uint32_t index = (uint32_t)frame-&gt;start + offset + i;
+        dst[i] = frame-&gt;ring[index % frame-&gt;size];
+    }
+    return 0;
+}
+</code></pre>
+<p>Передайте эту функцию, контекст и длину в <code>mbProcessFrameFromReader(...)</code>
+согласно сигнатуре в <code>yambex.h</code>. Всё содержимое кадра должно оставаться
+неизменным до возврата. Приём DMA не должен перезаписывать читаемый участок.
+Источник не должен перекрываться с выходным массивом.</p>
+<p>Для общего непрерывного массива обычного <code>mbProcessFrame(...)</code> нужен
+<code>MB_SHARED_FRAME_BUFFER</code>, несовместимый при компиляции с
+<code>MB_CLEAR_INPUT_AFTER_PROCESS</code> и <code>MB_CLEAR_OUTPUT_AFTER_SEND</code>.
+Частичное перекрытие запрещено всегда.</p>
+<h2 id="адреса">Адреса</h2>
+<p>Чужие RTU-адреса — нормальный трафик общей линии. Основная обработка игнорирует
+их до полного расчёта CRC. Потоковая проверка может уже иметь рассчитанный CRC
+и вернуть <code>NOT_FOR_US</code>.</p>
+<p>Адрес <code>0</code> означает широковещательный запрос RTU. Поле <code>is_broadcast</code> отмечает
+его; ответа не будет. При <code>MB_DISABLE_BROADCAST</code> адрес <code>0</code> игнорируется.
+Потоковая проверка не выполняет запись и не отменяет обычные ограничения карты.</p>
+<p>Пример целого приёмного слоя:
+<a href="../../examples/08_rx_buffer_pipeline/index.html">08_rx_buffer_pipeline</a>.
+Подробный контракт: <a href="02-integration-model.html">модель интеграции</a>.</p>
+</main></div></body></html>

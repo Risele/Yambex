@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table macro dispatch · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="table-macro-dispatch">Table macro dispatch</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#what-belongs-to-the-api">What belongs to the API</a></li><li><a href="#why-the-macros-use-dispatch">Why the macros use dispatch</a></li><li><a href="#counting-arguments">Counting arguments</a></li><li><a href="#coil-example">COIL(...) example</a></li><li><a href="#incorrect-argument-count">Incorrect argument count</a></li><li><a href="#register-macros">Register macros</a></li><li><a href="#bit-area-macros">Bit-area macros</a></li><li><a href="#array-macros">Array macros</a></li><li><a href="#expanding-fields-of-an-array">Expanding fields of an array</a></li><li><a href="#repeating-entries-in-other-tables">Repeating entries in other tables</a></li><li><a href="#callback-fields-and-entry-sizes">Callback fields and entry sizes</a></li><li><a href="#c-and-c">C and C++</a></li><li><a href="#practical-rule">Practical rule</a></li><li><a href="#further-reading">Further reading</a></li></ul></details>
+<p><a href="../../ru/technical/macro-dispatch.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>This chapter explains how the public table macros <code>HREG(...)</code>, <code>IREG(...)</code>, <code>COIL(...)</code>, <code>DI(...)</code> and
+their variants expand. Use it when reading the library headers or diagnosing a preprocessor error.</p>
+<p>Before starting, see:</p>
+<ul>
+<li><a href="../03-register-model.html">../03-register-model.md</a></li>
+<li><a href="../04-data-types-and-callbacks.html">../04-data-types-and-callbacks.md</a></li>
+</ul>
+<p>Relevant source files:</p>
+<ul>
+<li><a href="../../technical/MACRO_DISPATCH.en.html">../../technical/MACRO_DISPATCH.md</a></li>
+<li><a href="../../../src/yambex/mb_register_item.h">../../../src/yambex/mb_register_item.h</a></li>
+<li><a href="../../../src/yambex/mb_register_field.h">../../../src/yambex/mb_register_field.h</a></li>
+<li><a href="../../../src/yambex/mb_field_types.h">../../../src/yambex/mb_field_types.h</a></li>
+<li><a href="../../../src/yambex/mb_bit_field.h">../../../src/yambex/mb_bit_field.h</a></li>
+<li><a href="../../../src/yambex/mb_table_repeat.h">../../../src/yambex/mb_table_repeat.h</a></li>
+<li><a href="../../../src/yambex/mb_pp_repeat.h">../../../src/yambex/mb_pp_repeat.h</a></li>
+<li><a href="../../../src/yambex/mb_bit_item.h">../../../src/yambex/mb_bit_item.h</a></li>
+</ul>
+<h2 id="what-belongs-to-the-api">What belongs to the API</h2>
+<p>In application code, use the short public macros:</p>
+<ul>
+<li><code>HREG(...)</code>, <code>HREG_F(...)</code>, <code>IREG(...)</code>;</li>
+<li><code>HREG_A(...)</code>, <code>HREG_A_FROM(...)</code>, <code>HREG_A_F(...)</code>, <code>HREG_A_F_FROM(...)</code>;</li>
+<li><code>IREG_A(...)</code>, <code>IREG_A_FROM(...)</code>;</li>
+<li><code>HREG_FIELD_A(...)</code>, <code>HREG_FIELD_A_FROM(...)</code>, <code>HREG_FIELD_A_F(...)</code>, <code>HREG_FIELD_A_F_FROM(...)</code>,
+<code>IREG_FIELD_A(...)</code>, <code>IREG_FIELD_A_FROM(...)</code>;</li>
+<li><code>COIL(...)</code>, <code>COIL_F(...)</code>, <code>DI(...)</code>;</li>
+<li><code>COIL_A(...)</code>, <code>COIL_A_FROM(...)</code>, <code>COIL_A_F(...)</code>, <code>COIL_A_F_FROM(...)</code>;</li>
+<li><code>DI_A(...)</code>, <code>DI_A_FROM(...)</code>;</li>
+<li><code>COIL_FIELD_A(...)</code>, <code>COIL_FIELD_A_FROM(...)</code>, <code>COIL_FIELD_A_F(...)</code>, <code>COIL_FIELD_A_F_FROM(...)</code>,
+<code>DI_FIELD_A(...)</code>, <code>DI_FIELD_A_FROM(...)</code>;</li>
+<li><code>MB_TABLE_REPEAT(...)</code>, <code>MB_RULE_REPEAT(...)</code>, <code>MB_RANGE_REPEAT(...)</code>;</li>
+<li><code>AREG(...)</code>, <code>ABIT(...)</code>, <code>VREG_*</code>, <code>VCOIL(...)</code>.</li>
+</ul>
+<p>Internal names such as <code>MB_HREG_4</code>, <code>MB_HREG_6</code>, <code>MB_COIL_4</code>, <code>MB_COIL_INIT</code> and <code>MB_REG_PP_NARG</code> are
+outside the public API. The C preprocessor uses them to select the correct table entry initializer.</p>
+<h2 id="why-the-macros-use-dispatch">Why the macros use dispatch</h2>
+<p>One public macro can accept several argument lists.</p>
+<p>For example, <code>HREG(...)</code>:</p>
+<pre><code class="language-c">HREG(addr, len, type, pointer)
+HREG(addr, len, type, pointer, getter, setter)
+</code></pre>
+<p>For <code>HREG_F(...)</code>:</p>
+<pre><code class="language-c">HREG_F(addr, len, type, pointer, write_full)
+HREG_F(addr, len, type, pointer, getter, setter, write_full)
+</code></pre>
+<p>C has no function overloading. The headers use the preprocessor to:</p>
+<ol>
+<li>count the arguments</li>
+<li>construct an internal macro name</li>
+<li>invoke that macro</li>
+<li>route every form to a common initializer.</li>
+</ol>
+<h2 id="counting-arguments">Counting arguments</h2>
+<p>The preprocessor does not calculate the count at run time. The macros append a sequence of numbers to
+the supplied arguments and select one by position.</p>
+<p>Simplified form:</p>
+<pre><code class="language-c">#define NARG_(a, b, c, d, n, ...) n
+#define NARG(...) NARG_(__VA_ARGS__, 4, 3, 2, 1, 0)
+</code></pre>
+<p>For the call:</p>
+<pre><code class="language-c">NARG(x, y)
+</code></pre>
+<p>substitution yields:</p>
+<pre><code class="language-c">NARG_(x, y, 4, 3, 2, 1, 0)
+</code></pre>
+<p>Parameter <code>n</code> receives <code>2</code>. The selected argument gives the count without arithmetic.</p>
+<h2 id="coil-example"><code>COIL(...)</code> example</h2>
+<p><code>COIL(...)</code> has two forms:</p>
+<pre><code class="language-c">COIL(addr, bit_count, bit_type, pointer)
+COIL(addr, bit_count, bit_type, pointer, getter, setter)
+</code></pre>
+<p>The expansion works as follows:</p>
+<pre><code class="language-c">#define COIL(...) \
+    MB_BIT_PP_CAT(MB_COIL_, MB_BIT_PP_NARG(__VA_ARGS__))(__VA_ARGS__)
+</code></pre>
+<p>For four arguments:</p>
+<pre><code class="language-c">COIL(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag)
+</code></pre>
+<p>the preprocessor selects:</p>
+<pre><code class="language-c">MB_COIL_4(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag)
+</code></pre>
+<p>It expands to the common initializer:</p>
+<pre><code class="language-c">MB_COIL_INIT(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag, NULL, NULL, 0u)
+</code></pre>
+<p>With six arguments:</p>
+<pre><code class="language-c">COIL(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag, read_flag, write_flag)
+</code></pre>
+<p>the preprocessor selects <code>MB_COIL_6(...)</code>, passing both the getter and setter to the same initializer.</p>
+<h2 id="incorrect-argument-count">Incorrect argument count</h2>
+<p>For example:</p>
+<pre><code class="language-c">COIL(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag, read_flag)
+</code></pre>
+<p>this call has five arguments. The preprocessor attempts to construct <code>MB_COIL_5(...)</code>. No five-argument
+form exists. Specify either no callbacks or both callback arguments. Either callback can be <code>NULL</code>. The
+compiler reports the error at the table declaration.</p>
+<p>No runtime Yambex error is involved. Correct the macro invocation before building.</p>
+<h2 id="register-macros">Register macros</h2>
+<p>For Holding Registers:</p>
+<div aria-labelledby="register-macros" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Public macro</th>
+<th scope="col">Internal forms</th>
+<th scope="col">Selected form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HREG(...)</code></td>
+<td><code>MB_HREG_4</code>, <code>MB_HREG_6</code></td>
+<td>Pointer alone or pointer with getter and setter</td>
+</tr>
+<tr>
+<td><code>HREG_F(...)</code></td>
+<td><code>MB_HREG_F_5</code>, <code>MB_HREG_F_7</code></td>
+<td>Same choices with <code>write_full</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For Input Registers:</p>
+<div aria-labelledby="register-macros" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Public macro</th>
+<th scope="col">Internal forms</th>
+<th scope="col">Selected form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IREG(...)</code></td>
+<td><code>MB_IREG_4</code>, <code>MB_IREG_5</code></td>
+<td>Pointer alone or pointer with getter</td>
+</tr>
+</tbody>
+</table></div>
+<p>All these forms expand to <code>MB_HREG_INIT(...)</code> or <code>MB_IREG_INIT(...)</code>.</p>
+<h2 id="bit-area-macros">Bit-area macros</h2>
+<p>For Coils:</p>
+<div aria-labelledby="bit-area-macros" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Public macro</th>
+<th scope="col">Internal forms</th>
+<th scope="col">Selected form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COIL(...)</code></td>
+<td><code>MB_COIL_4</code>, <code>MB_COIL_6</code></td>
+<td>Pointer alone or pointer with getter and setter</td>
+</tr>
+<tr>
+<td><code>COIL_F(...)</code></td>
+<td><code>MB_COIL_F_5</code>, <code>MB_COIL_F_7</code></td>
+<td>Same choices with <code>write_full</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For Discrete Inputs:</p>
+<div aria-labelledby="bit-area-macros" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Public macro</th>
+<th scope="col">Internal forms</th>
+<th scope="col">Selected form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DI(...)</code></td>
+<td><code>MB_DI_4</code>, <code>MB_DI_5</code></td>
+<td>Pointer alone or pointer with getter</td>
+</tr>
+</tbody>
+</table></div>
+<p>All these forms expand to <code>MB_COIL_INIT(...)</code> or <code>MB_DI_INIT(...)</code>.</p>
+<h2 id="array-macros">Array macros</h2>
+<p>Array macros take a fixed number of arguments:</p>
+<pre><code class="language-c">HREG_A(addr, type, array, count)
+HREG_A_FROM(addr, type, array, first, count)
+HREG_A_F(addr, type, array, count, write_full)
+HREG_A_F_FROM(addr, type, array, first, count, write_full)
+</code></pre>
+<p>They use no argument-count dispatch. Instead, these macros:</p>
+<ul>
+<li>calculate the range in Modbus registers or bits</li>
+<li>check the array window at compile time where possible</li>
+<li>pass a pointer to the first element in the selected window</li>
+<li>call the common initializer.</li>
+</ul>
+<p><code>HREG_A(...)</code> and similar forms describe scalar arrays. Use <code>HREG_FIELD_A</code> / <code>IREG_FIELD_A</code> for
+individual fields in an array of structures. For an array of complete application structures, use
+callbacks.</p>
+<p>The <code>_F</code> suffix in <code>HREG_F(...)</code>, <code>HREG_A_F(...)</code>, <code>COIL_F(...)</code> and <code>COIL_A_F(...)</code> passes the final
+<code>write_full</code> argument into the descriptor. Storage and form selection stay the same. See the register
+model guide for runtime behavior of this flag. For fixed-width register arrays, <code>HREG_A_F(..., 1)</code>
+requires each affected element to be written in full. Other elements in the entry need not be written.</p>
+<h2 id="expanding-fields-of-an-array">Expanding fields of an array</h2>
+<p>The <code>HREG_FIELD_A</code> / <code>IREG_FIELD_A</code> family takes a fixed argument list and generates a variable number
+of descriptors. <code>count</code> determines the repetition count. The number of arguments is fixed.</p>
+<p><code>MB_PP_REPEAT(count, macro, ...)</code> first expands <code>count</code>, then concatenates it with <code>MB_PP_REPEAT_</code>.
+Header <code>mb_pp_repeat.h</code> contains forms for <code>1</code> through <code>256</code>. Each form splits the range roughly in half
+and passes an offset to the next form. <code>MB_PP_REPEAT_1</code> emits one descriptor. <code>256</code> elements require
+eight split levels. Expansion depth does not grow linearly with the entry count. Commas separate the
+branches. For example, a six-element expansion passes indices <code>0</code> through <code>5</code> to the builder.</p>
+<p>The builder calculates address <code>addr + index * MB_FIELD_TYPE_WORDS(type)</code> and pointer
+<code>&amp;array[first + index].field</code>, then calls the ordinary <code>MB_HREG_INIT</code> or <code>MB_IREG_INIT</code>. Each descriptor
+spans one field. The C/C++ compiler handles structure layout. You do not need to calculate a byte
+stride. The resulting descriptors use the ordinary table format, lookup and request processing.</p>
+<p><code>mb_field_types.h</code> declares Modbus width constants and C/C++ type aliases for built-in scalars and each
+<code>YAMBEX_USER_TYPES</code> entry. Token concatenation uses the <code>MB_TYPE_*</code> name to select metadata. A numeric
+ID or an expression cannot replace the name. For a compound field, <code>words</code> gives its Modbus width and
+<code>sizeof(native_type)</code> gives its size in memory. The compatibility check compares the actual field type
+with the registered type. Several catalog entries can use the same C/C++ type with different conversions
+and widths. <code>MB_REG_TYPE_WORDS</code> continues to describe scalar arrays. The <code>HREG_A</code> / <code>IREG_A</code> forms are
+unchanged.</p>
+<p>The <code>256</code> limit applies explicitly. Expansion is finite. <code>count</code> must expand to an unsuffixed decimal
+token without parentheses or arithmetic. For <code>0</code>, the diagnostic marker is
+<code>MB_ERROR_TABLE_REPEAT_COUNT_MUST_BE_1_TO_256</code>. Other unsupported forms produce a preprocessing or
+compilation error. The diagnostic text depends on the compiler. Expansion uses C99/C++11 facilities
+without requiring <code>__VA_OPT__</code>. Internal names <code>MB_PP_*</code> and <code>MB_FIELD_*</code> are outside the public API.</p>
+<p>See the <a href="../03-register-model.html#fields-in-an-array-of-structures">register model guide</a> for type, range
+and lifetime requirements and examples.</p>
+<p>The bit forms <code>COIL_FIELD_A*</code> / <code>DI_FIELD_A*</code> use the same expansion. The builder in <code>mb_bit_field.h</code>
+calculates the stride with <code>MB_BIT_TYPE_SCALAR_BITS</code> and passes the direct pointer to <code>MB_COIL_INIT</code> /
+<code>MB_DI_INIT</code>. A <code>BOOL</code> field occupies one address. A mask occupies <code>8</code>, <code>16</code>, <code>32</code> or <code>64</code>. Field
+checking uses the type detection facilities in <code>mb_register_field.h</code>.</p>
+<h2 id="repeating-entries-in-other-tables">Repeating entries in other tables</h2>
+<p><code>MB_TABLE_REPEAT</code> provides the same mechanism for an application macro whose first argument is <code>index</code>.
+It does not inspect the generated entry type or validate its contents. For example, repeat
+<code>MB_POST_HANDLER</code> with different context pointers or generate several adjacent data entries per device.</p>
+<p><code>MB_RULE_REPEAT</code> and <code>MB_RANGE_REPEAT</code> calculate each range start as <code>addr + index * step</code> and check the
+end before narrowing. The first form calls the existing rule macro with the start, length and additional
+arguments. The second passes only the start and length. Further <code>VREG_RANGE_*</code> forms, including boundary
+modes and failure codes, use the same repetition implementation. The generated tables and rule
+processing use their ordinary formats.</p>
+<p>A call can emit up to <code>256</code> entries. Nested repetition is unsupported. An application macro supplied to
+<code>MB_TABLE_REPEAT</code> must emit ordinary entries. It must not call <code>*_FIELD_A</code> or another repetition macro.
+The C preprocessor restricts expansion of a macro that is already active. Enclose a comma inside an
+argument in parentheses as for ordinary C macros. The public <code>VCHECK_*</code> macros already produce a
+suitable expression.</p>
+<p><a href="../05-access-and-validation.html#repeating-rule-entries">Requirements and examples for all tables</a>.</p>
+<h2 id="callback-fields-and-entry-sizes">Callback fields and entry sizes</h2>
+<p>The following options add callback pointers to table entries:</p>
+<ul>
+<li><code>MB_FEATURE_REG_CALLBACKS</code>;</li>
+<li><code>MB_FEATURE_BIT_CALLBACKS</code>.</li>
+</ul>
+<p>When an option is disabled, its members and initializer elements are omitted. The sizes of
+<code>MbHoldingRegItem</code>, <code>MbInputRegItem</code>, <code>MbCoilItem</code> and <code>MbDiscreteInputItem</code> therefore depend on the
+configuration.</p>
+<p>Direct pointer forms remain available. Callback forms fail to compile when their feature is disabled. A
+callback pointer must never be silently discarded.</p>
+<h2 id="c-and-c">C and C++</h2>
+<p>Some value validation macros must work in both C and C++. C supports compound literals and designated
+initializers. For some of these forms, C++ uses small inline functions.</p>
+<p>The headers handle these language differences behind the same short public forms.</p>
+<h2 id="practical-rule">Practical rule</h2>
+<p>Use the public macros when defining an application map. If a diagnostic names <code>MB_HREG_5</code>, <code>MB_COIL_5</code>
+or a similar internal macro, check the number of arguments in the public call.</p>
+<h2 id="further-reading">Further reading</h2>
+<ul>
+<li><a href="table-ref-macros.html">table-ref-macros.md</a> explains how to bind tables to <code>MbTableRefs</code>.</li>
+<li><a href="../03-register-model.html">../03-register-model.md</a> describes the table model for application code.</li>
+</ul>
+</main></div></body></html>

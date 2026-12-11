@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compact log names · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="compact-log-names">Compact log names</h1><details><summary>In this chapter</summary><ul><li><a href="#events">Events</a></li><li><a href="#field-keys">Field keys</a></li><li><a href="#string-values">String values</a></li></ul></details>
+<p><a href="../../ru/technical/compact-log-names.html">Русский</a></p>
+<p><code>MB_LOG_COMPACT_NAMES</code> replaces long event names, field names and string values with a single printable
+ASCII character. Names use no digits, so digits occur only in numeric values.</p>
+<p>The option affects only <code>mb_log_format.h</code>, <code>mcu_log.h</code> and <code>pc_log.h</code>. <code>MbLogRecord</code>, <code>MB_LogEventId</code>
+and application sinks for structured records are unaffected. Full names are the default.</p>
+<pre><code class="language-c">#define MB_LOG_ENABLE
+#define MB_LOG_COMPACT_NAMES
+#define MB_LOG_LEVEL_MAX 4u
+</code></pre>
+<p>The log line format stays the same:</p>
+<pre><code class="language-text">[I] MAP_BOUND items=21
+[I] R r=21
+</code></pre>
+<h2 id="events">Events</h2>
+<p><code>A..Z</code> codes correspond to the stable <code>MB_LogEventId</code> <code>1..26</code> values. Keep existing codes when adding
+events.</p>
+<div aria-labelledby="events" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Code</th>
+<th scope="col">Event</th>
+<th scope="col">Code</th>
+<th scope="col">Event</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>A</code></td>
+<td><code>OUTER_RANGE_READ</code></td>
+<td><code>N</code></td>
+<td><code>MALFORMED_MBAP</code></td>
+</tr>
+<tr>
+<td><code>B</code></td>
+<td><code>OUTER_RANGE_WRITE</code></td>
+<td><code>O</code></td>
+<td><code>CALLBACK_GETTER_ERROR</code></td>
+</tr>
+<tr>
+<td><code>C</code></td>
+<td><code>HOLE_READ</code></td>
+<td><code>P</code></td>
+<td><code>CALLBACK_SETTER_ERROR</code></td>
+</tr>
+<tr>
+<td><code>D</code></td>
+<td><code>HOLE_WRITE</code></td>
+<td><code>Q</code></td>
+<td><code>MAP_BUILD_FAILED</code></td>
+</tr>
+<tr>
+<td><code>E</code></td>
+<td><code>ACCESS_DENIED_READ</code></td>
+<td><code>R</code></td>
+<td><code>MAP_BOUND</code></td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td><code>ACCESS_DENIED_WRITE</code></td>
+<td><code>S</code></td>
+<td><code>ACCESS_LEVEL_CHANGED</code></td>
+</tr>
+<tr>
+<td><code>G</code></td>
+<td><code>PARTIAL_READ</code></td>
+<td><code>T</code></td>
+<td><code>PROTOCOL_MODE_CHANGED</code></td>
+</tr>
+<tr>
+<td><code>H</code></td>
+<td><code>PARTIAL_WRITE_SKIP</code></td>
+<td><code>U</code></td>
+<td><code>REQ_RX</code></td>
+</tr>
+<tr>
+<td><code>I</code></td>
+<td><code>PARTIAL_WRITE_EXC</code></td>
+<td><code>V</code></td>
+<td><code>RESP_TX</code></td>
+</tr>
+<tr>
+<td><code>J</code></td>
+<td><code>CRC_ERROR</code></td>
+<td><code>W</code></td>
+<td><code>READ_REQ</code></td>
+</tr>
+<tr>
+<td><code>K</code></td>
+<td><code>INVALID_LENGTH</code></td>
+<td><code>X</code></td>
+<td><code>WRITE_REQ</code></td>
+</tr>
+<tr>
+<td><code>L</code></td>
+<td><code>WRONG_ADDRESS</code></td>
+<td><code>Y</code></td>
+<td><code>SERVICE_STATE</code></td>
+</tr>
+<tr>
+<td><code>M</code></td>
+<td><code>UNSUPPORTED_FC</code></td>
+<td><code>Z</code></td>
+<td><code>BUS_RX</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>An unknown <code>MB_LogEventId</code> is formatted as <code>~</code>.</p>
+<h2 id="field-keys">Field keys</h2>
+<div aria-labelledby="field-keys" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Code</th>
+<th scope="col">Key</th>
+<th scope="col">Code</th>
+<th scope="col">Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a</code></td>
+<td><code>fc</code></td>
+<td><code>m</code></td>
+<td><code>reason</code></td>
+</tr>
+<tr>
+<td><code>b</code></td>
+<td><code>addr</code></td>
+<td><code>n</code></td>
+<td><code>index</code></td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td><code>qty</code></td>
+<td><code>o</code></td>
+<td><code>table</code></td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td><code>crc</code></td>
+<td><code>p</code></td>
+<td><code>required</code></td>
+</tr>
+<tr>
+<td><code>e</code></td>
+<td><code>frame_len</code></td>
+<td><code>q</code></td>
+<td><code>available</code></td>
+</tr>
+<tr>
+<td><code>f</code></td>
+<td><code>recv_addr</code></td>
+<td><code>r</code></td>
+<td><code>items</code></td>
+</tr>
+<tr>
+<td><code>g</code></td>
+<td><code>expected_addr</code></td>
+<td><code>s</code></td>
+<td><code>kind</code></td>
+</tr>
+<tr>
+<td><code>h</code></td>
+<td><code>protocol_id</code></td>
+<td><code>t</code></td>
+<td><code>old</code></td>
+</tr>
+<tr>
+<td><code>i</code></td>
+<td><code>mbap_len</code></td>
+<td><code>u</code></td>
+<td><code>new</code></td>
+</tr>
+<tr>
+<td><code>j</code></td>
+<td><code>actual_len</code></td>
+<td><code>v</code></td>
+<td><code>mode</code></td>
+</tr>
+<tr>
+<td><code>k</code></td>
+<td><code>hole_addr</code></td>
+<td><code>w</code></td>
+<td><code>unit</code></td>
+</tr>
+<tr>
+<td><code>l</code></td>
+<td><code>hole_qty</code></td>
+<td><code>x</code></td>
+<td><code>status</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="string-values">String values</h2>
+<div aria-labelledby="string-values" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Code</th>
+<th scope="col">Value</th>
+<th scope="col">Code</th>
+<th scope="col">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>!</code></td>
+<td><code>rtu</code></td>
+<td><code>,</code></td>
+<td><code>reg_ovf</code></td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td><code>tcp</code></td>
+<td><code>-</code></td>
+<td><code>reg_order</code></td>
+</tr>
+<tr>
+<td><code>$</code></td>
+<td><code>read</code></td>
+<td><code>.</code></td>
+<td><code>bit_ovf</code></td>
+</tr>
+<tr>
+<td><code>%</code></td>
+<td><code>write</code></td>
+<td><code>/</code></td>
+<td><code>bit_order</code></td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td><code>coils</code></td>
+<td><code>:</code></td>
+<td><code>tbl</code></td>
+</tr>
+<tr>
+<td><code>(</code></td>
+<td><code>di</code></td>
+<td><code>;</code></td>
+<td><code>work_buf</code></td>
+</tr>
+<tr>
+<td><code>)</code></td>
+<td><code>holding</code></td>
+<td><code>&lt;</code></td>
+<td><code>post_hdl</code></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>input</code></td>
+<td><code>&gt;</code></td>
+<td><code>post_reg</code></td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td><code>unknown</code></td>
+<td><code>?</code></td>
+<td><code>post_coil</code></td>
+</tr>
+<tr>
+<td><code>@</code></td>
+<td><code>hval</code></td>
+<td><code>^</code></td>
+<td><code>hacc</code></td>
+</tr>
+<tr>
+<td><code>_</code></td>
+<td><code>iacc</code></td>
+<td><code>{</code></td>
+<td><code>cval</code></td>
+</tr>
+<tr>
+<td><code>|</code></td>
+<td><code>cacc</code></td>
+<td><code>}</code></td>
+<td><code>dacc</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>E/W/I/D/T/B</code> levels, spaces, <code>=</code>, decimal values and hexadecimal values retain their representation.</p>
+</main></div></body></html>

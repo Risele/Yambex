@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поле вместе с правилами · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="поле-вместе-с-правилами">Поле вместе с правилами</h1>
+<p><a href="index.en.html">English</a></p>
+<p><code>main.c</code> показывает единое описание Holding Registers и Coils. Каждая строка
+списка задаёт привязку, доступ, проверку и необязательные действия после записи.
+Пустая ячейка и <code>NULL</code> пропускают правило. В таблице данных сохранён обычный <code>HREG</code>.</p>
+<p>Пример выполняет чтение полей массива структур, запись по адресу <code>65535</code>, отказ
+при недопустимом значении, запись одного Coil и отказ записи в область измерений.
+Функция <code>saveConfiguration</code> увеличивает счётчик успешных записей. В изделии
+эта функция может поставить задание сохранения; запись во Flash здесь не выполняется.</p>
+<p>Соберите из корня библиотеки:</p>
+<pre><code class="language-sh">gcc -std=c99 -O2 -Wall -Wextra -Werror -Isrc -Iexamples/14_xmacro \
+  -DYAMBEX_PROJECT_CONFIG_HEADER=xmacro_config.h \
+  examples/14_xmacro/main.c src/yambex.c src/mb_crc.c src/mb_frame.c \
+  src/mb_map.c src/mb_register_pipeline.c src/mb_bit_pipeline.c src/mb_access.c \
+  -o example14
+</code></pre>
+<p>В PowerShell передавайте определение с точкой в кавычках:
+<code>'-DYAMBEX_PROJECT_CONFIG_HEADER=xmacro_config.h'</code>.
+Код завершения <code>0</code> означает, что все проверки примера прошли.</p>
+<p>Тот же <code>main.c</code> можно скомпилировать как C11 или C++11. Ядро оставьте на C99;
+всем единицам трансляции передайте одну конфигурацию. Для постоянных прямо
+адресуемых таблиц C++11 подготовка карты выбирается автоматически.</p>
+<p>При переносе в изделие сохраните именованные поля и добавьте общий договор
+защиты данных с задачами-производителями. Транспорт замените адаптером изделия.</p>
+<p>Полный договор: <a href="../../docs/ru/technical/x-macro.html">единое описание полей</a>.</p>
+</main></div></body></html>

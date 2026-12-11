@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exchange diagnostics · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="exchange-diagnostics">Exchange diagnostics</h1>
+<p><a href="../../ru/practice/09-testing-and-diagnostics.html">Русский</a></p>
+<p>Identify the role and transport. Record the device address, function code, start address, quantity,
+frame and event time. For Slave, record the result of <code>mbProcessFrame</code>. For Master, retrieve
+<code>MbMasterResult</code> before releasing its buffer.</p>
+<div aria-labelledby="exchange-diagnostics" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Symptom</th>
+<th scope="col">What to check</th>
+<th scope="col">How to interpret the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No RTU reply</td>
+<td>Check the address, frame boundaries and checksum. Compare the frame with the one in the <a href="../01-quick-start.html">first exchange</a>.</td>
+<td>A frame addressed to another device or a damaged frame can produce <code>MB_PROCESS_IGNORED</code>. For address 0, the result of a broadcast write is visible only on the device.</td>
+</tr>
+<tr>
+<td>The TCP connection received bytes, but processing has not started</td>
+<td>Compare the accumulated byte count with <code>6 + length</code> from the MBAP header. Check <code>consumed</code>.</td>
+<td>If <code>mbTcpFramerFeed</code> returns zero, the frame is incomplete. A negative result requires stream recovery.</td>
+</tr>
+<tr>
+<td>The client received exception <code>0x02</code></td>
+<td>Compare the address space, start address, field width and full request range with the map. Then check the exception code configured for access denial.</td>
+<td>Adjacent addresses can belong to another field or to a gap. Finding the first address does not establish access to the full range.</td>
+</tr>
+<tr>
+<td>The second port received <code>0x06</code> on a write</td>
+<td>Identify who holds <code>MbWriteGuard</code>, when <code>leave</code> is called and whether the internal or external busy state is active.</td>
+<td>If acquisition fails, the core rejects the write before accessing data. A long send on the first port keeps the guard held longer. <a href="../02-integration-model.html">Port synchronization</a>.</td>
+</tr>
+<tr>
+<td>Some values changed before the exception</td>
+<td>Check <code>MB_WRITE_POLICY</code>, the setter phase and the first rejected item. Read the values back if access is permitted.</td>
+<td>The <a href="../write-policies.html">write policy</a> determines which earlier values and callback effects persist.</td>
+</tr>
+<tr>
+<td>The Slave changed the field, but the client received no confirmation</td>
+<td>Compare <code>application_success</code> with <code>send_attempted</code> and <code>send_status</code>.</td>
+<td><code>MB_SEND_FAILED</code> reports a send failure. Before retrying, determine the current values and whether the action can safely be repeated.</td>
+</tr>
+<tr>
+<td>The Master does not produce a result after transmission</td>
+<td>Check the operation number, actual event times and both flags, <code>MB_MASTER_TX_SENT</code> and <code>MB_MASTER_TX_RELEASED</code>. Call <code>mbMasterPoll</code> even when no data arrive.</td>
+<td>While the driver holds TX, the core waits for its release. After the deadline, check <code>needs_recovery</code> before starting the next operation.</td>
+</tr>
+<tr>
+<td>The Master received a reply, but the application still reads the old values</td>
+<td>Check the result of <code>mbMasterFieldsPoll</code> and whether the data lock is available.</td>
+<td><code>MB_FIELDS_WAITING</code> can mean that publication is pending even though RX has already been released. Continue servicing the same field operation. <a href="../../../examples/13_master_fields/index.en.html">Publication example</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../error_codes.en.html">Exception codes and function results</a> ·
+<a href="../../../examples/index.en.html">Examples by task</a></p>
+</main></div></body></html>

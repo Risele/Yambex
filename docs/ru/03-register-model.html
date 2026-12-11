@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Модель Регистров И Битовых Областей · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="модель-регистров-и-битовых-областей">Модель Регистров И Битовых Областей</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BD%D0%B0%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Назначение</a></li><li><a href="#%D0%BA%D1%80%D0%B0%D1%82%D0%BA%D0%BE%D0%B5-%D0%BE%D0%B1%D1%8A%D1%8F%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D1%8B">Краткое объявление таблицы</a></li><li><a href="#%D1%87%D0%B5%D1%82%D1%8B%D1%80%D0%B5-%D1%81%D0%B5%D0%BC%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B0-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86">Четыре семейства таблиц</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D0%BE%D0%BF%D0%B8%D1%81%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D1%81%D1%82%D1%80%D0%BE%D0%BA%D0%B0-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D1%8B">Что описывает строка таблицы</a></li><li><a href="#%D1%83%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D0%B5%D0%BB%D1%8C-%D0%B8-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Указатель и функции чтения и записи</a></li><li><a href="#holding-registers">Holding Registers</a></li><li><a href="#input-registers">Input Registers</a></li><li><a href="#%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B-%D1%80%D0%B5%D0%B3%D0%B8%D1%81%D1%82%D1%80%D0%BE%D0%B2">Массивы регистров</a></li><li><a href="#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">Поля массива структур</a></li><li><a href="#coils">Coils</a></li><li><a href="#discrete-inputs">Discrete Inputs</a></li><li><a href="#%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B-coils-%D0%B8-discrete-inputs">Массивы Coils и Discrete Inputs</a></li><li><a href="#%D0%B1%D0%B8%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">Битовые поля массива структур</a></li><li><a href="#%D1%81%D0%BE%D1%80%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%BA%D0%B0-%D0%BF%D0%B5%D1%80%D0%B5%D1%81%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%80-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D1%8B">Сортировка, пересечения и размер таблицы</a></li><li><a href="#%D1%80%D0%B0%D0%B7%D1%80%D1%8B%D0%B2%D1%8B-%D0%B2-%D0%BA%D0%B0%D1%80%D1%82%D0%B5-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%D0%BE%D0%B2">Разрывы в карте адресов</a></li><li><a href="#%D1%87%D0%B0%D1%81%D1%82%D0%B8%D1%87%D0%BD%D0%BE%D0%B5-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B8-%D1%87%D0%B0%D1%81%D1%82%D0%B8%D1%87%D0%BD%D0%B0%D1%8F-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C">Частичное чтение и частичная запись</a></li><li><a href="#%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D0%B0-%D0%BC%D0%B0%D0%BA%D1%80%D0%BE%D1%81%D0%BE%D0%B2">Таблица макросов</a></li><li><a href="#%D1%82%D0%B8%D0%BF%D0%B8%D1%87%D0%BD%D1%8B%D0%B5-%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">Типичные ошибки</a></li><li><a href="#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9-%D0%BA%D0%B0%D1%80%D1%82%D1%8B">Подключение полей карты</a></li></ul></details>
+<p><a href="../en/03-register-model.html">English</a></p>
+<h2 id="назначение">Назначение</h2>
+<p>Этот документ объясняет, как Yambex описывает Modbus-карту через таблицы. Здесь
+собраны четыре семейства таблиц, основные макросы, правила сортировки, разрывы
+адресов, частичные чтения и записи, массивы, битовые маски и режим "записывать
+только целиком".</p>
+<p>Перед чтением полезно пройти:</p>
+<ul>
+<li><a href="00-overview.html">00-overview.md</a></li>
+<li><a href="01-quick-start.html">01-quick-start.md</a></li>
+<li><a href="02-integration-model.html">02-integration-model.md</a></li>
+</ul>
+<h2 id="краткое-объявление-таблицы">Краткое объявление таблицы</h2>
+<p>Для поля вместе с доступом, проверкой и действиями после записи можно использовать
+<a href="technical/x-macro.html">X-macro-список</a>. Он создаёт те же таблицы и допускает
+обычные строки внутри общей карты. Далее описан обычный способ объявления.</p>
+<pre><code class="language-c">static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;deviceData.unit),
+    HREG(1, 2, MB_TYPE_FLOAT, &amp;deviceData.pressure)
+};
+</code></pre>
+<p><code>MB_TABLE(Type, name)</code> объединяет тип, имя массива и размещение. В C++11
+постоянная прямо адресуемая таблица автоматически получает <code>constexpr</code>;
+в C99, при <code>MB_TABLE_IN_RAM</code> и на AVR используются <code>MB_TABLE_PRE</code> / <code>MB_TABLE_POST</code>.
+Обычные фигурные скобки сохраняются; отдельный макрос конца
+таблицы не нужен. Тем же способом объявляйте таблицы битов, доступа, проверок
+значений и обработчиков завершения. <code>MB_TABLE_ARRAY(name)</code> передаёт готовый
+массив и число элементов построителю. Полный
+<a href="../../examples/reference/mb_register_tables.h">пример всех таблиц</a>.</p>
+<p><code>MB_DEFINE_MAP</code> объединяет категории таблиц, <code>MB_DECLARE_MAP</code> объявляет
+подключение в общем заголовке, а <code>MB_BIND_MAP</code> подключает карту при запуске.
+Одно описание работает на C99 и C++11; язык файла и память определяют способ
+подготовки. <a href="technical/static-map-profile.html">Единое описание карты</a>.</p>
+<p>Тип <code>HREG</code> остаётся явным: один C-тип может иметь разные порядок слов, масштаб
+и представление в протоколе. Права и обработчики описываются отдельными таблицами;
+макрос объявления не скрывает их и не создаёт дополнительные правила.
+Адреса здесь — смещения Modbus от нуля. Запись <code>40001</code> не преобразуется
+автоматически в ноль: обозначения документации прибора переводит интегратор.</p>
+<p>Упаковка прикладных структур не требуется: указатели на поля и <code>offsetof</code>
+учитывают реальное выравнивание. <code>sizeof</code> структуры не задаёт длину карты.
+Для составного типа преобразование задаётся явно; промежутки выравнивания
+не должны случайно становиться данными протокола.</p>
+<h2 id="четыре-семейства-таблиц">Четыре семейства таблиц</h2>
+<p>Yambex описывает каждую Modbus-область отдельной таблицей.</p>
+<div aria-labelledby="четыре-семейства-таблиц" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Modbus-область</th>
+<th scope="col">Что хранит</th>
+<th scope="col">Тип строки таблицы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td>16-битные регистры чтения/записи</td>
+<td><code>MbHoldingRegItem</code></td>
+</tr>
+<tr>
+<td>Input Registers</td>
+<td>16-битные регистры только чтения</td>
+<td><code>MbInputRegItem</code></td>
+</tr>
+<tr>
+<td>Coils</td>
+<td>Биты чтения/записи</td>
+<td><code>MbCoilItem</code></td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td>Биты только чтения</td>
+<td><code>MbDiscreteInputItem</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Каждая таблица является C-массивом только из реальных строк описаний.
+Число строк сохраняется в <code>MbTableRefs</code> при привязке массива.</p>
+<pre><code class="language-c">static uint16_t g_temperature_c10;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10),
+};
+</code></pre>
+<h2 id="что-описывает-строка-таблицы">Что описывает строка таблицы</h2>
+<p>Одна строка таблицы задает:</p>
+<ul>
+<li>начальный Modbus-адрес;</li>
+<li>длину диапазона;</li>
+<li>тип данных;</li>
+<li>указатель на значение или массив;</li>
+<li>необязательные функции чтения и записи;</li>
+<li>необязательный флаг "записывать только целиком" для Holding Registers и Coils.</li>
+</ul>
+<p>Для регистров длина измеряется в 16-битных Modbus-регистрах. Для Coils и
+Discrete Inputs длина измеряется в Modbus-битах.</p>
+<h3 id="длина-строки-описания">Длина строки описания</h3>
+<p>По умолчанию длина одной строки описания ограничена <code>127</code> регистрами или
+битами: это компактное представление. Если одному <code>HREG</code>/<code>IREG</code>/<code>COIL</code>/<code>DI</code> нужен
+более длинный диапазон, объявите пустой макрос:</p>
+<pre><code class="language-c">#define MB_EXTENDED_DESCRIPTOR_ROWS
+</code></pre>
+<p>Этот макрос расширяет поле длины с 8 до 16 бит и поднимает практический предел до
+<code>32767</code> (старший бит остаётся признаком <code>write_full</code>). Задавайте строки
+только штатными <code>HREG*</code>, <code>IREG*</code>, <code>COIL*</code> и <code>DI*</code> макросами: в компактном режиме
+они отклоняют длину больше <code>127</code> при компиляции. При ручном заполнении C-структуры
+значение может быть уже усечено до вызова <code>mbBuildMap(...)</code>.</p>
+<h2 id="указатель-и-функции-чтения-и-записи">Указатель и функции чтения и записи</h2>
+<p>Для простых значений обычно достаточно указателя:</p>
+<pre><code class="language-c">static uint16_t g_temperature_c10;
+
+HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10)
+</code></pre>
+<p>Для значения с прикладной логикой можно использовать функции чтения и записи:</p>
+<pre><code class="language-c">HREG(0, 1, MB_TYPE_UINT16, NULL, read_speed, write_speed)
+</code></pre>
+<p>Указатель и функции обратного вызова можно смешивать. Например, строка может читать значение
+по указателю, но писать через функцию записи:</p>
+<pre><code class="language-c">HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10, NULL, write_temperature_checked)
+</code></pre>
+<p>Или читать через функцию чтения, но писать по указателю:</p>
+<pre><code class="language-c">HREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature_c10, read_temperature_from_sensor, NULL)
+</code></pre>
+<p>Практическое правило:</p>
+<ul>
+<li>если функция чтения не задана, чтение идет через указатель;</li>
+<li>если функция записи не задана, запись идет через указатель;</li>
+<li>если функция чтения или записи задана, соответствующая операция идет через эту функцию.</li>
+</ul>
+<p>Для записываемой строки Holding Registers или Coils должен существовать способ записи:
+указатель на изменяемую память или функция записи. Указатель на <code>const</code>-данные для
+записываемой области является ошибкой интеграции.</p>
+<h3 id="читаемость-карты-и-синхронизация">Читаемость карты и синхронизация</h3>
+<p>Основной вариант — прямой указатель на именованное поле или массив приложения.
+При конкурентном обновлении согласуйте доступ общим мьютексом с производителями,
+а не вводите обязательное отдельное хранилище для Modbus. Подробный договор:
+<a href="02-integration-model.html#%D0%BF%D1%80%D1%8F%D0%BC%D0%BE%D0%B9-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF-%D0%BA-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%BC-%D0%BF%D0%BE%D0%B4-%D0%BC%D1%8C%D1%8E%D1%82%D0%B5%D0%BA%D1%81%D0%BE%D0%BC">прямой доступ под мьютексом</a>.</p>
+<p>По строке таблицы должны быть понятны адрес, тип и назначение данных. Не заменяйте
+именованные поля выражениями вида <code>snapshot.bytes + address * 2</code> и повторным
+использованием одного участка для разных групп в зависимости от запроса.
+Макросы и общие списки полей допустимы, если сохраняют эту связь и упрощают проверку.</p>
+<h2 id="holding-registers">Holding Registers</h2>
+<p>Holding Registers читаются и записываются. Основные макросы:</p>
+<pre><code class="language-c">HREG(addr, len, type, pointer)
+HREG(addr, len, type, pointer, getter, setter)
+HREG_F(addr, len, type, pointer, write_full)
+HREG_F(addr, len, type, pointer, getter, setter, write_full)
+</code></pre>
+<p><code>HREG_F(...)</code> отличается тем, что в макрос явно передается флаг <code>write_full</code>.
+Этот макрос сам не выбирает политику за пользователя: последний аргумент должен
+быть <code>0</code> или <code>1</code>.</p>
+<p>Если <code>write_full</code> равен <code>1</code>, единица данных должна записываться целиком. Это
+полезно для многорегистровых значений, где запись только половины значения
+может оставить данные в нерабочем состоянии.</p>
+<p>Пример:</p>
+<pre><code class="language-c">static uint32_t g_counter32;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG_F(10, 2, MB_TYPE_UINT32, &amp;g_counter32, 1),
+};
+</code></pre>
+<p>Здесь <code>MB_TYPE_UINT32</code> занимает два Modbus-регистра. Частичная запись одного из
+двух регистров будет обработана по политике <code>write_full</code>.</p>
+<p>Для массивов регистров через <code>HREG_A_F(...)</code> флаг <code>write_full</code> применяется на
+уровне элемента массива, а не на уровне всей строки таблицы. Если массив
+состоит из <code>MB_TYPE_FLOAT</code>, один элемент занимает два Modbus-регистра: запись
+ровно одного <code>float</code> внутри массива считается полной, а запись только одного
+регистра из этого <code>float</code> считается частичной.</p>
+<p>То же правило применяется к любому типу регистров фиксированного размера, для которого
+<code>mbDataTypeDefaultWordCount(type)</code> возвращает ненулевую ширину элемента. Для
+<code>MB_TYPE_STRING</code> и других типов без фиксированной ширины <code>write_full</code> означает полную
+запись всего окна строки.</p>
+<h2 id="input-registers">Input Registers</h2>
+<p>Input Registers доступны только для чтения. Основные макросы:</p>
+<pre><code class="language-c">IREG(addr, len, type, pointer)
+IREG(addr, len, type, pointer, getter)
+</code></pre>
+<p>Функция записи для Input Registers не задаётся, потому что Modbus не пишет эту область.</p>
+<p>Пример:</p>
+<pre><code class="language-c">static uint16_t g_temperature;
+
+static MB_TABLE_PRE MbInputRegItem g_inputs[] MB_TABLE_POST = {
+    IREG(0, 1, MB_TYPE_UINT16, &amp;g_temperature),
+};
+</code></pre>
+<h2 id="массивы-регистров">Массивы регистров</h2>
+<p>Для скалярных массивов есть отдельные макросы:</p>
+<pre><code class="language-c">HREG_A(addr, type, array, count)
+HREG_A_FROM(addr, type, array, first, count)
+HREG_A_F(addr, type, array, count, write_full)
+HREG_A_F_FROM(addr, type, array, first, count, write_full)
+
+IREG_A(addr, type, array, count)
+IREG_A_FROM(addr, type, array, first, count)
+</code></pre>
+<p><code>count</code> означает число элементов массива, а не байтов и не Modbus-регистров.
+Ширина в Modbus-регистрах вычисляется по типу элемента.</p>
+<p>Отличия макросов:</p>
+<ul>
+<li><code>HREG_A(...)</code> и <code>IREG_A(...)</code> открывают массив с нулевого элемента;</li>
+<li><code>HREG_A_FROM(...)</code> и <code>IREG_A_FROM(...)</code> открывают окно массива, начиная с
+элемента <code>first</code>;</li>
+<li><code>HREG_A_F(...)</code> добавляет флаг <code>write_full</code>: для массивов регистров фиксированного размера
+он требует записывать целые элементы массива;</li>
+<li><code>HREG_A_F_FROM(...)</code> объединяет окно массива и флаг <code>write_full</code>.</li>
+</ul>
+<div aria-labelledby="массивы-регистров" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Тип</th>
+<th scope="col" style="text-align:right">Регистров на элемент</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_TYPE_UINT8</code>, <code>MB_TYPE_INT8</code></td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT16</code>, <code>MB_TYPE_INT16</code></td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT32</code>, <code>MB_TYPE_INT32</code>, <code>MB_TYPE_FLOAT</code></td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT64</code>, <code>MB_TYPE_INT64</code></td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Пример:</p>
+<pre><code class="language-c">static uint16_t g_samples[150];
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG_A_FROM(100, MB_TYPE_UINT16, g_samples, 145, 5),
+};
+</code></pre>
+<p>Эта строка открывает <code>g_samples[145]..g_samples[149]</code> как Modbus-регистры
+<code>100..104</code>.</p>
+<p><code>HREG_A(...)</code> описывает непрерывный скалярный массив. Для одноимённых полей
+массива структур используйте <code>HREG_FIELD_A(...)</code>, описанный ниже. Для передачи
+каждой структуры целиком как прикладного типа используйте способы из
+<a href="04-data-types-and-callbacks.html">главы о типах</a>.</p>
+<h2 id="поля-массива-структур">Поля массива структур</h2>
+<p>Один макрос заменяет повторяющиеся строки с прямыми указателями:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem holdings[] MB_TABLE_POST = {
+    HREG_FIELD_A(38, MB_TYPE_UINT16, deviceData.emcc, unit, 6),
+    HREG_FIELD_A(44, MB_TYPE_UINT16, deviceData.emcc, gas, 6),
+    HREG_FIELD_A(50, MB_TYPE_FLOAT, deviceData.emcc, threshold[0], 6),
+    HREG_FIELD_A(62, MB_TYPE_FLOAT, deviceData.emcc, threshold[1], 6),
+};
+</code></pre>
+<p>Здесь <code>deviceData.emcc</code> — настоящий массив из не менее шести структур.
+Поля <code>unit</code> и <code>gas</code> имеют тип <code>uint16_t</code>, а <code>threshold</code> — массив <code>float</code>.
+Первая строка открывает <code>emcc[0].unit</code>…<code>emcc[5].unit</code> по адресам <code>38</code>…<code>43</code>.
+Третья открывает <code>threshold[0]</code> тех же элементов по адресам <code>50, 52, …, 60</code>.
+Размер структуры и промежутки между её полями не влияют на карту.</p>
+<p>Макрос разворачивается в <code>count</code> обычных описателей. Каждый содержит указатель
+на исходное поле; копии данных и функции чтения/записи не создаются. Размер
+таблицы такой же, как при ручном перечислении строк. Согласованность данных
+по-прежнему обеспечивает приложение, например общим мьютексом с задачами,
+которые обновляют поля. Макрос не добавляет блокировки или атомарность группы.</p>
+<p>Доступные формы:</p>
+<pre><code class="language-c">HREG_FIELD_A(addr, type, array, field, count)
+HREG_FIELD_A_FROM(addr, type, array, field, first, count)
+HREG_FIELD_A_F(addr, type, array, field, count, write_full)
+HREG_FIELD_A_F_FROM(addr, type, array, field, first, count, write_full)
+IREG_FIELD_A(addr, type, array, field, count)
+IREG_FIELD_A_FROM(addr, type, array, field, first, count)
+</code></pre>
+<p><code>_FROM</code> начинает выбор с индекса <code>first</code>, сохраняя первый адрес <code>addr</code>.
+Например, <code>HREG_FIELD_A_FROM(100, MB_TYPE_UINT16, deviceData.emcc, unit, 2, 3)</code>
+открывает элементы <code>2</code>…<code>4</code> по адресам <code>100</code>…<code>102</code>.
+При <code>write_full = 1</code> формы <code>_F</code> требуют полной записи каждого затронутого поля.
+Для <code>float</code> это оба регистра одного значения, а не все поля выбранной группы.
+После вызова ставится обычная запятая, как после <code>HREG(...)</code>.</p>
+<p>Ограничения:</p>
+<ul>
+<li><code>count</code> — десятичное число от <code>1</code> до <code>256</code> без суффикса, либо макрос,
+который раскрывается в такое число. Например, <code>#define EMCC_COUNT 6</code> допустим.
+<code>6u</code>, <code>(6)</code>, <code>3 + 3</code>, <code>sizeof(...)</code> и константа перечисления не подходят:
+число выбирает развёртку препроцессора. Более длинный массив можно разбить
+на несколько непересекающихся окон <code>_FROM</code>.</li>
+<li><code>addr</code> и <code>first</code> — неотрицательные целочисленные константные выражения.
+<code>array</code> должен быть настоящим массивом фиксированного размера, не указателем.
+Объект должен существовать всё время использования карты.</li>
+<li><code>field</code> выбирает скаляр встроенного типа: <code>uint8_t</code>, <code>int8_t</code>, <code>uint16_t</code>,
+<code>int16_t</code>, <code>uint32_t</code>, <code>int32_t</code>, <code>float</code>, <code>uint64_t</code> или <code>int64_t</code>.
+Допустимы варианты <code>MB_TYPE_*</code> с заданным порядком байтов, вложенное поле
+<code>settings.limit</code> и элемент <code>threshold[0]</code>. Допустимы также составные поля,
+тип которых зарегистрирован в <code>YAMBEX_USER_TYPES</code>, как показано ниже.
+Незарегистрированные структуры, строки, целые массивы и битовые поля C
+этими макросами не описываются.</li>
+<li><code>type</code> задаётся именем <code>MB_TYPE_*</code> или макросом, раскрывающимся в такое имя.
+Числовой ID, выражение или дополнительная константа перечисления вместо
+имени типа не подходят: имя выбирает метаданные при раскрытии макроса.</li>
+<li>Поля Holding Registers должны допускать запись; Input Registers могут
+ссылаться на <code>const</code>-данные. Для функций приложения используйте обычные
+<code>HREG(...)</code> / <code>IREG(...)</code>.</li>
+</ul>
+<p>При компиляции проверяются размер поля, <code>MB_LONGEST_TYPE_BYTES</code>, окно внешнего
+массива и конец диапазона адресов, включая <code>65535</code>, до сужения до <code>uint16_t</code>.
+В C++11 и C11 также проверяется соответствие зарегистрированного типа поля; в GCC эта
+проверка доступна и в C99. На других компиляторах C99 проверяется размер,
+а совпадение типа обеспечивает программист. Передача указателя вместо массива
+отклоняется в C++11 и GCC; для остальных компиляторов C это требование договора.
+Допустимость индексов внутри <code>field</code>, например <code>threshold[0]</code>, обеспечивает
+программист: отдельной проверки границ вложенного массива нет.</p>
+<p><a href="technical/macro-dispatch.html#%D1%80%D0%B0%D0%B7%D0%B2%D1%91%D1%80%D1%82%D0%BA%D0%B0-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0">Устройство развёртки</a>
+описано отдельно.</p>
+<h3 id="составное-поле-зарегистрированного-типа">Составное поле зарегистрированного типа</h3>
+<p>Если каталог приложения содержит:</p>
+<pre><code class="language-c">#define YAMBEX_USER_TYPES(X) \
+    X(MEASUREMENT, 0x80u, DeviceMeasurement, measurement, 4u, \
+      ModbusMeasurementCodec, ModbusMeasurementCodec)
+</code></pre>
+<p>то карта может использовать одну строку:</p>
+<pre><code class="language-c">HREG_FIELD_A(5, MB_TYPE_MEASUREMENT, deviceData.emcc, measurement, 6),
+</code></pre>
+<p>Она создаёт шесть описателей длиной четыре регистра с адресами
+<code>5, 9, 13, 17, 21, 25</code> и указателями на <code>emcc[i].measurement</code>.
+<code>DeviceMeasurement</code> и функции преобразования должны быть объявлены в заголовке
+типов приложения. Одна функция в обоих направлениях подходит только тогда,
+когда реализует оба преобразования; при разных преобразованиях задайте разные
+имена в каталоге. Общая конфигурация должна включать этот каталог во всех
+единицах компиляции приложения и библиотеки.</p>
+<p>Длина описателя берётся из <code>words</code>, размер объекта в памяти — из
+<code>sizeof(DeviceMeasurement)</code>. Например, объект может занимать 6 байт при
+представлении из 8 байт. Расстояние между структурами массива также может
+отличаться от этих размеров. Макрос не вычисляет указатели по длине Modbus.
+Существующие требования каталога и вместимости <code>MB_LONGEST_TYPE_BYTES</code>
+сохраняются; проверяется вместимость и объекта, и представления Modbus.</p>
+<p>Поддержаны <code>IREG_FIELD_A</code>, <code>_FROM</code> и варианты <code>_F</code>: полная запись означает
+все регистры одного составного значения. Преобразования, частичная запись и
+политики записи остаются штатными. Отдельный массив или снимок данных не
+создаётся; рабочее значение <code>MbValue</code> используется как при обычном <code>HREG</code>.
+На компиляторе C99 без поддержки проверки совместимости типов размер
+проверяется автоматически, а соответствие самого типа проверяет программист.</p>
+<p>Для составных записей или особого расположения допустим и существующий способ:</p>
+<pre><code class="language-c">#define EMCC_MEASUREMENT_ROW(index, base) \
+    HREG((base) + 4U * (index), 4, MB_TYPE_MEASUREMENT, \
+         &amp;deviceData.emcc[index].measurement)
+static MB_TABLE_PRE MbHoldingRegItem holdings[] MB_TABLE_POST = {
+    MB_TABLE_REPEAT(6, EMCC_MEASUREMENT_ROW, 5),
+};
+#undef EMCC_MEASUREMENT_ROW
+</code></pre>
+<p>Здесь адреса и указатели совпадают с однострочной формой выше. В макросе
+приложения можно задать другой шаг адресов, иные поля и функции данных.
+Проверку собственной адресной арифметики и индексов выполняет программист:
+<code>MB_TABLE_REPEAT</code> только повторяет строки. При одинаковых составных полях
+предпочтительнее <code>HREG_FIELD_A</code> с проверками метаданных и границ.</p>
+<h2 id="coils">Coils</h2>
+<p>Coils читаются и записываются как Modbus-биты. Внутри приложения их можно
+хранить как отдельные логические значения или как битовые маски.</p>
+<p>Основные макросы:</p>
+<pre><code class="language-c">COIL(addr, bit_count, bit_type, pointer)
+COIL(addr, bit_count, bit_type, pointer, getter, setter)
+COIL_F(addr, bit_count, bit_type, pointer, write_full)
+COIL_F(addr, bit_count, bit_type, pointer, getter, setter, write_full)
+</code></pre>
+<p>Тип хранения задается через <code>bit_type</code>:</p>
+<div aria-labelledby="coils" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Тип</th>
+<th scope="col">Как хранится в приложении</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_BIT_TYPE_BOOL</code></td>
+<td>Один байт на один Modbus-бит</td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD8</code></td>
+<td>Битовая маска в <code>uint8_t</code></td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD16</code></td>
+<td>Битовая маска в <code>uint16_t</code></td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD32</code></td>
+<td>Битовая маска в <code>uint32_t</code></td>
+</tr>
+<tr>
+<td><code>MB_BIT_TYPE_BITFIELD64</code></td>
+<td>Битовая маска в <code>uint64_t</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Пример битовой маски:</p>
+<pre><code class="language-c">static uint8_t g_relay_mask;
+
+static MB_TABLE_PRE MbCoilItem g_coils[] MB_TABLE_POST = {
+    COIL(0, 8, MB_BIT_TYPE_BITFIELD8, &amp;g_relay_mask),
+};
+</code></pre>
+<p>Здесь один <code>uint8_t</code> хранит 8 Coils. Бит <code>0</code> числа соответствует первому Coil в
+строке таблицы.</p>
+<p>Пример отдельных логических значений:</p>
+<pre><code class="language-c">static uint8_t g_relay_state[4];
+
+static MB_TABLE_PRE MbCoilItem g_coils[] MB_TABLE_POST = {
+    COIL(20, 4, MB_BIT_TYPE_BOOL, g_relay_state),
+};
+</code></pre>
+<p>Здесь каждый элемент массива хранит один Modbus-бит.</p>
+<h2 id="discrete-inputs">Discrete Inputs</h2>
+<p>Discrete Inputs доступны только для чтения. Они используют ту же модель хранения
+битов, что и Coils, но без функции записи.</p>
+<p>Основные макросы:</p>
+<pre><code class="language-c">DI(addr, bit_count, bit_type, pointer)
+DI(addr, bit_count, bit_type, pointer, getter)
+</code></pre>
+<p>Пример:</p>
+<pre><code class="language-c">static uint16_t g_input_mask;
+
+static MB_TABLE_PRE MbDiscreteInputItem g_inputs[] MB_TABLE_POST = {
+    DI(0, 16, MB_BIT_TYPE_BITFIELD16, &amp;g_input_mask),
+};
+</code></pre>
+<h2 id="массивы-coils-и-discrete-inputs">Массивы Coils и Discrete Inputs</h2>
+<p>Для битовых областей есть макросы массивов:</p>
+<pre><code class="language-c">COIL_A(addr, bit_type, array, count)
+COIL_A_FROM(addr, bit_type, array, first, count)
+COIL_A_F(addr, bit_type, array, count, write_full)
+COIL_A_F_FROM(addr, bit_type, array, first, count, write_full)
+
+DI_A(addr, bit_type, array, count)
+DI_A_FROM(addr, bit_type, array, first, count)
+</code></pre>
+<p>Для <code>MB_BIT_TYPE_BOOL</code> <code>count</code> означает число Modbus-битов. Для
+<code>MB_BIT_TYPE_BITFIELD8/16/32/64</code> <code>count</code> означает число элементов массива, а
+число Modbus-битов вычисляется как <code>count * ширина_маски</code>.</p>
+<p>Пример:</p>
+<pre><code class="language-c">static uint8_t g_masks[4];
+
+static MB_TABLE_PRE MbCoilItem g_coils[] MB_TABLE_POST = {
+    COIL_A(0, MB_BIT_TYPE_BITFIELD8, g_masks, 4),
+};
+</code></pre>
+<p>Эта строка открывает 32 Coils: 4 элемента по 8 бит.</p>
+<h2 id="битовые-поля-массива-структур">Битовые поля массива структур</h2>
+<p>Для одноимённых полей структур есть формы с прямыми указателями:</p>
+<pre><code class="language-c">COIL_FIELD_A(addr, bit_type, array, field, count)
+COIL_FIELD_A_FROM(addr, bit_type, array, field, first, count)
+COIL_FIELD_A_F(addr, bit_type, array, field, count, write_full)
+COIL_FIELD_A_F_FROM(addr, bit_type, array, field, first, count, write_full)
+DI_FIELD_A(addr, bit_type, array, field, count)
+DI_FIELD_A_FROM(addr, bit_type, array, field, first, count)
+</code></pre>
+<p>Например, для шести устройств:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbCoilItem coils[] MB_TABLE_POST = {
+    COIL_FIELD_A(0, MB_BIT_TYPE_BOOL, deviceData.emcc, enabled, 6),
+    COIL_FIELD_A(32, MB_BIT_TYPE_BITFIELD16, deviceData.emcc, flags, 6),
+};
+static MB_TABLE_PRE MbDiscreteInputItem inputs[] MB_TABLE_POST = {
+    DI_FIELD_A(0, MB_BIT_TYPE_BOOL, deviceData.emcc, alarm, 6),
+};
+</code></pre>
+<p>Поля <code>enabled</code> и <code>alarm</code> должны иметь тип <code>bool</code> или <code>uint8_t</code> и размер один
+байт. Они занимают по одному адресу. Поле <code>flags</code> имеет тип <code>uint16_t</code>:
+каждый элемент занимает 16 адресов, поэтому начала описателей равны
+<code>32, 48, 64, 80, 96, 112</code>. Для масок остальных размеров используйте
+<code>MB_BIT_TYPE_BITFIELD8/32/64</code> и соответствующий беззнаковый целочисленный тип.
+Вложенные поля и элементы массивов внутри структуры также допустимы.</p>
+<p>Каждый вызов создаёт <code>count</code> обычных описателей. Параметры <code>count</code>, <code>first</code>,
+время жизни массива, проверки его внешних границ и ограничения компиляторов
+такие же, как у <a href="#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">полей Holding Registers</a>.
+Дополнительно проверяется доступность типа по <code>MB_LONGEST_BIT_TYPE_BYTES</code>.
+Поля Coils должны допускать запись; Discrete Inputs могут ссылаться на <code>const</code>.</p>
+<p><code>BITFIELD*</code> открывает целую маску, а не один выбранный бит в ней. Битовые поля
+C вида <code>unsigned alarm : 1</code> не поддерживаются: взять их адрес нельзя.
+При <code>write_full = 1</code> нужно записывать целиком каждую затронутую маску.
+Без этого флага частичная запись сохраняет остальные биты по обычным правилам
+ядра. Общий мьютекс нужен и для задач, которые меняют соседние биты той же маски.
+Макросы не добавляют копирование данных, блокировки или атомарность операций.</p>
+<p>Повторение строк таблиц доступа, проверок значений, завершения записи и
+широковещательных разрешений описано в <a href="05-access-and-validation.html#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81%D1%82%D1%80%D0%BE%D0%BA-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB">главе о правилах</a>.</p>
+<h2 id="сортировка-пересечения-и-размер-таблицы">Сортировка, пересечения и размер таблицы</h2>
+<p>Адреса находятся в диапазоне <code>0..65535</code>. Последний адрес непустого диапазона
+не должен превышать <code>65535</code>. Конечный адрес <code>65535</code> разрешён.</p>
+<p>Правила для таблиц:</p>
+<ul>
+<li>строки идут по возрастанию Modbus-адреса;</li>
+<li>диапазоны строк не пересекаются;</li>
+<li>длина строки не должна быть нулевой;</li>
+<li>каждая привязанная таблица имеет точное число активных строк;</li>
+<li>таблицы правила доступа не пересекаются и должны быть согласованы с таблицами
+данных;</li>
+<li>таблицы проверки значений отсортированы по <code>first_addr</code> в неубывающем порядке, но
+могут пересекаться: пересечение означает несколько последовательных проверок
+для одного адреса.</li>
+</ul>
+<p><code>mbBuildMap(...)</code> — единственный построитель карты. Функции подключения категорий
+принимают явные пары указатель/число строк. Для настоящего C/C++-массива
+<code>MB_TABLE_ARRAY(array)</code> вычисляет число активных строк через <code>sizeof</code>; если есть
+только указатель, указатель и число активных строк передаются напрямую. Построитель обходит ровно
+<code>active_count</code> строк и не ищет служебный элемент. В C++ проверки постоянных выражений
+могут поймать часть ошибок ещё до построитель карты.</p>
+<h2 id="разрывы-в-карте-адресов">Разрывы в карте адресов</h2>
+<p>Таблица может быть плотной или иметь разрывы между строками.</p>
+<p>Пример:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_a),
+    HREG(10, 1, MB_TYPE_UINT16, &amp;g_b),
+};
+</code></pre>
+<p>Адреса <code>1..9</code> здесь не описаны.</p>
+<p>Поведение при чтении или записи через такой разрыв зависит от настроек:</p>
+<ul>
+<li>без поддержки разрывов запрос через пустой участок вернет исключение Modbus;</li>
+<li>с поддержкой разрывов чтение может вернуть заданное значение заполнения;</li>
+<li>запись через разрыв может быть запрещена или частично проигнорирована,
+в зависимости от политики сборки.</li>
+</ul>
+<p>Точные настройки описаны в <a href="06-configuration.html">конфигурации</a>.</p>
+<h2 id="частичное-чтение-и-частичная-запись">Частичное чтение и частичная запись</h2>
+<p>Частичное чтение разрешено. Например, если <code>uint32_t</code> занимает два
+Modbus-регистра, клиент может прочитать только один из них.</p>
+<p>Частичная запись зависит от области и флагов строки:</p>
+<ul>
+<li>для обычного Holding или Coil диапазона частичная запись разрешена;</li>
+<li>для строки с <code>write_full = 1</code> частичная запись считается отдельным случаем;</li>
+<li>для массивов регистров фиксированного размера частичность проверяется на уровне элемента
+массива: один целый <code>uint32</code> или <code>float</code> внутри массива можно записать
+отдельно, половину такого элемента нельзя;</li>
+<li>если политика строгая, частичная запись элемента с требованием полной записи вернет исключение Modbus;</li>
+<li>если выбрана политика пропуска, элемент с требованием полной записи не изменится, а клиент
+получит обычное подтверждение Modbus-записи.</li>
+</ul>
+<p>Для критичных многорегистровых значений лучше использовать строгий вариант:
+успешный ответ должен означать, что значение действительно применено.</p>
+<h2 id="таблица-макросов">Таблица макросов</h2>
+<div aria-labelledby="таблица-макросов" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Задача</th>
+<th scope="col">Макрос</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Register через указатель</td>
+<td><code>HREG(addr, len, type, pointer)</code></td>
+</tr>
+<tr>
+<td>Holding Register через функции чтения и записи</td>
+<td><code>HREG(addr, len, type, pointer, getter, setter)</code></td>
+</tr>
+<tr>
+<td>Holding Register с требованием полной записи</td>
+<td><code>HREG_F(...)</code></td>
+</tr>
+<tr>
+<td>Input Register через указатель</td>
+<td><code>IREG(addr, len, type, pointer)</code></td>
+</tr>
+<tr>
+<td>Input Register через функцию чтения</td>
+<td><code>IREG(addr, len, type, pointer, getter)</code></td>
+</tr>
+<tr>
+<td>Массив Holding Registers</td>
+<td><code>HREG_A(...)</code>, <code>HREG_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Массив Holding Registers с требованием полной записи элемента</td>
+<td><code>HREG_A_F(...)</code>, <code>HREG_A_F_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Одноимённое поле массива структур</td>
+<td><code>HREG_FIELD_A(...)</code>, <code>IREG_FIELD_A(...)</code>, варианты <code>_FROM</code> и <code>_F</code></td>
+</tr>
+<tr>
+<td>Массив Input Registers</td>
+<td><code>IREG_A(...)</code>, <code>IREG_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Coil через указатель</td>
+<td><code>COIL(addr, bit_count, bit_type, pointer)</code></td>
+</tr>
+<tr>
+<td>Coil через функции чтения и записи</td>
+<td><code>COIL(addr, bit_count, bit_type, pointer, getter, setter)</code></td>
+</tr>
+<tr>
+<td>Coil с требованием полной записи</td>
+<td><code>COIL_F(...)</code></td>
+</tr>
+<tr>
+<td>Discrete Input через указатель</td>
+<td><code>DI(addr, bit_count, bit_type, pointer)</code></td>
+</tr>
+<tr>
+<td>Discrete Input через функцию чтения</td>
+<td><code>DI(addr, bit_count, bit_type, pointer, getter)</code></td>
+</tr>
+<tr>
+<td>Массив Coils</td>
+<td><code>COIL_A(...)</code>, <code>COIL_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Массив Coils с требованием полной записи строки</td>
+<td><code>COIL_A_F(...)</code>, <code>COIL_A_F_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Массив Discrete Inputs</td>
+<td><code>DI_A(...)</code>, <code>DI_A_FROM(...)</code></td>
+</tr>
+<tr>
+<td>Правило доступа для регистров</td>
+<td><code>AREG(first_addr, reg_count, read_level, write_level)</code></td>
+</tr>
+<tr>
+<td>Правило доступа для битовых областей</td>
+<td><code>ABIT(first_addr, bit_count, read_level, write_level)</code></td>
+</tr>
+<tr>
+<td>Диапазон допустимых значений Holding Register</td>
+<td><code>VREG_RANGE_U(...)</code>, <code>VREG_RANGE_S(...)</code>, <code>VREG_RANGE_F(...)</code></td>
+</tr>
+<tr>
+<td>Маска допустимых битов Holding Register</td>
+<td><code>VREG_MASK(...)</code></td>
+</tr>
+<tr>
+<td>Список допустимых значений Holding Register</td>
+<td><code>VREG_LIST_REF(...)</code></td>
+</tr>
+<tr>
+<td>Пользовательская проверка Holding Register</td>
+<td><code>VREG_USER(...)</code></td>
+</tr>
+<tr>
+<td>Проверка записываемого Coil</td>
+<td><code>VCOIL(...)</code>, <code>VCOIL_USER(...)</code>, <code>VCOIL_MASK(...)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="типичные-ошибки">Типичные ошибки</h2>
+<div aria-labelledby="типичные-ошибки" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Симптом</th>
+<th scope="col">Вероятная причина</th>
+<th scope="col">Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mbBuildMap(...)</code> возвращает ошибку</td>
+<td>Неверная пара указатель/число строк</td>
+<td>Массивный или функцию с суффиксом <code>Count</code></td>
+</tr>
+<tr>
+<td><code>mbBuildMap(...)</code> возвращает ошибку</td>
+<td>Строки не отсортированы</td>
+<td>Начальные адреса строк</td>
+</tr>
+<tr>
+<td><code>mbBuildMap(...)</code> возвращает ошибку</td>
+<td>Диапазоны пересекаются</td>
+<td>Адрес и длину каждой строки</td>
+</tr>
+<tr>
+<td>Чтение работает, запись нет</td>
+<td>У строки нет способа записи</td>
+<td>Указатель на изменяемую память или функция записи</td>
+</tr>
+<tr>
+<td>Coils читаются не в том порядке</td>
+<td>Перепутана битовая маска и массив логических значений</td>
+<td><code>MB_BIT_TYPE_BOOL</code> против <code>MB_BIT_TYPE_BITFIELD*</code></td>
+</tr>
+<tr>
+<td>Массив занимает не ту длину</td>
+<td><code>count</code> принят за байты</td>
+<td><code>count</code> означает элементы массива</td>
+</tr>
+<tr>
+<td>Структура не отображается через <code>HREG_A</code></td>
+<td><code>HREG_A</code> рассчитан на скалярные массивы</td>
+<td>Для отдельных полей — <code>HREG_FIELD_A</code>; для целой структуры — прикладной тип</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="подключение-полей-карты">Подключение полей карты</h2>
+<p>Выберите <a href="04-data-types-and-callbacks.html">представление значений</a> и <a href="../CONTEXT_GUIDE_RU.html">способ доступа к полю</a>. Затем задайте <a href="05-access-and-validation.html">правила доступа и проверки</a>.</p>
+<p>Для выбора формы таблицы откройте <a href="../registers/REGISTER_CAPABILITIES_RU.html">справочник строк</a>. Порядок подготовки в C99 и C++11 приведён в <a href="technical/static-map-profile.html">описании постоянной карты</a>. Для поля с правилами в одной строке используйте <a href="technical/x-macro.html">описание через X-macro</a>.</p>
+<p><a href="../UML_DIAGRAMS.html#%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-%D1%80%D0%B5%D0%B3%D0%B8%D1%81%D1%82%D1%80%D0%BE%D0%B2">Диаграмма «Чтение регистров»</a>.</p>
+</main></div></body></html>

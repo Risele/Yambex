@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06. Bit areas · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="06-bit-areas">06. Bit areas</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#modbus-map">Modbus map</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#building-on-a-desktop-computer">Building on a desktop computer</a></li><li><a href="#expected-result">Expected result</a></li><li><a href="#transport-notes">Transport notes</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>This example uses two storage formats for Coils and Discrete Inputs:</p>
+<ul>
+<li>a Boolean array with one byte per Modbus bit</li>
+<li>a bit mask in which one <code>uint8_t</code> holds eight Modbus bits.</li>
+</ul>
+<p>The example also defines Coil access rules and checks values before a write.</p>
+<h2 id="modbus-map">Modbus map</h2>
+<div aria-labelledby="modbus-map" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address space</th>
+<th scope="col">Addresses</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coils</td>
+<td><code>0..3</code></td>
+<td><code>uint8_t</code> array with one element per Modbus bit</td>
+</tr>
+<tr>
+<td>Coils</td>
+<td><code>8..15</code></td>
+<td>One <code>uint8_t</code> bit mask</td>
+</tr>
+<tr>
+<td>Coils</td>
+<td><code>20</code></td>
+<td>Protected write, requires write level <code>1</code></td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td><code>0..3</code></td>
+<td><code>uint8_t</code> array with one element per Modbus bit</td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td><code>8..15</code></td>
+<td>One <code>uint8_t</code> bit mask</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="platforms">Platforms</h2>
+<div aria-labelledby="platforms" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Directory</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Self-checking bit read and write example</td>
+</tr>
+<tr>
+<td><code>Arduino_AVR</code></td>
+<td>Example for Arduino Uno/Nano and <code>NeoSWSerial</code></td>
+</tr>
+<tr>
+<td><code>Arduino_STM32</code></td>
+<td>Blue Pill example using STM32F103C8T6 with <code>Serial1</code></td>
+</tr>
+<tr>
+<td><a href="STM32_bare_metal/index.en.html">STM32_bare_metal</a></td>
+<td>C template for firmware integration</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><a href="../../docs/en/03-register-model.html">../../docs/ru/03-register-model.md</a></li>
+<li><a href="../../docs/en/05-access-and-validation.html">../../docs/ru/05-access-and-validation.md</a></li>
+<li><a href="../../docs/en/07-platforms.html">../../docs/ru/07-platforms.md</a></li>
+</ul>
+<h2 id="building-on-a-desktop-computer">Building on a desktop computer</h2>
+<p>Run these Bash commands from the package root.</p>
+<pre><code class="language-sh">gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c -o build/yambex_06.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c -o build/mb_frame_06.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c -o build/mb_map_06.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c -o build/mb_bit_pipeline_06.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c -o build/mb_register_pipeline_06.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c -o build/mb_access_06.o
+gcc -Wall -Wextra -std=c11 -Iexamples/06_coils_bits/PC -Isrc \
+  -c examples/06_coils_bits/PC/pc_example_transport.c \
+  -o build/pc_example_transport_06.o
+g++ -Wall -Wextra -std=c++11 -Iexamples/06_coils_bits/PC -Isrc \
+  examples/06_coils_bits/PC/coils_bits_pc.cpp \
+  build/yambex_06.o build/mb_frame_06.o build/mb_map_06.o \
+  build/mb_bit_pipeline_06.o build/mb_register_pipeline_06.o build/mb_access_06.o build/pc_example_transport_06.o \
+  -o build/06_coils_bits_pc
+./build/06_coils_bits_pc
+</code></pre>
+<p>The final line should read <code>OK</code>.</p>
+<h2 id="expected-result">Expected result</h2>
+<p>The desktop example reads a Boolean array, a bit mask and Discrete Inputs. The protected Coil write
+first fails the access check, then fails value validation. It succeeds once both checks pass.</p>
+<h2 id="transport-notes">Transport notes</h2>
+<p>For Arduino and STM32, the UART code shows where to receive bytes, detect a frame boundary and call
+<code>mbProcessFrame(...)</code>. Select the pins, UART and inter-byte gap for your board and line speed.</p>
+</main></div></body></html>

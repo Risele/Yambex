@@ -1,0 +1,27 @@
+@startuml
+title Post-write handlers
+start
+:Tables validated and bound;
+:Clear the handler mask at the start of the request;
+if (Did execution reach the write step?) then (yes)
+  :Accumulate masks for affected ranges\nskipped ranges add no bits;
+  :Save the write result;
+else (no)
+  :The mask stays empty;
+endif
+:Prepare the reply or exception;
+if (Addressed request with a reply ready?) then (yes)
+  :Attempt to send via send_func;
+endif
+if (Any mask bits set?) then (yes)
+  :Call each handler once
+in ascending index order;
+  note right
+    success describes the write result,
+    independently of reply delivery.
+  end note
+endif
+:Post-request hook;
+:Release the acquired MbWriteGuard;
+stop
+@enduml

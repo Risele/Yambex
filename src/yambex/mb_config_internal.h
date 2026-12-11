@@ -1,0 +1,151 @@
+#pragma once
+
+/* Internal-only fixed constants. Users should not define these in yambex_config.h. */
+#if defined(MB_ACCESS_TIMEOUT_REFRESH_ON_READ)
+  #error "MB_ACCESS_TIMEOUT_REFRESH_ON_READ is internal-only; use MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ in yambex_config.h"
+#endif
+#if defined(MB_ACCESS_TIMEOUT_REFRESH_ON_WRITE)
+  #error "MB_ACCESS_TIMEOUT_REFRESH_ON_WRITE is internal-only; use MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE in yambex_config.h"
+#endif
+#if defined(MB_ACCESS_TIMEOUT_AUTO_REFRESH)
+  #error "MB_ACCESS_TIMEOUT_AUTO_REFRESH is internal-only; use MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ / MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE in yambex_config.h"
+#endif
+#if defined(MB_ACCESS_TIMEOUT_INFINITE)
+  #error "MB_ACCESS_TIMEOUT_INFINITE is internal-only; use it as a value but do not redefine it in yambex_config.h"
+#endif
+#if defined(MB_LOG_LVL_ERROR) || defined(MB_LOG_LVL_WARN) || defined(MB_LOG_LVL_INFO) || \
+    defined(MB_LOG_LVL_DEBUG) || defined(MB_LOG_LVL_TRACE) || defined(MB_LOG_LVL_BUS)
+  #error "MB_LOG_LVL_* constants are internal-only; set MB_LOG_LEVEL_MAX to a numeric value in yambex_config.h"
+#endif
+
+#define MB_ACCESS_TIMEOUT_REFRESH_ON_READ  0x01u
+#define MB_ACCESS_TIMEOUT_REFRESH_ON_WRITE 0x02u
+#define MB_ACCESS_TIMEOUT_INFINITE         0u
+
+#if defined(MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ)
+  #define MB_ACCESS_TIMEOUT_AUTO_REFRESH_READ_MASK MB_ACCESS_TIMEOUT_REFRESH_ON_READ
+#else
+  #define MB_ACCESS_TIMEOUT_AUTO_REFRESH_READ_MASK 0u
+#endif
+
+#if defined(MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE)
+  #define MB_ACCESS_TIMEOUT_AUTO_REFRESH_WRITE_MASK MB_ACCESS_TIMEOUT_REFRESH_ON_WRITE
+#else
+  #define MB_ACCESS_TIMEOUT_AUTO_REFRESH_WRITE_MASK 0u
+#endif
+
+#define MB_ACCESS_TIMEOUT_AUTO_REFRESH \
+    (MB_ACCESS_TIMEOUT_AUTO_REFRESH_READ_MASK | MB_ACCESS_TIMEOUT_AUTO_REFRESH_WRITE_MASK)
+
+#define MB_LOG_LVL_ERROR 1u
+#define MB_LOG_LVL_WARN  2u
+#define MB_LOG_LVL_INFO  3u
+#define MB_LOG_LVL_DEBUG 4u
+#define MB_LOG_LVL_TRACE 5u
+#define MB_LOG_LVL_BUS   6u
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_REG_VALIDATION_RANGE)
+  #define MB_RUNTIME_REG_VALIDATION_RANGE 1
+#else
+  #define MB_RUNTIME_REG_VALIDATION_RANGE 0
+#endif
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_REG_VALIDATION_LIST)
+  #define MB_RUNTIME_REG_VALIDATION_LIST 1
+#else
+  #define MB_RUNTIME_REG_VALIDATION_LIST 0
+#endif
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_REG_VALIDATION_MASK)
+  #define MB_RUNTIME_REG_VALIDATION_MASK 1
+#else
+  #define MB_RUNTIME_REG_VALIDATION_MASK 0
+#endif
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_REG_VALIDATION_USER)
+  #define MB_RUNTIME_REG_VALIDATION_USER 1
+#else
+  #define MB_RUNTIME_REG_VALIDATION_USER 0
+#endif
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_COIL_VALIDATION_VALUE)
+  #define MB_RUNTIME_COIL_VALIDATION_VALUE 1
+#else
+  #define MB_RUNTIME_COIL_VALIDATION_VALUE 0
+#endif
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_COIL_VALIDATION_USER)
+  #define MB_RUNTIME_COIL_VALIDATION_USER 1
+#else
+  #define MB_RUNTIME_COIL_VALIDATION_USER 0
+#endif
+
+#if !defined(MB_DISABLE_VALUE_VALIDATION) && !defined(MB_DISABLE_COIL_VALIDATION_MASK)
+  #define MB_RUNTIME_COIL_VALIDATION_MASK 1
+#else
+  #define MB_RUNTIME_COIL_VALIDATION_MASK 0
+#endif
+
+#if MB_RUNTIME_REG_VALIDATION_RANGE || MB_RUNTIME_REG_VALIDATION_LIST || \
+    MB_RUNTIME_REG_VALIDATION_MASK || MB_RUNTIME_REG_VALIDATION_USER
+  #define MB_RUNTIME_REG_VALUE_VALIDATION 1
+#else
+  #define MB_RUNTIME_REG_VALUE_VALIDATION 0
+#endif
+
+#if MB_RUNTIME_COIL_VALIDATION_VALUE || MB_RUNTIME_COIL_VALIDATION_USER || \
+    MB_RUNTIME_COIL_VALIDATION_MASK
+  #define MB_RUNTIME_COIL_VALUE_VALIDATION 1
+#else
+  #define MB_RUNTIME_COIL_VALUE_VALIDATION 0
+#endif
+
+#if MB_RUNTIME_REG_VALUE_VALIDATION || MB_RUNTIME_COIL_VALUE_VALIDATION
+  #define MB_RUNTIME_VALUE_VALIDATION 1
+#else
+  #define MB_RUNTIME_VALUE_VALIDATION 0
+#endif
+
+/* Runtime-map members follow the compiled feature surface. These are numeric
+ * internal flags so public structs and core translation units use one layout. */
+#if !defined(MB_DISABLE_HOLDING_REGS) && MB_RUNTIME_REG_VALUE_VALIDATION
+  #define MB_MAP_HAS_HOLDING_VALIDATIONS 1
+#else
+  #define MB_MAP_HAS_HOLDING_VALIDATIONS 0
+#endif
+#if !defined(MB_DISABLE_COILS) && MB_RUNTIME_COIL_VALUE_VALIDATION
+  #define MB_MAP_HAS_COIL_VALIDATIONS 1
+#else
+  #define MB_MAP_HAS_COIL_VALIDATIONS 0
+#endif
+#if defined(MB_FEATURE_ACCESS_CONTROL) && !defined(MB_DISABLE_COILS)
+  #define MB_MAP_HAS_COIL_ACCESS 1
+#else
+  #define MB_MAP_HAS_COIL_ACCESS 0
+#endif
+#if defined(MB_FEATURE_ACCESS_CONTROL) && !defined(MB_DISABLE_DISCRETE_INPUTS)
+  #define MB_MAP_HAS_DISCRETE_INPUT_ACCESS 1
+#else
+  #define MB_MAP_HAS_DISCRETE_INPUT_ACCESS 0
+#endif
+#if defined(MB_FEATURE_ACCESS_CONTROL) && !defined(MB_DISABLE_HOLDING_REGS)
+  #define MB_MAP_HAS_HOLDING_ACCESS 1
+#else
+  #define MB_MAP_HAS_HOLDING_ACCESS 0
+#endif
+#if defined(MB_FEATURE_ACCESS_CONTROL) && !defined(MB_DISABLE_INPUT_REGS)
+  #define MB_MAP_HAS_INPUT_ACCESS 1
+#else
+  #define MB_MAP_HAS_INPUT_ACCESS 0
+#endif
+
+/* Preserve fail-closed setup when a category exists but one of its optional
+ * rule groups was compiled out. Disabled categories remain harmless no-ops. */
+#if (!defined(MB_DISABLE_HOLDING_REGS) && (!MB_MAP_HAS_HOLDING_VALIDATIONS || !MB_MAP_HAS_HOLDING_ACCESS)) || \
+    (!defined(MB_DISABLE_COILS) && (!MB_MAP_HAS_COIL_VALIDATIONS || !MB_MAP_HAS_COIL_ACCESS)) || \
+    (!defined(MB_DISABLE_DISCRETE_INPUTS) && !MB_MAP_HAS_DISCRETE_INPUT_ACCESS) || \
+    (!defined(MB_DISABLE_INPUT_REGS) && !MB_MAP_HAS_INPUT_ACCESS)
+  #define MB_REFS_TRACK_DISABLED_FEATURES 1
+#else
+  #define MB_REFS_TRACK_DISABLED_FEATURES 0
+#endif

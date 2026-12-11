@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поле и правила в одной строке · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="поле-и-правила-в-одной-строке">Поле и правила в одной строке</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BA%D1%80%D0%B0%D1%82%D0%BA%D0%BE%D0%B5-%D0%B2%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5">Краткое введение</a></li><li><a href="#%D1%81%D0%B5%D0%BC%D1%8C-%D0%BF%D0%BE%D0%B7%D0%B8%D1%86%D0%B8%D0%B9-%D1%81%D1%82%D1%80%D0%BE%D0%BA%D0%B8">Семь позиций строки</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85">Привязка данных</a></li><li><a href="#%D0%B2%D1%8B%D0%B1%D0%BE%D1%80-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86">Выбор таблиц</a></li><li><a href="#%D1%81%D0%BC%D0%B5%D1%88%D0%B0%D0%BD%D0%BD%D0%B0%D1%8F-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-%D0%B8-%D0%BE%D0%B1%D1%89%D0%B8%D0%B5-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0">Смешанная запись и общие правила</a></li><li><a href="#%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B0-%D0%BA%D0%B0%D1%80%D1%82%D1%8B-%D0%B8-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%B3%D0%B0%D1%80%D0%B0%D0%BD%D1%82%D0%B8%D0%B9">Подготовка карты и границы гарантий</a></li></ul></details>
+<p><a href="../../en/technical/x-macro.html">English</a></p>
+<p>Подключите <code>yambex_xmacro.h</code>, чтобы описать данные поля, доступ, проверку значения
+и действия после записи в одном списке. Этот способ совместим с обычными таблицами.
+Готовый пример: <a href="../../../examples/14_xmacro/index.html">14_xmacro</a>.</p>
+<h2 id="краткое-введение">Краткое введение</h2>
+<pre><code class="language-c">#include "yambex_xmacro.h"
+
+static uint16_t unit, period;
+#define SETTINGS(X) \
+    X(unit, 38, MB_X_HREG(MB_TYPE_UINT16, &amp;unit), \
+      MB_X_ACCESS(0, 2), MB_X_CHECK(VREG_RANGE_U, 1, 247), , ) \
+    X(period, 39, MB_X_HREG(MB_TYPE_UINT16, &amp;period), \
+      MB_X_ACCESS(0, 2), NULL, NULL, NULL)
+
+MB_X_TABLE(HOLDING, holdings, SETTINGS);
+MB_X_TABLE(HOLDING_ACCESS, access, SETTINGS);
+MB_X_TABLE(HOLDING_VALIDATIONS, checks, SETTINGS);
+
+MB_DEFINE_MAP(deviceMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_ACCESS(access),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+</code></pre>
+<p>После инициализации экземпляра вызовите <code>MB_BIND_MAP(&amp;mb, deviceMap)</code> и проверьте
+результат. Подключайте карту до начала обработки запросов всеми её экземплярами.
+Для объявления функции подключения в другом файле используйте <code>MB_DECLARE_MAP</code>.</p>
+<p>Препроцессор разворачивает <code>SETTINGS</code> для каждой выбранной категории. Результат
+содержит обычные описатели Yambex. Новых действий при обработке запроса нет.</p>
+<h2 id="семь-позиций-строки">Семь позиций строки</h2>
+<p>Форма строки: <code>X(name, address, binding, access, check, post, broadcast)</code>.</p>
+<div aria-labelledby="семь-позиций-строки" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Позиция</th>
+<th scope="col">Содержимое</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Читаемое имя поля в исходном тексте. Строка для журнала не создаётся</td>
+</tr>
+<tr>
+<td><code>address</code></td>
+<td>Адрес первого регистра или бита Modbus; нумерация с нуля</td>
+</tr>
+<tr>
+<td><code>binding</code></td>
+<td>Тип, длина и привязка данных</td>
+</tr>
+<tr>
+<td><code>access</code></td>
+<td><code>MB_X_ACCESS(read_level, write_level)</code></td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td><code>MB_X_CHECK(rule, ...)</code>, где <code>rule</code> является существующим макросом проверки</td>
+</tr>
+<tr>
+<td><code>post</code></td>
+<td><code>MB_X_POST(mask)</code>, где маска использует существующий список обработчиков</td>
+</tr>
+<tr>
+<td><code>broadcast</code></td>
+<td><code>MB_X_BROADCAST()</code> разрешает широковещательную запись диапазона</td>
+</tr>
+</tbody>
+</table></div>
+<p>Необязательные четыре последние позиции принимают пустой аргумент или <code>NULL</code>.
+При опечатке в имени макроса правила компилятор выдаёт ошибку.
+Пустой аргумент не удаляет разделяющие запятые. Например, <code>X(v, 0, binding, , , , )</code>
+содержит семь позиций. Допустимы макросы, раскрывающиеся в пустой аргумент или
+<code>NULL</code>. Не используйте вместо правила произвольное число, указатель или имя функции.
+Для функции проверки используйте, например, <code>MB_X_CHECK(VREG_USER, checkValue)</code>.</p>
+<p>Правила представляются внутренними кортежами с запятыми. Используйте публичные
+макросы <code>MB_X_ACCESS</code>, <code>MB_X_CHECK</code>, <code>MB_X_POST</code>, <code>MB_X_BROADCAST</code>, чтобы сохранить
+правильную форму. В <code>MB_X_CHECK</code> можно передать до 15 аргументов после имени
+макроса проверки. Действующим макросам проверок требуется меньше аргументов.</p>
+<p>Отсутствующее правило не создаёт запись в своей таблице. Для доступа сохраняется
+обычное поведение диапазона без правила. <code>NULL</code> не означает запрет доступа.
+Наличие правила в списке влияет на карту, только если соответствующая таблица
+сформирована и подключена через <code>MB_DEFINE_MAP</code>.</p>
+<h2 id="привязка-данных">Привязка данных</h2>
+<div aria-labelledby="привязка-данных" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Макрос</th>
+<th scope="col">Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_X_HREG(type, pointer)</code> / <code>MB_X_IREG(type, pointer)</code></td>
+<td>Одно значение; длина берётся из каталога типа</td>
+</tr>
+<tr>
+<td><code>MB_X_HREG_N(words, type, pointer)</code> / <code>MB_X_IREG_N(words, type, pointer)</code></td>
+<td>Явная длина в регистрах, например для последовательности значений</td>
+</tr>
+<tr>
+<td><code>MB_X_HREG_STRING(words, buffer)</code> / <code>MB_X_IREG_STRING(words, buffer)</code></td>
+<td>Строка с проверкой ёмкости настоящего массива</td>
+</tr>
+<tr>
+<td><code>MB_X_COIL(type, pointer)</code> / <code>MB_X_DI(type, pointer)</code></td>
+<td>Один логический скаляр или целая битовая маска</td>
+</tr>
+<tr>
+<td><code>MB_X_HREG_FIELD_A(type, array, field, count)</code></td>
+<td>Поля массива структур в Holding Registers</td>
+</tr>
+<tr>
+<td><code>MB_X_IREG_FIELD_A(type, array, field, count)</code></td>
+<td>Поля массива структур в Input Registers</td>
+</tr>
+<tr>
+<td><code>MB_X_COIL_FIELD_A(type, array, field, count)</code> / <code>MB_X_DI_FIELD_A(type, array, field, count)</code></td>
+<td>Поля массива структур в битовой области</td>
+</tr>
+<tr>
+<td><code>MB_X_BIND(span, factory, ...)</code></td>
+<td>Вызов существующего <code>factory(address, ...)</code> с явно заданной длиной диапазона</td>
+</tr>
+</tbody>
+</table></div>
+<p>Пользовательские типы используют <code>YAMBEX_USER_TYPES(X)</code>. Размер объекта в ОЗУ
+и длина представления Modbus независимы. Упаковка структуры не требуется.
+Для массива структур каждый описатель указывает на своё настоящее поле.
+Правило строки охватывает весь последовательный диапазон этих описателей.</p>
+<p>Общий вариант позволяет использовать функции данных, <code>_FROM</code>, <code>_F</code>, массивы
+и собственные макросы без отдельных обёрток для каждого сочетания:</p>
+<pre><code class="language-c">#define SPECIAL(X) \
+    X(command, 100, \
+      MB_X_BIND(1, HREG_F, 1, MB_TYPE_UINT16, &amp;command, NULL, setCommand, 1), \
+      MB_X_ACCESS(0, 2), , , ) \
+    X(units, 110, \
+      MB_X_BIND(3, HREG_FIELD_A_FROM, MB_TYPE_UINT16, channels, unit, 2, 3), \
+      , MB_X_CHECK(VREG_RANGE_U, 1, 247), , )
+</code></pre>
+<p>В аргументах существующего <code>factory</code> действуют его правила. Для отсутствующего
+указателя на функцию используйте <code>NULL</code>; пустое место внутри <code>HREG_F</code> не заменяет
+нулевой указатель. Нужные возможности функций данных включаются в конфигурации.</p>
+<p><code>span</code> задаётся в адресах Modbus. Разработчик общего <code>MB_X_BIND</code> обязан согласовать
+его с числом адресов, которые создаёт <code>factory</code>. Слой проверяет границы <code>span</code>,
+но не анализирует произвольный пользовательский макрос. Готовые обёртки вычисляют
+длину самостоятельно. Для байтового массива укажите тип, способ преобразования и длину.</p>
+<h2 id="выбор-таблиц">Выбор таблиц</h2>
+<p><code>MB_X_TABLE(category, name, LIST)</code> объявляет статическую таблицу через <code>MB_TABLE</code>.
+Укажите только включённые и непустые категории. Пустая таблица вызывает ошибку
+компиляции; служебного элемента и массива нулевой длины нет.
+Например, при отсутствии всех проверок пропустите объявление и подключение
+<code>HOLDING_VALIDATIONS</code>. Остальные строки списка остаются прежними.</p>
+<div aria-labelledby="выбор-таблиц" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Категория</th>
+<th scope="col">Разворачивание внутри обычной таблицы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HOLDING</code>, <code>INPUT</code>, <code>COILS</code>, <code>DISCRETE_INPUTS</code></td>
+<td><code>MB_X_DATA</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_ACCESS</code>, <code>INPUT_ACCESS</code></td>
+<td><code>MB_X_REG_ACCESS</code></td>
+</tr>
+<tr>
+<td><code>COIL_ACCESS</code>, <code>DISCRETE_INPUT_ACCESS</code></td>
+<td><code>MB_X_BIT_ACCESS</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_VALIDATIONS</code>, <code>COIL_VALIDATIONS</code></td>
+<td><code>MB_X_CHECKS</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_POST_WRITES</code></td>
+<td><code>MB_X_REG_POST</code></td>
+</tr>
+<tr>
+<td><code>COIL_POST_WRITES</code></td>
+<td><code>MB_X_COIL_POST</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_BROADCAST</code></td>
+<td><code>MB_X_REG_BROADCAST</code></td>
+</tr>
+<tr>
+<td><code>COIL_BROADCAST</code></td>
+<td><code>MB_X_COIL_BROADCAST</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Используйте привязки и проверки, соответствующие выбранной области. Список
+обработчиков <code>MB_POST_HANDLER</code> объявляется обычным способом. Номера обработчиков
+и маски не зависят от порядка строк X-macro. Одна маска может стоять у разных полей.</p>
+<p>При отключении возможности функции разворачивания её правил не создают записей
+и ссылок на обработчики. Объявление самой отключённой категории через
+<code>MB_X_TABLE</code> вызывает ошибку. Как и для обычных таблиц, условия объявления и
+подключения категории должны соответствовать конфигурации.</p>
+<h2 id="смешанная-запись-и-общие-правила">Смешанная запись и общие правила</h2>
+<p>Если список разворачивается отдельно только в строки правил, перед таблицей объявите
+<code>MB_X_VALIDATE_LIST(settings, SETTINGS);</code>. Первый аргумент задаёт уникальное имя
+проверки. Например, после такого объявления можно использовать
+<code>SETTINGS(MB_X_REG_POST)</code> в массиве типа <code>MbRegPostWriteRule</code>. Одного объявления достаточно для всех таблиц одного списка.
+<code>MB_X_TABLE</code> и <code>SETTINGS(MB_X_DATA)</code> уже проверяют четыре позиции каждой строки,
+в том числе выражения в дополнительных скобках. Проверка не занимает память изделия.</p>
+<pre><code class="language-c">static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;manualValue),
+    SETTINGS(MB_X_DATA)
+    HREG(100, 1, MB_TYPE_UINT16, &amp;anotherValue),
+};
+</code></pre>
+<p>После <code>SETTINGS(MB_X_DATA)</code> запятая не нужна: её добавляет каждое разворачивание
+строки. Для обычных макросов, включая <code>MB_TABLE_REPEAT</code>, запятые сохраняются.
+Сам <code>MB_TABLE_REPEAT</code> не подходит для повторения строк <code>X(...)</code> в списке, поскольку
+добавляет собственные разделители. Используйте его в обычной части итоговой
+таблицы либо применяйте привязки <code>MB_X_*_FIELD_A</code> для повторяющихся полей.
+Ограничение существующего <code>MB_TABLE_REPEAT</code> на вложенные повторения сохраняется.</p>
+<p>Для общего правила <code>AREG</code> на несколько полей оставьте их ячейки <code>access</code> пустыми
+и добавьте один <code>AREG</code> в итоговую таблицу доступа. Аналогично задаются общие
+проверки и действия после записи. Это сохраняет число описателей.</p>
+<p>Диапазоны данных внутри одной области и диапазоны правил доступа внутри одной
+таблицы должны быть непересекающимися. Такое же ограничение действует внутри
+таблиц действий после записи и широковещательных правил. Проверки значений могут пересекаться
+и начинаться с одного адреса. Расположите их по неубыванию начальных адресов.
+Ядро выполняет подходящие проверки в порядке таблицы до первого отказа.
+Построитель проверяет порядок адресов во всей итоговой таблице. Автоматической сортировки или замены
+обычных строк записями X-macro нет. Для вставки ручной строки внутрь списка
+разделите список на именованные фрагменты.</p>
+<p>Одинаковые адреса в разных областях или независимых картах допустимы.
+Совпадение адреса данных и адреса его правила также допустимо.</p>
+<h2 id="подготовка-карты-и-границы-гарантий">Подготовка карты и границы гарантий</h2>
+<p>Новый переключатель конфигурации не требуется. Постоянные прямо адресуемые
+таблицы C++11 используют <code>constexpr</code>. C99, RAM и AVR используют существующий
+построитель и средства доступа к таблицам. Подробности:
+<a href="static-map-profile.html">подготовка карты при сборке</a>.</p>
+<p>Проверка итоговой карты выявляет нарушения порядка, запрещённые пересечения
+и правила с диапазоном за пределами данных.
+При отключении проверки допустимости карты корректность описания обеспечивает
+разработчик. X-macro не проверяет срок жизни памяти, синхронизацию задач или
+побочные действия прикладных функций. Политики записи не меняются.</p>
+<p>Master сохраняет <code>MbMasterField</code>, группы и <code>YAMBEX_MASTER_TYPES(X)</code>.
+Его строка уже содержит привязку, получение, проверку и применение значения.
+Для неё отдельный слой slave-правил не требуется. Общий профиль для нескольких
+устройств описывается существующими <code>MREG_MEMBER</code> и макросами повторения.</p>
+<p><a href="../../../examples/14_xmacro/index.html">Пример описания и проверки полей</a>.</p>
+</main></div></body></html>

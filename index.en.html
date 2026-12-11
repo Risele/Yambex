@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yambex 1.0.0 documentation · Yambex</title><link rel="stylesheet" href="guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="index.en.html#first-connection">First connection</a><a href="index.en.html#slave-map-and-writes">Slave map and writes</a><a href="index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="index.en.html#firmware-integration">Firmware integration</a><a href="index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="yambex-100-documentation">Yambex 1.0.0 documentation</h1>
+<p><a href="index.html">Русский</a></p>
+<p>Start with the introduction, then follow the quick start for your role. Each quick start includes build
+commands and expected results. Use the tables below to find a reference topic.</p>
+<h2 id="first-connection">First connection</h2>
+<div aria-labelledby="first-connection" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Chapter</th>
+<th scope="col">What you will learn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/en/00-overview.html">How the exchange works</a></td>
+<td>Choose a role and relate a request address to an application field.</td>
+</tr>
+<tr>
+<td><a href="docs/en/01-quick-start.html">First Slave reply</a></td>
+<td>Build the desktop example, write a value and read it back.</td>
+</tr>
+<tr>
+<td><a href="docs/en/01-master-quick-start.html">First Master request</a></td>
+<td>Read 15 registers, then run a second exchange that returns an exception.</td>
+</tr>
+<tr>
+<td><a href="docs/UML_DIAGRAMS.en.html">UML diagrams of the exchange</a></td>
+<td>Trace request processing, buffer ownership and failure handling.</td>
+</tr>
+<tr>
+<td><a href="docs/USER_GUIDE_EN.html">Reading paths</a></td>
+<td>Move from your first exchange to firmware integration, or diagnose a failure.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="slave-map-and-writes">Slave map and writes</h2>
+<div aria-labelledby="slave-map-and-writes" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Chapter</th>
+<th scope="col">What you will learn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/en/03-register-model.html">Map and addressing</a></td>
+<td>Place fields, arrays and ranges in the four Modbus address spaces.</td>
+</tr>
+<tr>
+<td><a href="docs/en/04-data-types-and-callbacks.html">Data representation</a></td>
+<td>Choose field widths, byte order, string representation and application types.</td>
+</tr>
+<tr>
+<td><a href="docs/CONTEXT_GUIDE_EN.html">Direct access and callbacks</a></td>
+<td>Choose bindings and contexts and handle partial writes.</td>
+</tr>
+<tr>
+<td><a href="docs/en/05-access-and-validation.html">Access control and value validation</a></td>
+<td>Set who can change a field and which values are valid.</td>
+</tr>
+<tr>
+<td><a href="docs/en/write-policies.html">Write policies</a></td>
+<td>Determine which values survive a failure and size the staging buffer.</td>
+</tr>
+<tr>
+<td><a href="docs/en/08-post-write-handlers.html">After a write</a></td>
+<td>Register post-write handlers and interpret success.</td>
+</tr>
+<tr>
+<td><a href="docs/en/11-custom-function-codes.html">Custom functions</a></td>
+<td>Define an application function and handle its result.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="polling-devices-with-master">Polling devices with Master</h2>
+<div aria-labelledby="polling-devices-with-master" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Chapter</th>
+<th scope="col">What you will learn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/MASTER_GUIDE_EN.html">One operation</a></td>
+<td>Send a request and handle a reply, cancellation or timeout.</td>
+</tr>
+<tr>
+<td><a href="docs/en/master-configuration.html">Master configuration</a></td>
+<td>Select modules, types and descriptor storage.</td>
+</tr>
+<tr>
+<td><a href="docs/MASTER_FIELDS_EN.html">Fields in one reply</a></td>
+<td>Publish values and metadata under the selected lock.</td>
+</tr>
+<tr>
+<td><a href="docs/en/master-groups.html">Request groups</a></td>
+<td>Prepare a plan and choose when to publish the data.</td>
+</tr>
+<tr>
+<td><a href="docs/en/master-executor.html">Line queue</a></td>
+<td>Submit jobs to the executor and handle continuations.</td>
+</tr>
+<tr>
+<td><a href="docs/en/master-poll.html">Periodic polling</a></td>
+<td>Calculate the next start time.</td>
+</tr>
+<tr>
+<td><a href="docs/en/master-discovery.html">Device discovery</a></td>
+<td>Match device replies to discovery profiles.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="firmware-integration">Firmware integration</h2>
+<div aria-labelledby="firmware-integration" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Chapter</th>
+<th scope="col">What you will learn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/en/02-integration-model.html">Shared data and multiple ports</a></td>
+<td>Determine context and buffer lifetimes and how long to hold a mutex.</td>
+</tr>
+<tr>
+<td><a href="docs/en/09-rtu-stream-check.html">RTU transport</a></td>
+<td>Assemble a frame and report serial-line events.</td>
+</tr>
+<tr>
+<td><a href="docs/en/tcp-integration.html">TCP transport</a></td>
+<td>Extract one frame from the stream and retain the remaining bytes.</td>
+</tr>
+<tr>
+<td><a href="docs/en/07-platforms.html">From desktop to board</a></td>
+<td>Select an adapter for your platform.</td>
+</tr>
+<tr>
+<td><a href="docs/en/technical/request-access.html">Select protection for a request</a></td>
+<td>Identify the area and range to select the required mutexes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reference-and-verification">Reference and verification</h2>
+<div aria-labelledby="reference-and-verification" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Chapter</th>
+<th scope="col">What you will learn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/SPECIFICATION.en.html">Functions and limits</a></td>
+<td>Find the range, reply format and processing limits.</td>
+</tr>
+<tr>
+<td><a href="docs/en/06-configuration.html">Slave and common settings</a></td>
+<td>Find the prerequisites and effect of each setting.</td>
+</tr>
+<tr>
+<td><a href="docs/en/slave-api.html">Slave API</a></td>
+<td>Find a function declaration and its call requirements.</td>
+</tr>
+<tr>
+<td><a href="docs/en/master-api.html">Master API</a></td>
+<td>Check operation state, arguments, ownership and results.</td>
+</tr>
+<tr>
+<td><a href="docs/error_codes.en.html">Exception codes</a></td>
+<td>Identify the result seen by the client or transport.</td>
+</tr>
+<tr>
+<td><a href="docs/registers/REGISTER_CAPABILITIES_EN.html">Table entries</a></td>
+<td>Select a macro for the address space and access method.</td>
+</tr>
+<tr>
+<td><a href="docs/en/technical/static-map-profile.html">Static map</a></td>
+<td>Determine whether the compiler or application prepares the map.</td>
+</tr>
+<tr>
+<td><a href="docs/en/technical/x-macro.html">Field and rules in one row</a></td>
+<td>Define data and rules in one list.</td>
+</tr>
+<tr>
+<td><a href="examples/index.en.html">Example index</a></td>
+<td>Find a program by task and check its expected result.</td>
+</tr>
+<tr>
+<td><a href="docs/en/practice/09-testing-and-diagnostics.html">Exchange diagnostics</a></td>
+<td>Use the observed symptom to identify what to check.</td>
+</tr>
+</tbody>
+</table></div>
+</main></div></body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bare-metal STM32 template · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="bare-metal-stm32-template">Bare-metal STM32 template</h1>
+<p><a href="index.html">Русский</a></p>
+<p><a href="strings_stm32.c">strings_stm32.c</a> shows how to bind the map to the core and where to submit a complete
+RTU frame. Supply the driver for your board. Implement the platform functions in the application. The C
+file gives their exact signatures.</p>
+<p>The application configures clocks, GPIO, UART, interrupts, DMA and RS-485 direction control. Coordinate
+ownership of the receive buffer between the byte receiver and the main handler. Check the example gap
+time and buffer sizes against your baud rate and supported requests.</p>
+<p>If the send callback starts DMA, retain the buffer until transmission completes. Alternatively, copy the
+reply into the transport queue. Keep diagnostic output off the Modbus channel so that log bytes cannot
+enter a reply.</p>
+<p>For multiple interfaces, use separate <code>MbBase</code> instances and a shared write guard where required. See
+<a href="../../../docs/en/02-integration-model.html">integration</a>. For the purpose and map of this example, see
+the <a href="../index.en.html">parent chapter</a>.</p>
+</main></div></body></html>

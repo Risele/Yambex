@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asynchronous group and line queue · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="asynchronous-group-and-line-queue">Asynchronous group and line queue</h1><details><summary>In this chapter</summary><ul><li><a href="#setup">Setup</a></li><li><a href="#starting-a-job-and-receiving-its-result">Starting a job and receiving its result</a></li><li><a href="#owner-loop">Owner loop</a></li><li><a href="#continuation-and-cancellation">Continuation and cancellation</a></li><li><a href="#another-protocol">Another protocol</a></li><li><a href="#integration-checks-on-the-target">Integration checks on the target</a></li></ul></details>
+<p><a href="ASYNC_LINE_RU.html">Русский</a></p>
+<p><code>async_line.c</code> implements a complete group run through <code>MbExecutor</code>, including submission,
+continuations, retaining work on a full queue, cancellation before startup and final notification.
+<code>freertos_line.c</code> connects a static FreeRTOS queue with eight job slots. The device supplies the
+UART/DMA or socket driver.</p>
+<h2 id="setup">Setup</h2>
+<p>Enable <code>MB_FEATURE_MASTER</code>, the required transport, <code>MB_FEATURE_MASTER_GROUPS</code>, <code>MB_FEATURE_EXECUTOR</code>
+and <code>MB_FEATURE_EXECUTOR_FREERTOS</code>. Use empty definitions for these switches. The <code>master_config.h</code>
+example already enables the first four features.</p>
+<p>Add the following to the sources for the selected Master profile:</p>
+<ul>
+<li><code>src/mb_executor.c</code>, <code>src/mb_master_executor.c</code>, <code>src/mb_executor_freertos.c</code>;</li>
+<li><code>examples/11_master_integration/async_line.c</code>;</li>
+<li><code>examples/11_master_integration/freertos_line.c</code>.</li>
+</ul>
+<p>Supply the device’s FreeRTOS headers and configuration with static queue allocation enabled.</p>
+<pre><code class="language-c">static ExampleFreeRtosLine uart1;
+static ExampleGroup groups[3];
+
+/* During initialization, before communication starts: */
+int status = exampleFreeRtosLineInit(&amp;uart1, groups, 3);
+</code></pre>
+<p>Call <code>status</code> in an ordinary condition outside <code>assert</code> so initialization still runs with <code>NDEBUG</code>.</p>
+<p>Each physical line has its own <code>ExampleFreeRtosLine</code> and run array. Devices of the same model can share
+profiles and processing functions. Keep device data, read workspaces and active group runs separate.</p>
+<h2 id="starting-a-job-and-receiving-its-result">Starting a job and receiving its result</h2>
+<p>Prepare <code>MbMasterGroupPlan</code>, <code>MbMasterDevice</code> and <code>MbMasterEndpoint</code> as described in the
+<a href="../../docs/MASTER_GUIDE_EN.html">main guide</a>. Then fill in the launch parameters:</p>
+<pre><code class="language-c">ExampleGroupLaunch launch = {0};
+launch.plan = &amp;plan;
+launch.device = &amp;device;
+launch.endpoint = &amp;endpoint;
+launch.workspace = read_workspace;
+launch.workspace_size = sizeof(read_workspace);
+launch.version = expected_version;
+launch.timeout_us = 100000; /* Example. Set this to suit the application. */
+launch.transport_ctx = &amp;uart_adapter;
+launch.service = service_uart;
+launch.event = handle_uart_event;
+launch.done = group_done;
+launch.done_ctx = &amp;device;
+
+int accepted = exampleGroupBegin(&amp;groups[0], &amp;launch, now_us);
+</code></pre>
+<p><code>accepted == MB_MASTER_OK</code> indicates acceptance of the entire run even if the queue is currently full.
+The application subsequently receives exactly one <code>group_done</code> call. Immediate startup rejection
+produces no final callback. The <code>launch</code> structure can be local. Its fields are copied into the run
+context. Objects referenced by pointers must remain valid until final notification.</p>
+<p>The overall <code>timeout_us</code> includes the wait for initial submission, the exchange, intervals between parts
+and retries to enqueue a continuation. It is separate from the timeout for a single reply. Set
+individual operation time limits in <code>endpoint</code>.</p>
+<p><code>group_done(void *, const MbMasterGroupResult *)</code> runs only after the executor job and the transport
+have been released. The result pointer belongs to <code>ExampleGroup</code>. Copy the result if you need it after
+the next start. Do not free <code>ExampleGroup</code> from the notification callback. It belongs to the line’s
+array. To start a new run, notify the owner and let it act after <code>exampleLineStep</code> returns. Use the
+example’s final notification instead of substituting your own <code>run.completed</code>.</p>
+<h2 id="owner-loop">Owner loop</h2>
+<p>One task, the line owner, calls all <code>example*</code> functions. Other tasks submit commands to the owner using
+FreeRTOS facilities. State fields in this example are not atomic and must not be accessed from an ISR.</p>
+<p>For each iteration:</p>
+<ol>
+<li>Take the pending UART/DMA or socket events from the device event queue.</li>
+<li>Call <code>exampleLineEvent(&amp;uart1.owner, event_job_id, &amp;event)</code> for each event.</li>
+<li>Process start and cancel commands from device tasks.</li>
+<li>Call <code>exampleLineStep(&amp;uart1.owner, now_us)</code>.</li>
+<li>Use the device’s usual task wait before the next iteration. Do not busy-wait in the service function.</li>
+</ol>
+<p>Events carry their original hardware timestamps. Deliver all pending events before checking deadlines. A
+single “reply received” flag cannot replace the event queue.</p>
+<p><code>service_uart</code> starts the prepared TX, initiates a stop on cancellation and services recovery. It
+returns without waiting for the exchange to finish. <code>handle_uart_event</code> translates an event into
+<code>mbMasterOnTx</code>, <code>mbMasterOnRtuRx</code>, <code>mbMasterOnTcpFrame</code> or <code>mbMasterOnTransportReady</code>.</p>
+<p>When transmission starts, the adapter saves <strong>two distinct numbers</strong>:</p>
+<ul>
+<li><code>uart1.owner.executor.active.id</code> is the executor job number for later delivery through
+<code>exampleLineEvent</code></li>
+<li><code>MbMasterToken</code> from <code>mbMasterGetTx</code> is the protocol operation number.</li>
+</ul>
+<p>Use the number saved at startup. Substituting the current number could deliver a late event from the
+previous part to its successor. Calling <code>service_uart</code> again does not authorize retransmission of the
+same TX. Track whether transmission started and the offset already accepted by the transport.</p>
+<h2 id="continuation-and-cancellation">Continuation and cancellation</h2>
+<p>One group part occupies one FIFO job. When it finishes, the next part goes to the tail of the queue.
+Jobs for other devices or protocols can run between group parts.</p>
+<p>If the queue is full, <code>ExampleGroup</code> remains in <code>EXAMPLE_GROUP_WAIT_QUEUE</code>. The plan, next part number
+and data already received are retained. The completed part is not repeated. Each service pass makes at
+most one submission attempt per waiting run and rotates the starting position.</p>
+<p><code>exampleGroupCancel(&amp;groups[0])</code> marks the run for cancellation. The owner then continues calling
+<code>exampleLineStep</code> and delivering events until final notification:</p>
+<div aria-labelledby="continuation-and-cancellation" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">State</th>
+<th scope="col">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not yet accepted by the queue</td>
+<td>The group finishes without using the transport</td>
+</tr>
+<tr>
+<td>Accepted by the queue but not started</td>
+<td>The <code>valid</code> check rejects the job. The handler completes the group that has already begun</td>
+</tr>
+<tr>
+<td>Exchange active</td>
+<td>Cancellation is requested. Notification waits for TX release and line recovery</td>
+</tr>
+<tr>
+<td>Continuation waiting for queue space</td>
+<td>The continuation is removed. The result retains the confirmed part</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same memory lifetime rules apply on timeout. To shut down a line, stop new starts, cancel its groups
+and keep servicing them until all final notifications arrive. Do not discard queued work without
+notification. Before using <code>mbExecutorDrain</code> directly, also cancel groups in <code>EXAMPLE_GROUP_WAIT_QUEUE</code>.
+They are not yet represented in FIFO.</p>
+<h2 id="another-protocol">Another protocol</h2>
+<p><code>freertos_line.c</code> contains <code>exampleProbeProtocol</code>, which sends <code>0x55</code> and waits for <code>0xAA</code>. This
+demonstration protocol is separate from DiBUS. You can supply your own <code>MbExecutorProtocol</code> table
+instead.</p>
+<p>Submit through <code>exampleLineSubmitOther</code> to obtain a number from the same counter used by groups. A full
+queue returns <code>false</code>. The caller retains the context. The application decides whether to retry
+submission. Manually assigned numbers can collide with group job numbers.</p>
+<p>The example does not create tasks, a hardware event queue, a data mutex or a driver. Supply these in the
+device integration. Write sources remain bound through pointers. The lock protects them only while one
+frame is being built. Retain the prepared TX according to the transport ownership rules.</p>
+<h2 id="integration-checks-on-the-target">Integration checks on the target</h2>
+<p>With the queue full, verify that the application retains the group continuation and submits it once
+space is available. When cancelling an active transmission, verify that the line owner waits for TX
+release before running the next job.</p>
+</main></div></body></html>

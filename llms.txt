@@ -1,0 +1,15 @@
+# Yambex 1.0.0
+> Embedded C library for Modbus RTU and TCP. Slave exposes device data. Master polls devices. Both roles can run in one application. The application supplies memory, transport, timing and synchronization.
+
+## Choose one topic
+
+- [Slave](docs/ai/slave.txt) — address spaces, register maps, function codes and the first request.
+- [Write policies](docs/ai/write.txt) — DIRECT, PREVALIDATE, BUFFERED, partial writes and shared data.
+- [Master](docs/ai/master.txt) — request lifecycle, TX/RX ownership, results, field mapping and polling.
+- [Transport](docs/ai/transport.txt) — RTU frame boundaries, TCP framing, DMA and reconnection.
+
+For a chat without file access, attach the topic that matches the question. Add the linked C header when you need an exact signature. Build options determine which functions and structure members are available.
+
+From the extracted package, run `graphify explain "mbMasterTakeResult" --graph graphify-out/graph.json`. Without Graphify, search the [graph](graphify-out/graph.json) for the name. Each record occupies one line. source_file is relative to the package root. source_location gives the line number. A mentions edge points from a document or example to a function. For other functions, search src/.
+
+See the English [full guide](docs/README.en.md), [example index](examples/README.en.md) or [exception reference](docs/error_codes.en.md). Each page links to its Russian counterpart.

@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration model · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="integration-model">Integration model</h1><details><summary>In this chapter</summary><ul><li><a href="#lifecycle">Lifecycle</a></li><li><a href="#where-to-define-the-application-map">Where to define the application map</a></li><li><a href="#reception-and-buffers">Reception and buffers</a></li><li><a href="#sending-and-interpreting-the-result">Sending and interpreting the result</a></li><li><a href="#application-contexts">Application contexts</a></li><li><a href="#one-owner-per-mbbase">One owner per MbBase</a></li><li><a href="#pre-request-and-post-request-hooks">Pre-request and post-request hooks</a></li><li><a href="#application-data-consistency">Application data consistency</a></li><li><a href="#port-service-state">Port service state</a></li><li><a href="#checking-the-integration">Checking the integration</a></li><li><a href="#request-boundaries-and-concurrent-access">Request boundaries and concurrent access</a></li><li><a href="#adding-another-role-or-transport">Adding another role or transport</a></li></ul></details>
+<p><a href="../ru/02-integration-model.html">Русский</a></p>
+<p>The application owns the transport, memory and call schedule. The core parses requests and builds
+replies. Use one <code>MbBase</code> per independently serviced request stream.</p>
+<h2 id="lifecycle">Lifecycle</h2>
+<ol>
+<li>Select a common configuration for all translation units.</li>
+<li>Declare the data and the sorted descriptor and rule tables.</li>
+<li>Allocate <code>MbBase</code>, <code>MbTableMap</code> and a reply buffer with storage that lasts throughout use.</li>
+<li>Call <code>mbInit(...)</code> and check the result.</li>
+<li>Prepare a temporary <code>MbTableRefs</code>, attach the tables, call <code>mbBuildAndBindMap(...)</code> and check the
+result.</li>
+<li>Before receiving frames, install any required request hooks, shared write guard and custom functions.</li>
+<li>Pass one complete frame at a time to <code>mbProcessFrame(...)</code>.</li>
+</ol>
+<p>If initialization or map preparation fails, do not start processing requests. Keep the map, tables,
+values, contexts and buffers valid throughout use. <code>MbTableRefs</code> can be local. It is no longer needed
+after map construction.</p>
+<p>A typical build uses <code>yambex.c</code>, <code>mb_frame.c</code>, <code>mb_map.c</code>, <code>mb_bit_pipeline.c</code>, <code>mb_register_pipeline.c</code>
+and <code>mb_access.c</code>. See the <a href="01-quick-start.html">Slave quick start</a> for the module list and build command.
+For static profile contents, see the <a href="technical/static-map-profile.html">profile description</a>.</p>
+<p>For the pre-request range descriptor and an example that locks several groups, see
+<a href="technical/request-access.html"><code>mbDescribeRequestAccess</code></a>. Also follow the
+<a href="technical/integration-boundaries.html#sending-while-holding-a-mutex">requirements for short sends and shared buffers</a>.</p>
+<h2 id="where-to-define-the-application-map">Where to define the application map</h2>
+<p>Use <code>modbus_map.c/.h</code> for the tables and the map builder, <code>modbus_transport.c/.h</code> for receive and send
+code, and a shared configuration header. In C++, use <code>.cpp</code> for tables that require constant-expression
+checks. Compile implementation files separately. Do not include them through <code>#include</code>.</p>
+<p>The map function can take <code>MbBase*</code>, fill a local <code>MbTableRefs</code> and build a persistent <code>MbTableMap</code>. For
+several ports sharing one map, call <code>mbBuildMap(...)</code> once, then bind it to each port using
+<code>mbBindMap(...)</code>. Keep the map unchanged after request processing starts.</p>
+<h2 id="reception-and-buffers">Reception and buffers</h2>
+<p>The RTU transport detects frame boundaries on its line and passes the complete frame, including the CRC.
+The TCP transport accumulates bytes according to the MBAP length. One socket read can return a partial
+frame or several frames. See <a href="../../examples/reference/mb_tcp_accumulator.h">mb_tcp_accumulator.h</a> for
+an example of frame assembly.</p>
+<p>Keep the input frame available and unchanged until the core returns. With <code>MB_FEATURE_FRAME_READER</code>, use
+<code>mbProcessFrameFromReader(...)</code> for a ring or segmented buffer. Keep the source stable and prevent the
+output buffer from overwriting it. The core cannot detect overlap between the reply and memory hidden
+behind a read callback.</p>
+<h3 id="one-contiguous-buffer-for-the-request-and-reply">One contiguous buffer for the request and reply</h3>
+<p>Enable <code>MB_SHARED_FRAME_BUFFER</code> in all translation units. Pass the same array start address to
+<code>mbInit(...)</code> and <code>mbProcessFrame(...)</code>. The input frame length must fit within the output buffer
+capacity.</p>
+<p>Combining this setting with <code>MB_CLEAR_INPUT_AFTER_PROCESS</code> or <code>MB_CLEAR_OUTPUT_AFTER_SEND</code> causes a
+compile-time error. Without <code>MB_SHARED_FRAME_BUFFER</code>, identical buffer addresses produce
+<code>MB_PROCESS_INVALID_ARGUMENT</code> before processing. Partial overlap is always invalid. Adjacent
+nonoverlapping arrays are valid.</p>
+<p>The core can replace the request with its reply. A custom function handler must finish reading before
+<code>mbCustomResponseBegin(...)</code>. After reply construction starts, the handler cannot read the request. The
+frame read-callback mode requires a separate stable source.</p>
+<p><code>MB_CLEAR_INPUT_AFTER_PROCESS</code> clears the contiguous input buffer after processing.
+<code>MB_CLEAR_OUTPUT_AFTER_SEND</code> clears the output buffer before preparing the next reply. Neither option
+controls DMA completion.</p>
+<h2 id="sending-and-interpreting-the-result">Sending and interpreting the result</h2>
+<pre><code class="language-c">static MbSendStatus send_response(const uint8_t* data,
+                                  uint16_t length,
+                                  void* send_ctx);
+</code></pre>
+<p>The transport supplies <code>send_ctx</code>. The callback returns <code>MB_SEND_OK</code> when it accepts the entire reply
+and assumes responsibility for transmission. It returns <code>MB_SEND_FAILED</code> on failure. The core neither
+retries the send nor rolls back a write.</p>
+<p>If transmission continues after return, the transport must copy the reply into its queue or retain the
+buffer. A subsequent request must not modify the buffer until its release. A slow synchronous send
+increases both processing time and the time the write guard is held.</p>
+<p><code>MbProcessResult</code> reports frame validation, operation execution and transport acceptance separately.
+<code>application_success</code> differs from <code>send_status</code>. Successful transmission of an exception reply can also
+produce <code>MB_SEND_OK</code>. See the <a href="../SPECIFICATION.en.html">specification</a> for field descriptions.</p>
+<h2 id="application-contexts">Application contexts</h2>
+<p>The core passes <code>user_ctx</code> to getters and setters. It can point to the state of a specific port or
+device. A direct <code>value_ptr</code> in a table always refers to the declared storage. Passing <code>user_ctx</code> does
+not redirect it. Ports that share a map with identical pointers share the underlying values.</p>
+<p>Request hooks receive their own explicitly configured contexts. These can differ from <code>user_ctx</code>. Custom
+functions and post-write handlers also have their own contexts. For details and examples, see the
+<a href="../CONTEXT_GUIDE_EN.html">context guide</a>.</p>
+<h2 id="one-owner-per-mbbase">One owner per <code>MbBase</code></h2>
+<p>Use separate instances and buffers for two UART interfaces or two TCP sessions serviced concurrently.
+Multiple RTU addresses on one serial port can share an instance through <code>MB_FEATURE_MULTI_ADDRESS</code>.</p>
+<p>Serialize all calls on a given instance. This includes frame processing, access timer updates,
+statistics reads and binding changes. Deliver timer events to the owning task, or protect all concurrent
+calls with the same synchronization mechanism. Locking only <code>mbAccessTimeoutTick(...)</code> leaves a race
+with any unprotected request handler.</p>
+<p>A shared map does not protect values updated by an interrupt or another task. <code>volatile</code> does not make a
+group of values atomic.</p>
+<h2 id="pre-request-and-post-request-hooks">Pre-request and post-request hooks</h2>
+<p><code>MB_FEATURE_REQUEST_HOOKS</code> enables <code>mbSetPreRequestHook(...)</code> and <code>mbSetPostRequestHook(...)</code>. The
+pre-request hook returns <code>MB_STATUS_OK</code> to continue or an exception code to reject the request. The
+post-request hook also runs after a pre-request rejection. Release only resources that this request
+actually acquired.</p>
+<p>A pair of hooks can hold the data mutex while the core accesses application storage through direct
+pointers. A separate copy is an alternative when lock duration must be limited. The pre-request hook
+runs after initial core processing and cannot guard the entire <code>MbBase</code> call. The hooks do not run for a
+damaged frame, a different RTU address, an unsupported function or a failed <code>MbWriteGuard</code> acquisition.</p>
+<p>For adapter examples, see <a href="../../examples/reference/mb_sync_patterns.h">mb_sync_patterns.h</a>. Each port
+owns its adapter state. Two ports can use separate adapters that share one external mutex.</p>
+<h2 id="application-data-consistency">Application data consistency</h2>
+<p>A write policy defines the order of work within one request. Preventing two writers from running
+concurrently and reading a coherent group of values require separate synchronization.</p>
+<p>Choose <a href="write-policies.html">write policy</a> according to the data state you can accept after failure. All
+group producers and request handlers must follow the same locking rules.</p>
+<p>Under every policy, a mapped element after a permitted gap still undergoes the usual checks and
+conversions. Skipping an element does not bypass rules for the next one. Failure during the apply phase
+of <code>PREVALIDATE</code> does not undo earlier actions. <code>BUFFERED</code> does not replace <code>user_ctx</code> or copy arbitrary
+application state.</p>
+<p>A setter must leave data unchanged during validation, including when it detects an error. Keep the bound
+map, guard object and settings used for preliminary validation unchanged throughout the request. If a
+setter accesses hardware and can fail after validation, the application must handle the error and
+reconcile any completed actions.</p>
+<h3 id="direct-data-access-under-a-mutex">Direct data access under a mutex</h3>
+<p>Use direct pointers to named fields in the application’s primary structures and protect the data with a
+shared mutex. Tasks that update values do not require a separate Modbus data store. All producers and
+consumers of protected data must follow the same access rules.</p>
+<ol>
+<li>The polling task receives and validates a device reply without holding the shared data mutex.</li>
+<li>To publish, it acquires the mutex, updates the entire coherent group of values, statuses and flags,
+then releases the mutex. Keep the mutex held between fields in the same group.</li>
+<li>The Yambex pre-request hook tries to acquire that mutex without waiting. After successful
+acquisition, the core reads or modifies the primary fields through the map.</li>
+<li>The post-request hook releases the mutex only if this request acquired it. If acquisition fails, a
+unicast request receives <code>0x06</code>. A broadcast request changes no data and receives no reply.</li>
+</ol>
+<p>Example of binding named, read-only measurement fields:</p>
+<pre><code class="language-c">typedef struct {
+    float measurement;
+    uint16_t status;
+} DeviceData;
+
+static DeviceData device;
+
+static MB_TABLE_PRE MbInputRegItem inputs[] MB_TABLE_POST = {
+    IREG(110, 2, MB_TYPE_FLOAT, &amp;device.measurement),
+    IREG(114, 1, MB_TYPE_UINT16, &amp;device.status),
+};
+</code></pre>
+<p>The fragment shows the map bindings only. If the product must expose measurements in Holding Registers,
+use <code>HREG</code> with direct pointers and deny writes through access rules. Omitting the setter does not
+prevent writes through a pointer. The map should link each address to a named field, array or function.
+The structure’s memory layout need not match Modbus addresses.</p>
+<p>The adapter functions <code>mbExampleRequestMutexPre</code> and <code>mbExampleRequestMutexPost</code> are in
+<a href="../../examples/reference/mb_sync_patterns.h">mb_sync_patterns.h</a> and
+<a href="../../examples/reference/mb_sync_patterns.c">mb_sync_patterns.c</a>. With <code>MB_FEATURE_REQUEST_HOOKS</code>
+enabled, install them through <code>mbSetPreRequestHook(...)</code> and <code>mbSetPostRequestHook(...)</code> and check both
+return values. The platform functions must implement nonblocking acquisition and release. Each <code>MbBase</code>
+needs a separate <code>MbExampleRequestMutex</code> with its own <code>held</code>. The external data mutex can be shared.
+Calls on one <code>MbBase</code> instance must still be serialized.</p>
+<p>With these hooks, the mutex stays held during field access, <code>send_func</code> and post-write handlers until
+the post-request hook runs. Slow synchronous transmission delays producers. If this delay is
+unacceptable, make the transport accept the reply promptly into its own buffer or keep the original
+reply unchanged until transmission completes. Copying a prepared reply for DMA does not duplicate the
+application’s data store.</p>
+<p>Getters, setters and completion handlers inside a protected request must neither reacquire the same
+nonrecursive mutex nor wait for a task that needs it. Locking each register separately cannot provide a
+coherent group read. If several mutexes are needed, establish one acquisition order and protect every
+item that a permitted request can access.</p>
+<p><code>MbWriteGuard</code> controls admission of competing writes. The data mutex also protects reads and
+publication by producer tasks. If using both mechanisms, do not acquire the same nonrecursive mutex in
+the write guard and in the pre-request hook. This would acquire it twice in one request. Use separate
+mechanisms in a defined order. Do not hold them while polling an external device.</p>
+<p>If an interrupt or DMA can update the data, a task mutex alone is insufficient. Hand completed results
+to a producer task that publishes them under the mutex, or provide another synchronization mechanism
+that covers that path. Do not disable interrupts or task switching for the duration of a request.</p>
+<h3 id="when-to-use-a-copy">When to use a copy</h3>
+<p>Consider a snapshot if holding the mutex would exceed the allowed publication delay. First establish the
+delay limit, memory cost, copy time and how to capture a coherent group. If producers do not yet use the
+mutex, correct the publication protocol before considering a copy.</p>
+<p>Disabling task switching alone does not ensure a coherent group. A producer can already have been
+preempted between fields, and an interrupt or DMA can continue writing. Coordinate a copy with
+publication of the entire group just as you would a direct read.</p>
+<p>When a copy is justified, retain named fields and readable map entries. Avoid a generic <code>snapshot.bytes</code>
+indexed by Modbus address if the same storage changes meaning depending on the request. All values that
+one valid request can cover must be available together. A permanent data mirror requires a specific
+justification and explicit update rules. <code>MbExampleRequestSnapshot</code> is an optional helper example.</p>
+<h3 id="external-busy-state">External busy state</h3>
+<p><code>MB_FEATURE_EXTERNAL_BUSY</code> lets several instances share one application state, even when they use
+different maps. The library reads the state. The application sets and clears it.</p>
+<pre><code class="language-c">/* In the common configuration: #define MB_FEATURE_EXTERNAL_BUSY */
+static bool configurationBusy;
+
+if (mbBindBusyFlag(&amp;tcp, &amp;configurationBusy, MB_BUSY_WRITES) != 0 ||
+    mbBindBusyFlag(&amp;rtu, &amp;configurationBusy, MB_BUSY_WRITES) != 0) {
+    app_report_initialization_error();
+    return;
+}
+</code></pre>
+<p>The application must serialize reads and writes to a plain <code>bool</code>. For concurrent tasks, supply a
+state-read callback:</p>
+<pre><code class="language-c">#include &lt;stdatomic.h&gt; /* C11 example. */
+static atomic_bool configurationBusy = ATOMIC_VAR_INIT(false);
+
+static bool read_configuration_busy(const void* ctx)
+{
+    return atomic_load((const atomic_bool*)ctx);
+}
+
+/* After mbInit, check the return value of each binding call. */
+if (mbBindBusyReader(&amp;tcp, read_configuration_busy,
+                     &amp;configurationBusy, MB_BUSY_WRITES) != 0) {
+    app_report_initialization_error();
+    return;
+}
+</code></pre>
+<p>In C++, the callback can call <code>std::atomic&lt;bool&gt;::load()</code>. For RTOS, read the state using the product’s
+synchronization mechanism. Keep the callback short, free of side effects and independent of instance
+binding changes. Casting a pointer to <code>atomic_bool</code>, <code>std::atomic&lt;bool&gt;</code> or <code>volatile bool</code> to
+<code>const bool*</code> does not provide correct access.</p>
+<div aria-labelledby="application-data-consistency" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Scope</th>
+<th scope="col">Requests blocked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_BUSY_WRITES</code></td>
+<td>FC5/6/15/16 and custom functions marked <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>. Reads remain available in this state.</td>
+</tr>
+<tr>
+<td><code>MB_BUSY_ALL</code></td>
+<td>Every supported function, including reads and custom functions.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The core checks the frame, CRC/MBAP, instance address and function support. It then checks external
+busy, <code>MbWriteGuard</code>, the request hooks and the instance’s own <code>service_state</code> before processing the
+function. Map ranges, permissions and values are still checked at their normal stages after admission. A
+damaged frame or a different RTU address does not invoke the state callback. An unsupported function
+retains its normal exception code.</p>
+<p>If the state is active, a unicast request receives <code>0x06</code>. An RTU broadcast is rejected without a reply.
+The core skips <code>MbWriteGuard</code> acquisition, getters, setters, pre-request and post-request hooks and
+post-write handlers. The transport callback runs only to send a unicast reply. External busy takes
+precedence over <code>service_state</code>. Even in the Acknowledge state it returns <code>0x06</code> without changing the
+instance’s own state. When external busy clears, the normal checks resume, including any remaining
+<code>service_state</code> state.</p>
+<p>For a request within the selected scope, the core reads the state once. A later state change does not
+interrupt an admitted request. This mechanism reports a service state. It does not perform an atomic
+test-and-acquire operation or replace a data mutex or <code>MbWriteGuard</code>. Before starting maintenance, the
+application must separately wait for admitted operations to finish according to the resource ownership
+rules.</p>
+<p><code>mbBindBusyFlag(mb, NULL, scope)</code> or <code>mbBindBusyReader(mb, NULL, NULL, scope)</code> removes the binding. A
+new binding replaces the old one. <code>0</code> indicates success. <code>-1</code> indicates an invalid instance or scope and
+leaves the previous binding in effect. Pass a valid <code>scope</code> even when disabling the binding. The
+application owns the flag and context. Keep them valid until the binding is removed and current
+operations finish. Change a binding only while the instance is idle.</p>
+<h3 id="two-ports-writing-shared-data">Two ports writing shared data</h3>
+<p>Enable <code>MB_FEATURE_WRITE_GUARD</code>. After initialization, bind the same <code>MbWriteGuard</code> to both independent
+<code>MbBase</code> instances:</p>
+<pre><code class="language-c">/* In the common configuration header: #define MB_FEATURE_WRITE_GUARD */
+static const MbWriteGuard write_guard = {
+    app_try_enter_write, app_leave_write, &amp;app_write_lock
+};
+
+if (mbSetWriteGuard(&amp;rtu_port, &amp;write_guard) != 0 ||
+    mbSetWriteGuard(&amp;tcp_port, &amp;write_guard) != 0) {
+    app_report_initialization_error();
+    return;
+}
+</code></pre>
+<p><code>app_try_enter_write(void* ctx)</code> returns nonzero only after atomically acquiring the shared lock without
+waiting. If the lock is held, it returns zero. <code>app_leave_write(void* ctx)</code> releases the acquired lock.
+A separate read and write of a variable, even a <code>volatile</code> variable, cannot replace an atomic operation.
+Use an atomic flag, a mutex with zero wait time or a short critical section around testing and setting
+the flag. Keep interrupts enabled during request processing outside the critical section.</p>
+<p>For <code>FC5/6/15/16</code>, the core attempts to acquire the guard after validating the frame and before request
+hooks and value checks. If the guard is held, the second unicast request receives
+<code>MB_STATUS_SLAVE_DEVICE_BUSY</code> (<code>0x06</code>) before any data access or application request hooks. An RTU
+broadcast write is rejected without a reply. A rejected request does not release another owner’s lock.
+After the guard is released, a retry follows the normal processing path.</p>
+<p>The core holds the guard through the <code>send_func</code> send callback, post-write handlers and post-request
+hook. It also releases the guard on validation failure, setter error or transport failure. A slow
+<code>send_func</code> extends the time the guard is held. Account for this in the transport. Reads do not acquire
+this guard. The application must ensure read consistency. A custom handler that modifies data must set
+the <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code> flag in <code>MbCustomFunctionItem.flags</code>.</p>
+<p>Keep <code>MbWriteGuard</code> and its context valid for the lifetime of both ports. Change the binding only when
+the instance is idle. <code>mbSetWriteGuard(..., NULL)</code> disables the guard. If the feature is disabled or no
+object is bound, the library does not serialize writes between ports. Each <code>MbBase</code> still needs a single
+owner. This mechanism does not permit concurrent calls on one instance.</p>
+<h3 id="request-completion-and-deferred-storage">Request completion and deferred storage</h3>
+<p>A successful reply confirms that the protocol operation completed in the application’s working state. A
+post-write handler can set a save flag. The application can write the settings to flash later. The
+application controls physical persistence. Coordinate the flag, the settings snapshot and changes that
+arrive while saving. <code>MbWriteGuard</code> is released before a deferred operation completes. If necessary,
+continue to inhibit writes through the application’s shared admission mechanism.</p>
+<p>The application supplies transport, frame detection, RS-485 direction control, authentication and
+access-level assignment. Yambex checks assigned access levels. It adds no authentication messages to
+Modbus.</p>
+<h2 id="port-service-state">Port service state</h2>
+<p>With <code>MB_FEATURE_SERVICE_STATE</code> enabled, the following states are available:</p>
+<div aria-labelledby="port-service-state" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">State</th>
+<th scope="col">Unicast request result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_SERVICE_STATE_NORMAL</code></td>
+<td>Normal processing.</td>
+</tr>
+<tr>
+<td><code>MB_SERVICE_STATE_BUSY</code></td>
+<td>Exception <code>0x06</code>.</td>
+</tr>
+<tr>
+<td><code>MB_SERVICE_STATE_ACKNOWLEDGE</code></td>
+<td>Exception <code>0x05</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Change the state through <code>mbSetServiceState(...)</code>. If the state rejects the request, the core does not
+access the tables or call data callbacks. An RTU broadcast request changes no data and receives no
+reply.</p>
+<p>The sequence is frame and function validation, shared write guard, pre-request hook, service state, data
+processing, send attempt, post-write handlers, post-request hook and guard release. A pre-request
+rejection takes precedence over the port’s service state.</p>
+<h2 id="checking-the-integration">Checking the integration</h2>
+<div aria-labelledby="checking-the-integration" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Condition</th>
+<th scope="col">What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The second interface writes while the first is busy</td>
+<td>Check for <code>0x06</code>, unchanged data and a successful retry after release.</td>
+</tr>
+<tr>
+<td>Validation or application fails</td>
+<td>Check which changes persist under the selected policy and that the guard is released.</td>
+</tr>
+<tr>
+<td>The transport fails</td>
+<td>Data can already have changed. Check the send result separately.</td>
+</tr>
+<tr>
+<td>Saving is deferred</td>
+<td>Check that new writes remain consistent with the save flag and the copy being saved.</td>
+</tr>
+<tr>
+<td>The reply is transmitted by DMA</td>
+<td>Keep the buffer unchanged until transmission completes.</td>
+</tr>
+<tr>
+<td>An interrupt supplies data</td>
+<td>Coordinate both individual and group reads with updates.</td>
+</tr>
+<tr>
+<td>The access timer runs separately</td>
+<td>Prevent concurrent modification of the same <code>MbBase</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Desktop checks exercise the core contract. Verify scheduling, interrupts, drivers and load on the target
+device. The current hardware test series is pending. See also <a href="03-register-model.html">register model</a>,
+<a href="04-data-types-and-callbacks.html">data types</a> and <a href="practice/09-testing-and-diagnostics.html">diagnostics</a>.</p>
+<h2 id="request-boundaries-and-concurrent-access">Request boundaries and concurrent access</h2>
+<p>Splitting a write across several FC16 requests does not make them a single transaction. <code>PREVALIDATE</code>
+makes two passes within one request. It does not implement separate Prepare/Commit commands. See
+<a href="technical/integration-boundaries.html">integration details</a> for the FreeRTOS mutex conditions, deferred
+action mask and map builder.</p>
+<h2 id="adding-another-role-or-transport">Adding another role or transport</h2>
+<p>Allocate a separate <code>MbMaster</code> for outgoing requests and <code>MbBase</code> for incoming requests. Route each
+event to the instance that owns the line or connection. If the Master publishes data read by the Slave,
+protect those fields consistently across all tasks. Allocate separate transmit and receive state for
+each independent line.</p>
+<p><a href="../../examples/11_master_integration/coexist.c">Using both roles in one application</a> ·
+<a href="09-rtu-stream-check.html">RTU</a> · <a href="tcp-integration.html">TCP</a></p>
+<p><a href="../UML_DIAGRAMS.en.html#concurrent-writes-through-two-ports">Diagram of concurrent writes through two interfaces</a>.</p>
+</main></div></body></html>

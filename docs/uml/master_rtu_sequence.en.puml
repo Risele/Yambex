@@ -1,0 +1,34 @@
+@startuml
+title Master: read registers over RTU
+hide footbox
+actor "Line owner" as owner
+participant "Master core" as master
+participant "RTU driver" as driver
+participant "Device" as slave
+owner -> master : mbMasterStart(...), FC03
+owner -> master : mbMasterGetTx(...)
+master --> owner : frame, size and operation token
+owner -> driver : send frame
+driver -> slave : FC03 request
+driver --> owner : send complete, buffer released
+owner -> master : mbMasterOnTx(...)
+note over owner, master
+  MB_MASTER_TX_SENT and MB_MASTER_TX_RELEASED
+  can be reported separately.
+end note
+alt reply arrives before the deadline
+  slave --> driver : FC03 data or exception
+  driver --> owner : received bytes and event time
+  owner -> master : mbMasterOnRtuRx(...)
+else deadline reached without a reply
+  owner -> master : mbMasterPoll(..., now_us)
+end
+owner -> master : mbMasterTakeResult(...)
+master --> owner : MbMasterResult
+owner -> owner : check outcome; on success read pdu
+owner -> master : mbMasterReleaseResult(...)
+opt line recovery required
+  owner -> driver : restore transport
+  owner -> master : mbMasterOnTransportReady(..., token)
+end
+@enduml

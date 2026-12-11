@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единое описание карты для C99 и C++11 · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="единое-описание-карты-для-c99-и-c11">Единое описание карты для C99 и C++11</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BE%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B5-%D0%B8-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Описание и подключение</a></li><li><a href="#%D0%BA%D0%B0%D1%82%D0%B5%D0%B3%D0%BE%D1%80%D0%B8%D0%B8-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86">Категории таблиц</a></li><li><a href="#%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B8-%D0%B8-%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2">Настройки и состав исходников</a></li><li><a href="#%D1%8F%D0%B2%D0%BD%D0%BE%D0%B5-%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%BD%D0%BE%D0%B9-%D0%BA%D0%B0%D1%80%D1%82%D1%8B">Явное создание постоянной карты</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D1%86%D0%B5%D1%81%D1%81%D0%BE%D1%80-flash-%D0%B8-ram">Процессор, Flash и RAM</a></li></ul></details>
+<p><a href="../../en/technical/static-map-profile.html">English</a></p>
+<p>Для каждой из четырёх областей Modbus проверена сборка таблицы из 512 строк в
+G++ 15.2 с <code>-std=c++11</code> и обычным пределом глубины постоянных выражений.
+Правило доступа может охватывать последний адрес 65535 или всю непрерывную
+последовательность. Если в диапазоне правила пропущен адрес, компилятор
+отклоняет карту. Пропуск перед началом диапазона допускается.</p>
+<p><a href="x-macro.html">X-macro-описание полей</a> совместимо с этим способом подготовки.
+Обычные строки и строки списка образуют общую таблицу; проверяется итоговая карта.</p>
+<p>Таблицы описываются один раз через <code>MB_TABLE</code>, карта — через <code>MB_DEFINE_MAP</code>.
+<code>MB_BIND_MAP</code> подключает её к экземпляру. Язык компиляции файла карты и
+настройка памяти автоматически определяют способ подготовки:</p>
+<div aria-labelledby="единое-описание-карты-для-c99-и-c11" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Файл карты и память</th>
+<th scope="col">Объявление <code>MB_TABLE</code></th>
+<th scope="col">Подготовка <code>MB_DEFINE_MAP</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C++11, постоянные таблицы в прямо адресуемой памяти</td>
+<td><code>constexpr</code></td>
+<td>Проверки и метаданные при компиляции</td>
+</tr>
+<tr>
+<td>C99 или C11</td>
+<td><code>MB_TABLE_PRE</code> / <code>MB_TABLE_POST</code></td>
+<td><code>mbBuildAndBindMap</code> при подключении</td>
+</tr>
+<tr>
+<td>C++11 с <code>MB_TABLE_IN_RAM</code></td>
+<td>Изменяемая таблица</td>
+<td><code>mbBuildAndBindMap</code> при подключении</td>
+</tr>
+<tr>
+<td>AVR, включая C++11</td>
+<td>Согласно <code>MB_TABLE_IN_RAM</code>; по умолчанию <code>PROGMEM</code></td>
+<td>Построитель с соответствующим способом чтения</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ядро и приложение могут оставаться на C99. Они вызывают одну и ту же функцию
+подключения, независимо от языка файла карты. Макрос не переключает язык
+компилятора и не создаёт второе описание таблиц. Настройки master не влияют
+на этот механизм: речь идёт о slave-карте, а не о плане master-группы.
+Начните с <a href="../../../examples/12_static_map/index.html">примера 12</a>.</p>
+<h2 id="описание-и-подключение">Описание и подключение</h2>
+<p>В общем заголовке приложения:</p>
+<pre><code class="language-c">#include "yambex.h"
+MB_DECLARE_MAP(deviceMap);
+</code></pre>
+<p>В одном файле карты, включающем этот заголовок:</p>
+<pre><code class="language-c">static uint16_t speed;
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;speed),
+};
+static MB_TABLE(MbRegAccessRule, access) = {
+    AREG(0, 1, 0, RO),
+};
+MB_DEFINE_MAP(deviceMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_ACCESS(access));
+</code></pre>
+<p>После успешного <code>mbInit</code>:</p>
+<pre><code class="language-c">if (MB_BIND_MAP(&amp;mb, deviceMap) != 0) {
+    /* Прервать запуск этого экземпляра и сообщить об ошибке карты. */
+}
+</code></pre>
+<p>Этот текст одинаков для C99, C11 и C++11. Для выбора C++ компилируйте файл
+карты соответствующим компилятором или с соответствующей настройкой файла.
+Переименования <code>.c</code> в <code>.cpp</code> достаточно только в среде, где расширение выбирает
+язык. Само наличие C++ в других файлах проекта не меняет обработку карты.</p>
+<p><code>MB_DECLARE_MAP</code> объявляет функцию <code>mbMapBind_deviceMap</code> с совместимым с C
+связыванием. <code>MB_DEFINE_MAP</code> определяет эту функцию и внутренний объект карты;
+имя <code>deviceMap</code> не является внешней переменной. Не ставьте <code>static</code> перед
+<code>MB_DEFINE_MAP</code> и не определяйте одну карту в нескольких единицах компиляции.
+<code>MB_BIND_MAP</code> — вызов функции с результатом <code>int8_t</code>: <code>0</code> означает успех,
+<code>-1</code> — отказ. Выражение указателя на экземпляр вычисляется один раз.</p>
+<p>В C++11 для постоянной карты <code>MB_BIND_MAP</code> выполняет только проверку ненулевого
+указателя и <code>mbBindMap</code>. Ошибочная карта не компилируется; скрытого перехода
+к построению при запуске нет. Данные <code>speed</code> остаются изменяемыми: постоянны
+описатели и указатели, а не значения изделия. Копия данных не создаётся.</p>
+<p>В режиме построения при запуске карта проверяется при каждом <code>MB_BIND_MAP</code>.
+При отказе построителя экземпляр отвязывается от карты. <code>MB_DISABLE_TABLE_VALIDATION</code>
+сохраняет свой обычный смысл только для этого режима; проверки <code>constexpr</code>
+этим определением не отключаются.</p>
+<p><strong>Подключайте карты при запуске, до начала обмена.</strong> Одна карта допускает
+несколько экземпляров, но при её повторном построении все использующие её
+экземпляры должны быть остановлены. Это относится и к изменению таблиц в RAM.
+Внутренней блокировки, ленивой инициализации и скрытого признака готовности нет.
+Производители данных и обработчики запросов соблюдают общий договор мьютекса.</p>
+<h2 id="категории-таблиц">Категории таблиц</h2>
+<p>В <code>MB_DEFINE_MAP</code> передаются от 1 до 15 категорий в любом порядке, каждая
+не более одного раза. Пропущенная категория пуста. Передавайте массив, а не
+указатель без размера. Отключённая категория или повтор категории вызывает
+ошибку компиляции в обоих языках. Для карты вообще без таблиц остаётся
+низкоуровневый API <code>mbTableRefsInit</code> / <code>mbBuildMap</code>.</p>
+<div aria-labelledby="категории-таблиц" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Таблица</th>
+<th scope="col">Макрос</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers / Input Registers</td>
+<td><code>MB_MAP_HOLDING</code>, <code>MB_MAP_INPUT</code></td>
+</tr>
+<tr>
+<td>Coils / Discrete Inputs</td>
+<td><code>MB_MAP_COILS</code>, <code>MB_MAP_DISCRETE_INPUTS</code></td>
+</tr>
+<tr>
+<td>Проверки Holding Registers / Coils</td>
+<td><code>MB_MAP_HOLDING_VALIDATIONS</code>, <code>MB_MAP_COIL_VALIDATIONS</code></td>
+</tr>
+<tr>
+<td>Доступ к Holding Registers / Input Registers</td>
+<td><code>MB_MAP_HOLDING_ACCESS</code>, <code>MB_MAP_INPUT_ACCESS</code></td>
+</tr>
+<tr>
+<td>Доступ к Coils / Discrete Inputs</td>
+<td><code>MB_MAP_COIL_ACCESS</code>, <code>MB_MAP_DISCRETE_INPUT_ACCESS</code></td>
+</tr>
+<tr>
+<td>Широковещательные диапазоны</td>
+<td><code>MB_MAP_HOLDING_BROADCAST</code>, <code>MB_MAP_COIL_BROADCAST</code></td>
+</tr>
+<tr>
+<td>Обработчики после записи</td>
+<td><code>MB_MAP_POST_HANDLERS</code></td>
+</tr>
+<tr>
+<td>Диапазоны обработчиков</td>
+<td><code>MB_MAP_HOLDING_POST_WRITES</code>, <code>MB_MAP_COIL_POST_WRITES</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Строки <code>HREG</code>, <code>IREG</code>, <code>COIL</code>, <code>DI</code>, макросы полей массивов, <code>MB_TABLE_REPEAT</code>
+и макросы правил сохраняются. Используйте <code>MB_TABLE</code> для всех категорий;
+обычного <code>const</code> для вычислений над массивом в C++11 недостаточно.
+Низкоуровневые <code>MB_TABLE_PRE</code> / <code>MB_TABLE_POST</code> по-прежнему задают только
+размещение. Их ручное использование не включает <code>constexpr</code>.</p>
+<p>Проверки постоянной карты охватывают длины, порядок, перекрытия, границу
+<code>65535</code>, указатели, рабочий размер значения, покрытие правил, виды проверок,
+уровни доступа, широковещательные диапазоны, обработчики и их маски.
+Ширина пользовательского типа берётся из <code>YAMBEX_USER_TYPES</code>, независимо
+от <code>sizeof</code> структуры. Упаковка прикладных структур не требуется.</p>
+<p>Проверка не доказывает вместимость памяти за произвольным указателем,
+срок её жизни, правильность преобразований или соблюдение мьютекса.
+Это обеспечивает приложение. Крупная карта может превысить предел вычислений
+<code>constexpr</code> компилятора; тогда сборка завершится ошибкой.</p>
+<h2 id="настройки-и-состав-исходников">Настройки и состав исходников</h2>
+<p>Без дополнительных настроек обычный состав исходников сохраняется:
+<code>mb_map.c</code> включает реализацию привязки и поиска из <code>mb_map_runtime.c</code>.
+Карта C++11 уже готовится при компиляции; для этого <code>MB_STATIC_MAP_ONLY</code> не нужен.
+Построитель остаётся доступен другим картам, в том числе описанным на C99.</p>
+<p>Если все карты постоянные и построитель больше не нужен, задайте пустое
+определение <code>MB_STATIC_MAP_ONLY</code> в общем заголовке конфигурации. Включите
+<code>mb_map_runtime.c</code> как отдельную единицу компиляции; <code>mb_map.c</code> в этом профиле
+пуст и может оставаться в списке. Опция исключает <code>mbBuildMap</code> и
+<code>mbBuildAndBindMap</code>, но не выбирает язык файла карты.</p>
+<p>Определение <code>MB_DEFINE_MAP</code> в C, с <code>MB_TABLE_IN_RAM</code> или на AVR несовместимо
+с <code>MB_STATIC_MAP_ONLY</code> и даёт явную ошибку. C-файлы ядра и потребителей могут
+использовать <code>MB_DECLARE_MAP</code> / <code>MB_BIND_MAP</code> при этой опции: требуется лишь,
+чтобы сама карта была определена в допустимом постоянном режиме C++11.
+Не определяйте <code>MB_STATIC_MAP_ONLY</code> в зависимости от <code>__cplusplus</code>: конфигурация
+библиотеки должна быть одинаковой во всех единицах C и C++.</p>
+<p>После изменения конфигурации пересобирайте все зависимые модули.
+Промежуточного генерируемого файла нет; метаданные проверяет целевой компилятор.</p>
+<h2 id="явное-создание-постоянной-карты">Явное создание постоянной карты</h2>
+<p><code>yambex_static_map.hpp</code>, <code>MB_DEFINE_STATIC_MAP</code> и функции <code>mbStatic*</code> предназначены
+для явного создания внешнего <code>constexpr MbTableMap</code>. Для нового общего
+описания достаточно <code>yambex.h</code>: необходимые определения подключаются автоматически.
+Существующие ручные вызовы <code>mbBuildMap</code> также не меняют поведения автоматически.</p>
+<p>Явный API требует непосредственно адресуемые постоянные таблицы. На AVR
+с <code>PROGMEM</code> он недоступен. Общий API выбирает для AVR обычный построитель,
+который читает описатели через <code>MB_TABLE_READ</code>. Готовый контейнер <code>MbTableMap</code>
+на AVR остаётся в обычной адресуемой памяти; помещать его в <code>PROGMEM</code> нельзя.</p>
+<h2 id="процессор-flash-и-ram">Процессор, Flash и RAM</h2>
+<p>Устраняются обходы таблиц и проверки их структуры при запуске. Время обработки
+запросов от этого не сокращается: поиск использует тот же <code>MbTableMap</code>.
+Даже при <code>MB_DISABLE_TABLE_VALIDATION</code> обычный построитель обходит таблицы
+для определения границ. При подготовке карты во время компиляции этот проход выполняет компилятор.</p>
+<p>В <code>MB_STATIC_MAP_ONLY</code> не нужен код построителя и его проверок. Это может
+уменьшить Flash. Величина зависит от конфигурации, компилятора и удаления
+неиспользуемых функций; численная экономия здесь не утверждается.</p>
+<p>На STM32 готовый <code>const MbTableMap</code> можно разместить во Flash вместо изменяемого
+объекта в RAM. Это освобождает RAM метаданных карты и переносит их постоянное
+представление во Flash. Описатели, уже размещённые во Flash, повторно не копируются.
+Данные изделия, <code>MbBase</code>, рабочие значения и буферы обмена не уменьшаются.
+Итоговый расход Flash учитывает удаление кода и размещение постоянных метаданных.</p>
+<p>Выберите компилятор и способ размещения таблиц для изделия. С этими настройками соберите <a href="../../../examples/12_static_map/index.html">пример 12</a>.</p>
+</main></div></body></html>

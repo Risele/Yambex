@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receiving and sending Modbus RTU frames · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="receiving-and-sending-modbus-rtu-frames">Receiving and sending Modbus RTU frames</h1><details><summary>In this chapter</summary><ul><li><a href="#calculating-the-crc">Calculating the CRC</a></li><li><a href="#stream-state">Stream state</a></li><li><a href="#linear-and-ring-buffers">Linear and ring buffers</a></li><li><a href="#addresses">Addresses</a></li></ul></details>
+<p><a href="../ru/09-rtu-stream-check.html">Русский</a></p>
+<p>The serial driver collects the address, function code, data and two CRC checksum bytes. Set the RTU
+timing intervals for the chosen baud rate and character format. Silence on the line marks the boundary
+between frames. A matching CRC alone does not establish that the sender has finished the frame. For
+RS-485, switch direction after physical transmission completes, when the final character has left the
+transmitter.</p>
+<p><strong>Slave.</strong> Pass the complete frame to <code>mbProcessFrame</code>. The send callback must accept the entire reply
+or report a failure. For asynchronous transmission, copy the data into a buffer owned by the driver
+until completion. If the request and reply share a buffer, define when that buffer can be reused.</p>
+<p><strong>Master.</strong> Check receive-buffer ownership before enabling DMA. Deliver the operation number and actual
+event timestamps through <code>mbMasterOnTx</code> and <code>mbMasterOnRtuRx</code>. For a complete frame, use
+<code>MB_MASTER_RX_START | MB_MASTER_RX_END</code>. For an invalid gap within a frame, the adapter reports
+<code>MB_MASTER_RX_BAD_GAP</code>. The reply timeout begins when request transmission completes.
+<a href="../MASTER_GUIDE_EN.html">Buffer ownership and line recovery</a>.</p>
+<h2 id="calculating-the-crc">Calculating the CRC</h2>
+<pre><code class="language-c">uint16_t crc = mbCrcInit();
+for (uint16_t i = 0u; i &lt; rx_len; ++i) {
+    crc = mbCrcUpdate(crc, rx[i]);
+}
+</code></pre>
+<p>For a complete frame, including its CRC, <code>mbRtuCrcIsComplete(crc)</code> checks that the remainder is zero. A
+valid CRC alone does not establish a frame boundary or a valid function. <code>MB_CRC_LOOKUP_TABLE</code> selects
+table-based calculation. Otherwise the core calculates the result bit by bit.</p>
+<h2 id="stream-state">Stream state</h2>
+<p>At the start of a new frame, call <code>mbRtuStreamCheckInit(...)</code>. Pass each received byte to
+<code>mbRtuStreamCheckUpdate(...)</code>. After detecting a boundary, obtain <code>MbRtuStreamResult</code> through
+<code>mbRtuStreamCheckResult(&amp;mb, &amp;check)</code>.</p>
+<div aria-labelledby="stream-state" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Status</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_RTU_STREAM_NOT_READY</code></td>
+<td>Too short for the known request format or longer than the maximum.</td>
+</tr>
+<tr>
+<td><code>MB_RTU_STREAM_INVALID</code></td>
+<td>The length permits a check, but CRC does not match.</td>
+</tr>
+<tr>
+<td><code>MB_RTU_STREAM_NOT_FOR_US</code></td>
+<td>CRC is valid and the frame is addressed to another device.</td>
+</tr>
+<tr>
+<td><code>MB_RTU_STREAM_PROCESSABLE</code></td>
+<td>The frame can be passed to the main processing function.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <code>validation_status</code> field gives the specific reason. <code>PROCESSABLE</code> permits an unsupported function
+so that the core can return an exception for a unicast request. A four-byte FC3 prefix is incomplete and
+returns <code>NOT_READY</code> even if the CRC of those four bytes matches.</p>
+<h2 id="linear-and-ring-buffers">Linear and ring buffers</h2>
+<p>For a frame in contiguous memory, pass the address of its first byte and its length. If the frame starts
+inside a larger buffer, do not pass the start of that buffer. If the frame wraps around the end of a
+ring buffer, copy it into contiguous memory or enable <code>MB_FEATURE_FRAME_READER</code>.</p>
+<p>The read callback copies the requested byte count at an offset relative to the frame start and returns
+zero on success. Example with bounds checks:</p>
+<pre><code class="language-c">typedef struct {
+    const uint8_t* ring;
+    uint16_t size;
+    uint16_t start;
+    uint16_t length;
+} AppRingFrame;
+
+static int8_t read_ring_frame(uint16_t offset, uint8_t* dst,
+                              uint16_t len, void* ctx)
+{
+    const AppRingFrame* frame = (const AppRingFrame*)ctx;
+    if (!frame || !frame-&gt;ring || !dst || frame-&gt;size == 0u ||
+        frame-&gt;start &gt;= frame-&gt;size || frame-&gt;length &gt; frame-&gt;size ||
+        (uint32_t)offset + len &gt; frame-&gt;length) {
+        return -1;
+    }
+    for (uint16_t i = 0u; i &lt; len; ++i) {
+        uint32_t index = (uint32_t)frame-&gt;start + offset + i;
+        dst[i] = frame-&gt;ring[index % frame-&gt;size];
+    }
+    return 0;
+}
+</code></pre>
+<p>Pass this callback, its context and the length to <code>mbProcessFrameFromReader(...)</code> using the declaration
+in <code>yambex.h</code>. Keep the entire frame unchanged until the call returns. Prevent DMA reception from
+overwriting the region being read. The source must not overlap the output buffer.</p>
+<p>Sharing one contiguous buffer with the ordinary <code>mbProcessFrame(...)</code> requires <code>MB_SHARED_FRAME_BUFFER</code>.
+This setting is incompatible at compile time with <code>MB_CLEAR_INPUT_AFTER_PROCESS</code> and
+<code>MB_CLEAR_OUTPUT_AFTER_SEND</code>. Partial overlap is always invalid.</p>
+<h2 id="addresses">Addresses</h2>
+<p>Frames with other RTU addresses are normal traffic on a shared line. The main processing path ignores
+them before calculating the full CRC. Stream validation can have already calculated CRC and can return
+<code>NOT_FOR_US</code>.</p>
+<p>Address <code>0</code> designates an RTU broadcast request. The <code>is_broadcast</code> field marks the broadcast. The core
+sends no reply. With <code>MB_DISABLE_BROADCAST</code>, the core ignores address <code>0</code>. Stream validation does not
+perform writes or bypass map restrictions.</p>
+<p>For a complete receive-layer example, see
+<a href="../../examples/08_rx_buffer_pipeline/index.en.html">08_rx_buffer_pipeline</a>. For the detailed contract,
+see the <a href="02-integration-model.html">integration model</a>.</p>
+</main></div></body></html>

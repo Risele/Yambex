@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binding tables and their sizes · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="binding-tables-and-their-sizes">Binding tables and their sizes</h1><details><summary>In this chapter</summary><ul><li><a href="#arrays">Arrays</a></li><li><a href="#pointers">Pointers</a></li><li><a href="#functions-for-the-four-table-categories">Functions for the four table categories</a></li></ul></details>
+<p><a href="../../ru/technical/table-ref-macros.html">Русский</a></p>
+<p><code>MbTableRefs</code> stores a typed pointer and the exact active entry count for each descriptor or rule table.
+No sentinel entries are used.</p>
+<h2 id="arrays">Arrays</h2>
+<p>Each Modbus category has one fixed-signature function. It binds the descriptor table and any optional
+rule tables together:</p>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+
+mbTableRefsSetHoldingRegs(&amp;refs,
+                         MB_TABLE_ARRAY(hregs),
+                         MB_TABLE_ARRAY(haccess),
+                         MB_TABLE_ARRAY(hvalid));
+</code></pre>
+<p><code>mbTableRefsSetHoldingRegs</code> is an ordinary <code>static inline</code> function with a fixed argument list.
+<code>MB_TABLE_ARRAY(array)</code> supplies two arguments:</p>
+<p>For example, the first call above expands to the equivalent of:</p>
+<pre><code class="language-c">hregs, (uint16_t)(sizeof(hregs) / sizeof(hregs[0]))
+</code></pre>
+<p>It passes seven arguments, <code>refs</code> followed by three <code>pointer, count</code> pairs.</p>
+<h2 id="pointers">Pointers</h2>
+<p>Once an array has decayed to a pointer, its size is unavailable. Pass the pointer and the active entry
+count explicitly:</p>
+<pre><code class="language-c">mbTableRefsSetHoldingRegs(&amp;refs,
+                         hreg_ptr, hreg_count,
+                         NULL, 0u,
+                         validation_ptr, validation_count);
+</code></pre>
+<p><code>NULL, 0</code> indicates an absent table. <code>mbBuildMap(...)</code> rejects other inconsistent pointer/count pairs.</p>
+<h2 id="functions-for-the-four-table-categories">Functions for the four table categories</h2>
+<p>The four functions are:</p>
+<pre><code class="language-c">mbTableRefsSetHoldingRegs(&amp;refs,
+                         MB_TABLE_ARRAY(hregs),
+                         MB_TABLE_ARRAY(haccess),
+                         MB_TABLE_ARRAY(hvalid));
+mbTableRefsSetInputRegs(&amp;refs, MB_TABLE_ARRAY(iregs), MB_TABLE_ARRAY(iaccess));
+mbTableRefsSetCoils(&amp;refs,
+                   MB_TABLE_ARRAY(coils),
+                   MB_TABLE_ARRAY(caccess),
+                   MB_TABLE_ARRAY(cvalid));
+mbTableRefsSetDiscreteInputs(&amp;refs, MB_TABLE_ARRAY(di), MB_TABLE_ARRAY(diaccess));
+</code></pre>
+<p>For an absent optional rule table, pass <code>NULL, 0u</code>. At run time, <code>mbBuildMap(...)</code> performs the main
+checks of table contents and consistency between tables.</p>
+<p>Helpers for individual rule tables, such as <code>mbTableRefsSetPostWriteHandlers(&amp;refs, handlers)</code>, take an
+array. For a pointer, use the <code>mbTableRefsSetPostWriteHandlersCount(...)</code> form. The functions that bind
+the four categories have a different interface.</p>
+</main></div></body></html>

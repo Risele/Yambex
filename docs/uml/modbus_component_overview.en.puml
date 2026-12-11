@@ -1,0 +1,22 @@
+@startuml
+title Components of Slave
+skinparam componentStyle rectangle
+component "Application transport" as transport
+component "mbProcessFrame /\nmbProcessFrameFromReader\nyambex.c" as core
+component "Validate RTU / TCP\nmb_frame.c" as frame
+component "Shared write guard\nMbWriteGuard" as guard
+component "Map and lookup\nmb_map.c / mb_map_runtime.c" as map
+component "Register and bit processing\nmb_register_pipeline.c\nmb_bit_pipeline.c" as data
+component "Type conversion\nyambex_data_types.h" as types
+component "Application data and callbacks" as app
+component "send_func" as send
+transport --> core : complete frame
+core --> frame
+core --> guard : writes only
+core --> data
+data --> map
+data --> types
+data --> app
+core --> send : prepared reply
+send --> transport
+@enduml

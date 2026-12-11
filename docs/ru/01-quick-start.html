@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Первый ответ Slave по RTU · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="первый-ответ-slave-по-rtu">Первый ответ Slave по RTU</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BA%D0%B0%D0%BA-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BD-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80">Как устроен пример</a></li><li><a href="#%D1%81%D0%BE%D0%B1%D0%B5%D1%80%D0%B8%D1%82%D0%B5-%D0%B8-%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D1%82%D0%B8%D1%82%D0%B5-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC%D1%83">Соберите и запустите программу</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8C%D1%82%D0%B5-%D0%BE%D1%82%D0%B2%D0%B5%D1%82">Проверьте ответ</a></li></ul></details>
+<p><a href="../en/01-quick-start.html">English</a></p>
+<p>Соберите пример 01 на компьютере. Программа сама передаст запрос в библиотеку, получит ответ в памяти и распечатает кадры. Для запуска нужны Bash, GCC и G++ с поддержкой C++11. Откройте оболочку в корне комплекта, рядом с <code>src</code> и <code>examples</code>. Пример использует штатный профиль библиотеки.</p>
+<h2 id="как-устроен-пример">Как устроен пример</h2>
+<p>Устройство с адресом 1 предоставляет температуру в Holding Registers. Первая строка карты связывает адрес 0 с переменной в десятых долях градуса. Вторая занимает адреса 1 и 2 и содержит значение типа <code>float</code>.</p>
+<pre><code class="language-c">static uint16_t g_temperature_tenths_c = 235u;
+static float g_temperature_c = 23.5f;
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0u, 1u, MB_TYPE_UINT16, &amp;g_temperature_tenths_c),
+    HREG(1u, 2u, MB_TYPE_FLOAT, &amp;g_temperature_c),
+};
+</code></pre>
+<ol>
+<li>Создайте <code>MbBase</code>, карту <code>MbTableMap</code> и отдельный выходной массив. В примере ёмкость массива составляет 96 байт.</li>
+<li>Передайте адрес 1, выходной массив и функцию отправки <code>capture_send</code> в <code>mbInit</code>. Для своего изделия проверьте, что функция вернула 0. В примере функция отправки копирует байты ответа в <code>g_response</code> и возвращает <code>MB_SEND_OK</code>.</li>
+</ol>
+<pre><code class="language-c">MbBase mb;
+if (mbInit(&amp;mb, 1u, g_tx, (uint16_t)sizeof(g_tx),
+           capture_send, NULL, NULL) != 0) {
+    return 1;
+}
+</code></pre>
+<ol start="3">
+<li>Подключите строки к экземпляру. Вызов <code>mbBuildAndBindMap</code> проверяет таблицу и строит карту. Обрабатывайте запросы после успешного возврата.</li>
+</ol>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+mbTableRefsSetHoldingRegs(&amp;refs, MB_TABLE_ARRAY(g_holdings), NULL, 0u, NULL, 0u);
+if (mbBuildAndBindMap(&amp;mb, &amp;g_map, &amp;refs) != 0) {
+    return 1;
+}
+</code></pre>
+<ol start="4">
+<li>Передайте полный входной кадр с контрольной суммой в <code>mbProcessFrame(&amp;mb, frame, len)</code>. В примере это делает <code>pcExampleRunRequest</code>. Входной массив остаётся доступным до возврата. Карта, таблица, данные и выходной массив нужны всё время работы экземпляра.</li>
+</ol>
+<h2 id="соберите-и-запустите-программу">Соберите и запустите программу</h2>
+<p>В командах перечислены шесть модулей ядра Slave, файл транспорта примера и основной файл C++. Заголовки подкаталога <code>src/yambex</code> должны быть доступны вместе с <code>src/yambex.h</code>.</p>
+<pre><code class="language-bash">mkdir -p build
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c \
+  -o build/yambex.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c \
+  -o build/mb_frame.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c \
+  -o build/mb_map.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c \
+  -o build/mb_bit_pipeline.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c \
+  -o build/mb_register_pipeline.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c \
+  -o build/mb_access.o
+gcc -Wall -Wextra -std=c11 -Iexamples/01_minimal_registers/PC -Isrc \
+  -c examples/01_minimal_registers/PC/pc_example_transport.c \
+  -o build/pc_example_transport_01.o
+g++ -Wall -Wextra -std=c++11 -Iexamples/01_minimal_registers/PC -Isrc \
+  examples/01_minimal_registers/PC/minimal_registers_pc.cpp \
+  build/yambex.o build/mb_frame.o build/mb_map.o build/mb_bit_pipeline.o build/mb_register_pipeline.o build/mb_access.o \
+  build/pc_example_transport_01.o \
+  -o build/01_minimal_registers_pc
+build/01_minimal_registers_pc
+</code></pre>
+<h2 id="проверьте-ответ">Проверьте ответ</h2>
+<p>Для первого запроса проследите ветвь «прямая строка карты». В примере ядро читает температуру по указателю и передаёт ответ в <code>capture_send</code>.</p>
+<p><a href="../uml/svg/rtu_request_success_sequence.svg"><img alt="От запроса FC03 до получения ответа RTU" src="../uml/svg/rtu_request_success_sequence.svg"/></a></p>
+<div aria-labelledby="проверьте-ответ" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Шаг</th>
+<th scope="col">Что передаёт программа</th>
+<th scope="col">Что должно получиться</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>FC03, адрес 0, количество 3</td>
+<td>В ответе после <code>01 03 06</code> первые два байта данных равны <code>00 EB</code> (235). Следующие четыре байта относятся к <code>float</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>FC06, адрес 0, значение <code>00 FA</code></td>
+<td>Устройство возвращает адрес и записанное значение.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>FC03, адрес 0, количество 1</td>
+<td>Полный ответ <code>01 03 02 00 FA 38 07</code>. Программа печатает <code>temperature_tenths_c=250</code> и возвращает 0.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Если программа сообщает об ошибке построения карты, проверьте ширину строк и порядок адресов. Если запрос обработан, но на линии изделия нет ответа, проверьте результат функции отправки и время жизни её буфера. В примере отправка заканчивается копированием в память. В прошивке за передачу отвечает адаптер линии.</p>
+<p><a href="../../examples/01_minimal_registers/PC/minimal_registers_pc.cpp">Исходник примера 01</a> · <a href="03-register-model.html">Карта данных изделия</a> · <a href="02-integration-model.html">Интеграция в прошивку</a></p>
+<p><a href="../UML_DIAGRAMS.html#%D1%83%D1%81%D0%BF%D0%B5%D1%88%D0%BD%D0%BE%D0%B5-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-rtu">Диаграмма «Успешное чтение RTU»</a>.</p>
+</main></div></body></html>

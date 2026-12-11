@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yambex 1.0.0 functions and limits · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="yambex-100-functions-and-limits">Yambex 1.0.0 functions and limits</h1><details><summary>In this chapter</summary><ul><li><a href="#1-scope">1. Scope</a></li><li><a href="#2-build-and-configuration">2. Build and configuration</a></li><li><a href="#3-lifetime-and-ownership">3. Lifetime and ownership</a></li><li><a href="#4-input-and-output-buffers">4. Input and output buffers</a></li><li><a href="#5-addresses-and-frames">5. Addresses and frames</a></li><li><a href="#6-tables-and-rules">6. Tables and rules</a></li><li><a href="#7-values-and-application-callbacks">7. Values and application callbacks</a></li><li><a href="#8-access-control-and-value-validation">8. Access control and value validation</a></li><li><a href="#9-write-policies">9. Write policies</a></li><li><a href="#10-shared-write-guard">10. Shared write guard</a></li><li><a href="#11-completion-and-results">11. Completion and results</a></li><li><a href="#optional-master-role">Optional Master role</a></li></ul></details>
+<p><a href="SPECIFICATION.html">Русский</a></p>
+<h2 id="1-scope">1. Scope</h2>
+<p>Both roles support the standard operations below. The request address is 16 bits wide. The last address
+in a range must not exceed 65535. The table gives the protocol limits per request. For Slave, the build
+configuration, available map and reply buffer impose additional limits.</p>
+<div aria-labelledby="1-scope" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Function</th>
+<th scope="col">Address space and operation</th>
+<th scope="col">Quantity</th>
+<th scope="col">Data in a successful unicast reply</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FC01</td>
+<td>Read Coils</td>
+<td>1–2000 bits</td>
+<td>Byte count and packed bits, least significant bit first</td>
+</tr>
+<tr>
+<td>FC02</td>
+<td>Read Discrete Inputs</td>
+<td>1–2000 bits</td>
+<td>Same as FC01</td>
+</tr>
+<tr>
+<td>FC03</td>
+<td>Read Holding Registers</td>
+<td>1–125 registers</td>
+<td>Byte count and two bytes per register</td>
+</tr>
+<tr>
+<td>FC04</td>
+<td>Read Input Registers</td>
+<td>1–125 registers</td>
+<td>Same as FC03</td>
+</tr>
+<tr>
+<td>FC05</td>
+<td>Write one Coil</td>
+<td>1 bit</td>
+<td>Address and written value (<code>FF 00</code> or <code>00 00</code>)</td>
+</tr>
+<tr>
+<td>FC06</td>
+<td>Write one Holding Register</td>
+<td>1 register</td>
+<td>Address and written value</td>
+</tr>
+<tr>
+<td>FC15</td>
+<td>Write Coils</td>
+<td>1–1968 bits</td>
+<td>Start address and number of bits written</td>
+</tr>
+<tr>
+<td>FC16</td>
+<td>Write Holding Registers</td>
+<td>1–123 registers</td>
+<td>Start address and number of registers written</td>
+</tr>
+</tbody>
+</table></div>
+<p>The function body is the same in RTU and TCP. The maximum size of a complete frame is 256 bytes for RTU
+and 260 bytes for TCP. An RTU broadcast write receives no reply. The Master
+<a href="en/master-configuration.html">role settings</a> determine which standard functions are available.</p>
+<p>Disabling an address space with its <code>MB_DISABLE_*</code> option also disables its function codes. A unicast
+request for a disabled function returns <code>MB_STATUS_ILLEGAL_FUNCTION</code>. If the function is enabled but its
+table is absent, the result is <code>MB_STATUS_ILLEGAL_DATA_ADDRESS</code>.</p>
+<p><code>MB_FEATURE_CUSTOM_FUNCTIONS</code> enables the custom function table. The table cannot override FC1–6/15/16,
+even if their address spaces are disabled. A custom handler for another standard function must implement
+that function’s specified semantics. Defining the FC constant alone does not enable its handler. For the
+full contract, see <a href="en/11-custom-function-codes.html">custom functions</a>.</p>
+<h2 id="2-build-and-configuration">2. Build and configuration</h2>
+<p>Include <code>yambex.h</code> to use the public interface. Compile the core and application translation units with
+identical settings, types and target parameters. Different configurations need not be binary compatible.
+Rebuild the entire application and core after changing the configuration, public headers or application
+types.</p>
+<p>Select the application’s configuration header with <code>YAMBEX_PROJECT_CONFIG_HEADER</code>. In that header, first
+include <code>&lt;yambex_config.h&gt;</code>, then override values with <code>#undef</code> and <code>#define</code>. Select
+application-defined types with <code>YAMBEX_USER_TYPES_HEADER</code>. No manual configuration identifier is
+required.</p>
+<p>Enable a feature switch by defining its macro with an empty replacement list. The forms
+<code>#define MB_FEATURE_X 0</code> and <code>#define MB_FEATURE_X 1</code> are invalid. Numeric parameters and policy macros
+take values. Unused parameters can stay in the shared header when their parent feature is disabled. For
+the complete list, see <a href="en/06-configuration.html">configuration</a>.</p>
+<h2 id="3-lifetime-and-ownership">3. Lifetime and ownership</h2>
+<p>Give each independently serviced interface or TCP session its own <code>MbBase</code> and reply buffer. Serialize
+all calls on a given instance, including changes to its address, access levels, timers and bindings.
+Coordinate <code>mbAccessTimeoutTick(...)</code> with all other calls on that instance.</p>
+<p>Keep <code>MbTableMap</code> and its tables valid throughout use. After building an immutable map, you can bind it
+to several instances. Protect shared values referenced by the entries separately. The core uses
+<code>MbTableRefs</code> only during map construction and does not retain its address. Keep the contexts, callbacks
+and guard objects valid for the duration of their use.</p>
+<p>Read shared data directly through pointers while holding the application mutex. Keep named fields in a
+single primary data structure. Producers publish each coherent group under the same mutex used by Modbus
+handlers. The core does not require a separate snapshot.</p>
+<p>If the pre-request hook acquires the mutex and the post-request hook releases it, the mutex stays locked
+during <code>send_func</code> and the post-write handlers. Track acquisition per instance. Release only resources
+acquired for the current request. <code>MbWriteGuard</code> does not replace this ownership contract. Do not use it
+to acquire the same nonrecursive mutex twice. For the full sequence, see
+<a href="en/02-integration-model.html#direct-data-access-under-a-mutex">direct access</a>.</p>
+<p>With <code>MB_FEATURE_REQUEST_HOOKS</code> enabled, use <code>mbDescribeRequestAccess</code> to select locks by address range.
+It describes the intended access. The normal permission checks still apply.
+<a href="en/technical/request-access.html">Contract and example</a>. Keep <code>send_func</code> free of network waits. Copying
+data into the network stack alone does not guarantee a nonblocking call.
+<a href="en/technical/integration-boundaries.html#sending-while-holding-a-mutex">Send requirements</a>.</p>
+<p>Keep the map, bindings and validation conditions stable throughout the request. Request hooks cannot
+guard the entire <code>MbBase</code> call. Some processing precedes the hooks. See
+<a href="en/02-integration-model.html">integration</a>.</p>
+<h2 id="4-input-and-output-buffers">4. Input and output buffers</h2>
+<p><code>mbInit(...)</code> rejects a reply buffer smaller than 12 bytes. Allocate enough space for every reply the
+application permits. A complete RTU frame can occupy up to 256 bytes, and a complete TCP frame up to 260
+bytes. The library checks lengths. The application must still supply enough storage.</p>
+<p>For <code>mbProcessFrame(...)</code>, retain the input frame until the function returns. When input and output
+share an array, building the reply can overwrite the original bytes. If a later handler needs request
+parameters, save their values before building the reply. Prevent concurrent changes to the input by the
+application. Use separate buffers except when shared-buffer mode is explicitly enabled:</p>
+<div aria-labelledby="4-input-and-output-buffers" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Case</th>
+<th scope="col">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Separate nonoverlapping arrays</td>
+<td>Permitted</td>
+</tr>
+<tr>
+<td>Same starting address with <code>MB_SHARED_FRAME_BUFFER</code></td>
+<td>Permitted if the frame fits in the output buffer</td>
+</tr>
+<tr>
+<td>Same starting address without this setting</td>
+<td><code>MB_PROCESS_INVALID_ARGUMENT</code> before processing</td>
+</tr>
+<tr>
+<td>Partial overlap</td>
+<td><code>MB_PROCESS_INVALID_ARGUMENT</code> in any configuration</td>
+</tr>
+<tr>
+<td><code>MB_SHARED_FRAME_BUFFER</code> together with <code>MB_CLEAR_INPUT_AFTER_PROCESS</code></td>
+<td>Compilation error</td>
+</tr>
+<tr>
+<td><code>MB_SHARED_FRAME_BUFFER</code> together with <code>MB_CLEAR_OUTPUT_AFTER_SEND</code></td>
+<td>Compilation error</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MB_CLEAR_INPUT_AFTER_PROCESS</code> clears the writable contiguous input buffer after processing.
+<code>MB_CLEAR_OUTPUT_AFTER_SEND</code> clears the output buffer before preparing the next reply. It does not
+confirm physical transmission completion.</p>
+<p>With <code>MB_FEATURE_FRAME_READER</code> enabled, the application can supply bytes through a read callback to
+<code>mbProcessFrameFromReader(...)</code>. Keep the source stable and outside the region that the output buffer
+can overwrite. The core cannot detect memory overlap hidden inside the read callback.</p>
+<p>After <code>send_func</code>, the transport must have its own copy of the reply or retain the reply buffer until
+transmission finishes. Wait for buffer release before calling any processing function that could modify
+it. The core builds replies in stages. On failure it does not guarantee an atomic buffer update or
+preservation of the old contents.</p>
+<h2 id="5-addresses-and-frames">5. Addresses and frames</h2>
+<p>The RTU device address range is <code>1..247</code>. Address <code>0</code> designates a broadcast request and receives no
+reply. <code>MB_DISABLE_BROADCAST</code> disables broadcast processing. <code>MB_FEATURE_MULTI_ADDRESS</code> adds local
+addresses to one RTU instance.</p>
+<p>For TCP, the core accepts the Unit Identifier and copies it into the reply without applying the RTU
+address list. A zero Unit Identifier in TCP does not designate an RTU broadcast. The core also copies
+the Transaction Identifier into the reply. TCP uses an MBAP header and does not use the RTU CRC. The
+application must extract one complete frame from the TCP stream. One socket read can return a partial
+frame or several frames.</p>
+<p>Register and bit addresses range over <code>0..65535</code>. A nonempty range is valid if its last address does not
+exceed <code>65535</code>. Reads and writes at address <code>65535</code> are permitted. A range that overflows is rejected.
+It does not wrap to address <code>0</code>.</p>
+<p>The core checks the RTU CRC over the complete frame, including both CRC bytes. The correct remainder is
+zero. <code>mbCrcUpdate(...)</code> and <code>MbRtuStreamCheck</code> provide a preliminary receive check. The receiver must
+still detect frame boundaries, and the core checks the frame again.</p>
+<h2 id="6-tables-and-rules">6. Tables and rules</h2>
+<p>Sort data table entries by ascending address. Their ranges must not overlap. Value rules can overlap and
+run in order. Access rules and post-write rules must not overlap within their tables. There is no
+end-of-table sentinel. Each table reference contains a pointer and the exact number of active entries.
+<code>NULL, 0u</code> indicates an absent table. <code>MB_TABLE_ARRAY(array)</code> supplies an array and its length. For a
+pointer, specify the length explicitly. The functions that bind each table category have fixed
+signatures. Separate rule-binding helpers accept an actual array.</p>
+<p><code>HREG_FIELD_A*</code> and <code>IREG_FIELD_A*</code> expand matching named fields from an array of structures into
+ordinary descriptors with direct pointers. <code>count</code> selects from <code>1</code> through <code>256</code> entries. Its argument
+must expand to an unsuffixed decimal integer. Entry format, table storage and write policies are the
+same as for descriptors listed individually. The macros provide no synchronization. The compiler checks
+the selected array range, field sizes and address range. Type checking and pointer detection depend on
+the language and compiler. See the
+<a href="en/03-register-model.html#fields-in-an-array-of-structures">register model guide</a>. Built-in scalars and
+compound types from <code>YAMBEX_USER_TYPES</code> are supported. <code>words</code> supplies the Modbus width and
+<code>sizeof(native_type)</code> supplies the object size. Pass an <code>MB_TYPE_*</code> identifier or a macro that expands
+to one. The standard conversions and <code>MbValue</code> working value still apply.</p>
+<p><code>COIL_FIELD_A*</code> and <code>DI_FIELD_A*</code> provide the same direct mapping for a one-byte Boolean field or a
+complete <code>uint8_t/uint16_t/uint32_t/uint64_t</code> bit mask. This interface does not select one bit within a
+mask or support C bit-fields.</p>
+<p><code>MB_RULE_REPEAT</code> repeats access, validation and post-write rules. <code>MB_RANGE_REPEAT</code> repeats two-argument
+broadcast permission ranges. Both forms check the address, length, stride and end of each entry at
+compile time. <code>MB_TABLE_REPEAT</code> passes the index to an application macro for arbitrary entries,
+including callbacks with different contexts. It adds no checks on the generated contents. The limit of
+<code>1</code>–<code>256</code> repetitions applies to one macro call. The Slave map can contain more entries. Nested
+repetition is unsupported. An unknown numeric count produces the
+<code>MB_ERROR_TABLE_REPEAT_COUNT_MUST_BE_1_TO_256</code> diagnostic. Map builder and configuration requirements
+still apply. <a href="en/05-access-and-validation.html#repeating-rule-entries">Full contract</a>.</p>
+<p><code>mbBuildMap(...)</code> checks the map and <code>mbBindMap(...)</code> binds it. <code>mbBuildAndBindMap(...)</code> combines these
+operations. Check the return value even when using a log or debug assertion. With
+<code>MB_DISABLE_TABLE_VALIDATION</code>, semantic table checks are disabled. The pointer and count in each table
+reference must still agree. <code>MB_STATIC_MAP_ONLY</code> removes the builder and requires a map that has already
+been checked. For a directly addressable static C++11 map, the common <code>MB_TABLE</code> and <code>MB_DEFINE_MAP</code>
+macros automatically prepare it with <code>constexpr</code>. In C99, with RAM tables or on AVR, <code>MB_BIND_MAP</code> calls
+the ordinary builder. Declare <code>MB_DECLARE_MAP</code> to use the same binding from C and C++. Bind the map
+while all users are stopped. Binding provides no internal synchronization. Explicit
+<code>MB_DEFINE_STATIC_MAP</code> remains available. The core and the ordinary builder use C99.
+<a href="en/technical/static-map-profile.html">Contract</a>.</p>
+<p><code>MB_TABLE_PRE</code> and <code>MB_TABLE_POST</code> control table placement. The default is read-only storage. AVR uses a
+special flash access method. <code>MB_TABLE_IN_RAM</code> selects RAM. Descriptor placement does not determine data
+placement. Direct storage used for writes must be writable.</p>
+<p>The core finds the first overlapping descriptor by binary search, then traverses the affected range in
+order. It does not allocate an additional index in RAM.</p>
+<p>For Holding Registers and Coils validation tables, the builder saves the maximum rule length in
+<code>max_span</code>. Using the start address and that length, the core skips earlier entries by binary search and
+checks the remaining candidates for overlap in declaration order. During a pass, the lower bound
+advances with the current address. A long rule near the start of the table widens the search window.
+Setting <code>max_span</code> to zero in an explicitly defined map preserves a full traversal. Prepare the map
+again after changing ranges in RAM. See <a href="en/03-register-model.html">register model</a>.</p>
+<h2 id="7-values-and-application-callbacks">7. Values and application callbacks</h2>
+<p>Built-in types include 8-, 16-, 32- and 64-bit integers, <code>float</code> and <code>MB_TYPE_STRING</code>. Types with an
+explicit byte-order suffix retain that byte order. You can redefine the short names for 32- and 64-bit
+types only within the same underlying type. For application structures, use the <code>YAMBEX_USER_TYPES(X)</code>
+catalog and conversion functions. Define these in the application without editing the library header.</p>
+<p><code>MbValue</code> contains representations of one value and the <code>bytes[MB_LONGEST_TYPE_BYTES]</code> array. Alignment
+can make the union larger. The size of <code>MbBitValue</code> depends on <code>MB_LONGEST_BIT_TYPE_BYTES</code> (1, 2, 4 or
+8). It is not always 8 bytes. The core processes scalar arrays one element at a time. Size working
+storage for one element.</p>
+<p>Getters and setters receive the descriptor start, offset, value, word or bit count and <code>user_ctx</code>. If a
+callback is supplied, the core uses it. Otherwise it uses the direct pointer. For <code>BOOL</code>, each call
+handles one bit. For <code>BITFIELD*</code>, each call handles one scalar. On the wire, Coils are packed starting
+at the least significant bit of the byte. This packing is independent of CPU byte order.</p>
+<p>A getter or setter return value of zero indicates success. A getter failure maps to
+<code>MB_GETTER_ERROR_EXC_CODE</code> (<code>0x03</code> or <code>0x04</code>, default <code>0x04</code>). By default, a setter failure maps to
+<code>MB_SETTER_VALIDATION_ERROR_CODE</code> (<code>0x03</code> or <code>0x04</code>). Explicit <code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> and
+<code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> select <code>0x03</code> and <code>0x04</code> respectively. These settings are
+independent of access control.</p>
+<p>A string has a capacity of <code>len * 2</code> bytes. A read stops at the first zero byte and pads the remainder
+with <code>MB_STRING_PAD_CHAR</code>. A write copies the specified bytes without appending a terminating zero. A
+partial write preserves the portion of the value outside the request. <code>MB_STRING_SWAP_BYTES_IN_WORDS</code>
+swaps bytes within a word. <code>HREG_STRING_BUFFER*</code> and <code>IREG_STRING_BUFFER</code> check the capacity of an
+actual array. An ordinary pointer does not expose the size of its object. For details, see
+<a href="en/04-data-types-and-callbacks.html">data types</a> and <a href="CONTEXT_GUIDE_EN.html">application callbacks</a>.</p>
+<h2 id="8-access-control-and-value-validation">8. Access control and value validation</h2>
+<p>Define access and value rules separately from the data descriptors. If there is no access rule, level
+<code>0</code> is required. If there is no value rule, no additional value check runs. The current read and write
+levels are independent. <code>RO</code> and <code>ReadOnly</code> represent <code>MB_ACCESS_LEVEL_READ_ONLY</code>, which prohibits a
+write at every current level. This value is neither the highest ordinary access level nor a read level.</p>
+<p>The read and write timers are independent. <code>MB_ACCESS_TIMEOUT_INFINITE</code> equals <code>0u</code>. By default, expiry
+resets the affected level to <code>0</code>. With <code>MB_ACCESS_TIMEOUT_EXPIRE_STEP_DOWN</code>, the level drops from <code>N</code> to
+<code>N-1</code>. Previous levels are not stored. The application sets the timer tick period and serializes access
+to its state.</p>
+<p>Access control checks the assigned level. The device defines how to authenticate a client and grant a
+level. The core adds no authentication exchange to Modbus. See
+<a href="en/05-access-and-validation.html">access control and validation</a>.</p>
+<h2 id="9-write-policies">9. Write policies</h2>
+<p>Before applying a write, the core checks request structure, address range, access and full-write
+requirements. Value checks depend on <code>MB_WRITE_POLICY</code>:</p>
+<p><code>DIRECT</code> applies values in order. <code>PREVALIDATE</code> separates validation from application. <code>BUFFERED</code>
+postpones changes to direct fields until preparation succeeds. See the
+<a href="en/write-policies.html">write policy guide</a> for the state after a callback failure and the staging buffer
+formula.</p>
+<p><code>MB_HOLES_WRITE_IGNORE</code> permits unmapped addresses to be skipped. <code>MB_ACCESS_DENY_WRITE_IGNORE</code> permits
+denied writes to be skipped. <code>MB_FULL_WRITE_SKIP_PARTIAL</code> permits an incomplete write to be skipped for
+an item marked <code>write_full</code>. With these settings, a successful reply can cover only the accepted portion
+of a request. The next mapped element still undergoes the normal checks and conversions. Document
+enabled skip modes in the product’s protocol map. Partial reads are permitted. <code>write_full</code> applies only
+to writes.</p>
+<h2 id="10-shared-write-guard">10. Shared write guard</h2>
+<p>With <code>MB_FEATURE_WRITE_GUARD</code>, bind one immutable <code>MbWriteGuard</code> to several independent <code>MbBase</code>
+instances using <code>mbSetWriteGuard(...)</code>. <code>try_enter(ctx)</code> must acquire the shared guard atomically
+without waiting and return a nonzero value only on success. <code>leave(ctx)</code> releases the guard. A plain
+<code>volatile</code> flag checked and set in separate operations is insufficient.</p>
+<p>The guard applies to FC5/6/15/16 and to custom functions marked <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>.
+Acquisition takes place after frame validation and function recognition, before request hooks and value
+checks. If acquisition fails, a unicast request receives <code>0x06</code>. An RTU broadcast request is rejected
+without a reply. No application request hooks or data callbacks run on this path. The core does not
+release a guard acquired by another owner.</p>
+<p>After successful acquisition, the core releases the guard following <code>send_func</code>, post-write handlers and
+the post-request hook, including on error paths. Reads do not acquire the write guard. A deferred flash
+write after the function returns is outside the protected section. The guard does not permit concurrent
+entry into one <code>MbBase</code> instance. For a complete example, see <a href="en/02-integration-model.html">integration</a>.</p>
+<h2 id="11-completion-and-results">11. Completion and results</h2>
+<p>With <code>MB_FEATURE_POST_WRITE_HOOKS</code> enabled, range rules accumulate a bit mask of handlers for the
+portions that reach execution. Each selected handler runs once, in ascending index order. Skipped
+portions add no bits to the mask. If <code>PREVALIDATE</code> fails preliminary validation, these handlers do not
+run. On an execution error, the selected handlers receive <code>success=false</code>.</p>
+<p><code>success</code> reports write success independently of reply delivery. Handlers run after the send attempt,
+including if the transport fails. Broadcast writes have no send attempt. Handlers return no status and
+cannot modify the reply. A typical handler sets a flag so that another task can write to flash later.
+The application coordinates the saved copy with subsequent changes.</p>
+<p><code>MB_FEATURE_REQUEST_HOOKS</code> separately enables pre-request and post-request hooks. <code>MbPostRequestHook</code>
+runs after an admitted request, a pre-request rejection or a rejection by the port’s service state. It
+does not run for a damaged frame, a different RTU address, an unsupported function, a failed
+<code>MbWriteGuard</code> acquisition or an external busy state. Do not use it to protect the entire <code>MbBase</code> call.</p>
+<p><code>MB_FEATURE_SERVICE_STATE</code> can return <code>0x06</code> or <code>0x05</code> before the core accesses data. A pre-request
+rejection takes precedence over the port’s service state.</p>
+<p><code>MB_FEATURE_EXTERNAL_BUSY</code> adds <code>mbBindBusyFlag</code> and <code>mbBindBusyReader</code>. The core reads the external
+state once after frame validation and before <code>MbWriteGuard</code> and the request hooks. <code>MB_BUSY_WRITES</code>
+applies to FC5/6/15/16 and custom functions marked <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>. <code>MB_BUSY_ALL</code>
+applies to all supported functions. An active state returns <code>0x06</code>. An RTU broadcast still receives no
+reply. It takes precedence over <code>service_state</code> without changing it. A request already admitted
+continues. <code>NULL</code> removes the binding. Serialize access to a plain <code>bool</code>. For concurrent writes, supply
+a read callback that uses atomic access or application synchronization. This mechanism reports a state.
+It does not provide mutual exclusion or atomic acquisition.
+<a href="en/02-integration-model.html#external-busy-state">Full contract</a>.</p>
+<p><code>MbProcessResult</code> reports several independent results:</p>
+<div aria-labelledby="11-completion-and-results" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Field</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>outcome</code></td>
+<td>Overall processing outcome, including no reply or a transport failure.</td>
+</tr>
+<tr>
+<td><code>validation_status</code></td>
+<td>Frame validation result or <code>MB_VAL_NOT_RUN</code>.</td>
+</tr>
+<tr>
+<td><code>application_success</code></td>
+<td>The handler completed without a Modbus exception.</td>
+</tr>
+<tr>
+<td><code>exception_code</code></td>
+<td>Exception code generated, or zero.</td>
+</tr>
+<tr>
+<td><code>send_attempted</code>, <code>send_status</code></td>
+<td>Whether the core called the send callback and whether the callback accepted the reply.</td>
+</tr>
+<tr>
+<td><code>response_length</code></td>
+<td>Length of the prepared frame, including after a transport failure.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MB_SEND_OK</code> confirms that the transport accepted the bytes. It does not confirm DMA completion, client
+delivery or a flash write. A send failure does not undo a write already applied. Examine the individual
+results before deciding whether the operation succeeded.</p>
+<h2 id="optional-master-role">Optional Master role</h2>
+<p>The Master has a separate <code>MbMaster</code>, independent transport and FC settings, external TX and explicit
+result ownership. <code>MbBase</code> is the Slave context. Both roles share CRC, constants and the type catalog.
+The TCP core accepts a complete ADU from the device adapter. The immutable model profile can be shared
+across lines. Device data, path and run state are separate. For group writes, the core reads source
+pointers under the lock only while constructing the current frame. It makes no group-wide snapshot and
+performs no automatic retries. Read data are published after each reply or after the entire group, using
+the supplied workspace. <code>MB_FEATURE_MASTER_FIELDS</code> provides the same mechanism for one accepted standard
+read request without running a group. After conversion, the core result is released before any wait for
+the publication lock. The per-operation lock and the metadata hook inside that lock can be enabled
+independently. The selected binding also supplies the version. An alternate binding does not
+automatically inherit the device’s version. Cancelling field processing does not cancel transport.
+<code>YAMBEX_MASTER_TYPES</code> restricts only numeric conversions in the Master. Static C++11 plans and ordinary
+C99 plans use a single field description. Disabling the builder does not remove startup resource checks.
+For the layer contracts, see <a href="MASTER_FIELDS_EN.html">fields</a> and <a href="en/master-groups.html">group plans</a>. For
+the contract, sources and limitations, see the <a href="MASTER_GUIDE_EN.html">Master guide</a>.</p>
+</main></div></body></html>

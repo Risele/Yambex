@@ -1,0 +1,25 @@
+@startuml
+title Request rejection over RTU
+participant "Transport" as transport
+participant "Core" as core
+participant "Application" as app
+transport -> core : complete frame
+alt invalid frame or another unit address
+  core --> transport : no reply
+else unsupported function
+  core -> core : exception 0x01
+  core -> transport : reply only to an addressed request
+else write while busy: MbWriteGuard
+  core -> core : exception 0x06
+  core -> transport : reply only to an addressed request
+  note right of core : Skip request hooks and data callbacks.
+else request admitted
+  core -> app : pre-request hook
+  core -> core : service state and handler
+  core -> core : exception on failure
+  core -> transport : attempt a reply unless this is a broadcast
+  core -> app : pending post-write handlers
+  core -> app : post-request hook
+  core -> core : release the acquired guard
+end
+@enduml

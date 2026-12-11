@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дополнительные коды функций · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="дополнительные-коды-функций">Дополнительные коды функций</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Подключение</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D1%81%D1%82%D0%BE%D0%B9-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-fc65">Простой пример FC65</a></li><li><a href="#%D0%BE%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D0%B0-fc20">Ограничение примера FC20</a></li><li><a href="#%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%B0-%D0%B8-%D0%BF%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE%D1%82%D0%B2%D0%B5%D1%82%D0%B0">Чтение запроса и построение ответа</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%B7%D0%BD%D0%B0%D0%BA-%D0%B8%D0%B7%D0%BC%D0%B5%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85">Признак изменения данных</a></li><li><a href="#%D1%88%D0%B8%D1%80%D0%BE%D0%BA%D0%BE%D0%B2%D0%B5%D1%89%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0">Широковещательная команда</a></li><li><a href="#%D0%BA%D0%BE%D0%B4%D1%8B-%D0%B8-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Коды и результат</a></li></ul></details>
+<p><a href="../en/11-custom-function-codes.html">English</a></p>
+<p>Кратко: <code>MB_FEATURE_CUSTOM_FUNCTIONS</code> позволяет приложению добавить команды,
+которые не реализованы ядром. Ядро проверяет кадр, оформляет и отправляет ответ.
+Приложение проверяет данные команды, права, ресурсы и выполняет её действия.</p>
+<p>Таблицу дополнительных команд задавайте в C/C++. Готовая заготовка:
+<a href="../../examples/09_custom_function_codes/template/custom_functions.c">обработчики</a> и <a href="../../examples/09_custom_function_codes/template/custom_functions.h">заголовок</a>.</p>
+<h2 id="подключение">Подключение</h2>
+<p>В общем заголовке всех единиц компиляции объявите пустой макрос:</p>
+<pre><code class="language-c">#define MB_FEATURE_CUSTOM_FUNCTIONS
+</code></pre>
+<p>Добавьте <code>custom_functions.c</code> в сборку и подключите <code>custom_functions.h</code>.
+После успешного <code>mbInit(...)</code> вызовите <code>exampleCustomFunctionsBind(...)</code>.
+При ошибке прекратите инициализацию порта. Привязка относится к конкретному
+<code>MbBase</code>; для каждого нужного порта она выполняется отдельно.</p>
+<p>Таблица из заготовки:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbCustomFunctionItem custom_functions[] MB_TABLE_POST = {
+    MB_CUSTOM_FUNCTION(MB_FC_READ_FILE_RECORD,
+                       8u,
+                       8u,
+                       read_file_record,
+                       NULL),
+    MB_CUSTOM_FUNCTION(65u, 2u, 2u, vendor_command, NULL),
+};
+</code></pre>
+<p>Аргументы: код функции, минимальная и максимальная длина данных после кода
+функции, обработчик и его контекст. Таблица строго отсортирована по FC.
+Служебной строки конца нет. <code>MB_TABLE_ARRAY(...)</code> передаёт указатель и размер.
+Ядро выполняет двоичный поиск прямо в таблице.</p>
+<h2 id="простой-пример-fc65">Простой пример FC65</h2>
+<p>Функция принимает одно 16-битное число и возвращает его без изменения:</p>
+<pre><code class="language-c">static uint8_t vendor_command(MbCustomFunctionContext* request, void* ctx)
+{
+    uint16_t command;
+
+    (void)ctx;
+    if (mbCustomRequestReadU16(request, 0u, &amp;command) != 0 ||
+        mbCustomResponseBegin(request) != 0 ||
+        mbCustomResponseWriteU16(request, command) != 0) {
+        return MB_STATUS_SLAVE_DEVICE_FAILURE;
+    }
+    return MB_STATUS_OK;
+}
+</code></pre>
+<p>Запрос RTU без CRC — <code>01 41 12 34</code>; ответ без CRC такой же.
+В рабочем кадре CRC обязателен. Обработчик не пишет адрес устройства,
+код функции, CRC или MBAP — это делает ядро.</p>
+<h2 id="ограничение-примера-fc20">Ограничение примера FC20</h2>
+<p>Заготовка FC20 Read File Record показывает только один вложенный подзапрос.
+Это пример ограниченной реализации, а не полная поддержка всех форм FC20.
+Она принимает ровно восемь байт данных:</p>
+<div aria-labelledby="ограничение-примера-fc20" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Поле протокола</th>
+<th scope="col" style="text-align:right">Размер</th>
+<th scope="col">Условие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Byte Count</td>
+<td style="text-align:right">1 байт</td>
+<td><code>07</code></td>
+</tr>
+<tr>
+<td>Reference Type</td>
+<td style="text-align:right">1 байт</td>
+<td><code>06</code></td>
+</tr>
+<tr>
+<td>File Number</td>
+<td style="text-align:right">2 байта</td>
+<td>Номер файла.</td>
+</tr>
+<tr>
+<td>Record Number</td>
+<td style="text-align:right">2 байта</td>
+<td>Номер записи.</td>
+</tr>
+<tr>
+<td>Record Length</td>
+<td style="text-align:right">2 байта</td>
+<td>Длина в 16-битных словах.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Обработчик сохраняет поля в локальные переменные до начала ответа.
+Слова данных читает через функцию приложения:</p>
+<pre><code class="language-c">uint8_t exampleReadFileWord(uint16_t file_number,
+                            uint16_t record_number,
+                            uint16_t word_offset,
+                            uint16_t* value);
+</code></pre>
+<p>В заготовке она читает демонстрационный массив. В изделии замените реализацию
+обращением к нужному хранилищу. Возвращайте <code>MB_STATUS_OK</code> при успехе,
+<code>MB_STATUS_ILLEGAL_DATA_ADDRESS</code> при отсутствии записи или другой допустимый
+код исключения при соответствующем отказе.</p>
+<p>Для нескольких подзапросов приложение заранее задаёт предел числа групп
+и память для их описаний. До начала ответа нужно закончить чтение запроса.
+Ядро не выделяет такую память автоматически.</p>
+<h2 id="чтение-запроса-и-построение-ответа">Чтение запроса и построение ответа</h2>
+<p>До <code>mbCustomResponseBegin(...)</code> доступны:</p>
+<pre><code class="language-c">mbCustomRequestLength(request);
+mbCustomRequestReadU8(request, offset, &amp;value8);
+mbCustomRequestReadU16(request, offset, &amp;value16);
+mbCustomRequestReadSpan(request, offset, data, length);
+</code></pre>
+<p>После этой функции чтение запроса закрывается. Можно добавлять только данные
+ответа:</p>
+<pre><code class="language-c">mbCustomResponseWriteU8(request, value8);
+mbCustomResponseWriteU16(request, value16);
+mbCustomResponseWriteSpan(request, data, length);
+</code></pre>
+<p>Такой порядок допускает общий массив запроса и ответа при
+<code>MB_SHARED_FRAME_BUFFER</code>. Сочетания с <code>MB_CLEAR_INPUT_AFTER_PROCESS</code> и
+<code>MB_CLEAR_OUTPUT_AFTER_SEND</code> запрещены при компиляции. Без явного разрешения
+совпадение массивов даёт <code>MB_PROCESS_INVALID_ARGUMENT</code>; частичное перекрытие
+запрещено всегда. Для внешней функции чтения нужен стабильный отдельный источник.</p>
+<p>Повторное чтение после начала ответа и выход за ёмкость ответа приводят к
+<code>MB_STATUS_SLAVE_DEVICE_FAILURE</code>, даже если обработчик проигнорировал результат
+функции доступа. Возвращайте ошибки сразу, чтобы не продолжать прикладные действия.
+После FC допускается не более 252 байтов данных ответа: полный PDU ограничен
+253 байтами, кадр RTU — 256, TCP — 260. Большой выходной буфер не увеличивает
+эти пределы. Ограничение действует на сумму всех вызовов записи ответа;
+отказ проверяется до копирования очередной порции.</p>
+<h2 id="признак-изменения-данных">Признак изменения данных</h2>
+<p>Для команды, меняющей данные, установите <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>:</p>
+<pre><code class="language-c">{65u, 2u, 2u, MB_CUSTOM_FUNCTION_WRITES_DATA, app_write_command, &amp;app_state}
+</code></pre>
+<p>При <code>MB_FEATURE_WRITE_GUARD</code> такой запрос захватывает общий допуск наравне
+с FC5/6/15/16. При занятости адресный запрос получает <code>0x06</code>,
+широковещательный RTU-запрос отклоняется без ответа. Команда без этого признака
+не запрашивает допуск. Классификацию выполняет программист.</p>
+<p>Признак не подключает к дополнительной команде табличные проверки доступа,
+политики записи или диапазонные обработчики завершения автоматически.
+Эти действия внутри собственной команды определяет приложение.</p>
+<h2 id="широковещательная-команда">Широковещательная команда</h2>
+<p>По умолчанию дополнительная команда не выполняется для RTU-адреса <code>0</code>.
+Разрешение задаётся <code>MB_CUSTOM_FUNCTION_ALLOW_BROADCAST</code> или макросом:</p>
+<pre><code class="language-c">MB_CUSTOM_FUNCTION_BROADCAST(65u, 2u, 2u, vendor_command, NULL)
+</code></pre>
+<p>Разрешение широковещательного обращения и признак записи независимы.
+Для изменяющей команды их объединяют через <code>|</code> в <code>MbCustomFunctionItem.flags</code>.
+Широковещательный обработчик не вызывает отправку ответа, включая ошибки.</p>
+<h2 id="коды-и-результат">Коды и результат</h2>
+<p>Привязка принимает FC <code>1..127</code>, кроме встроенных FC1–6/15/16, в том числе
+когда их область отключена. Константы <code>MB_FC_IS_REQUEST(fc)</code> и
+<code>MB_FC_REQUEST_MIN/MAX</code> описывают этот технический диапазон.</p>
+<p>Для пользовательских функций выделены <code>65..72</code> и <code>100..110</code>;
+их распознаёт <code>MB_FC_IS_USER_DEFINED(fc)</code>. Стандартную невстроенную команду
+можно реализовать через тот же API, но её смысл должен соответствовать
+протоколу. Возможность зарегистрировать номер не делает его свободным
+для произвольной команды.</p>
+<p>Обработчик возвращает <code>MB_STATUS_OK</code> или допустимый <code>MB_STATUS_*</code>.
+Неизвестный результат заменяется на <code>MB_STATUS_SLAVE_DEVICE_FAILURE</code>.
+Успех без явного начала ответа формирует пустые данные ответа; подавить
+адресный ответ этим способом нельзя.</p>
+<p>Ядро сохраняет проверки RTU CRC / TCP MBAP, RTU-адреса, перенос TCP Unit Identifier,
+функции перехвата, служебное состояние, допуск к записи, оформление исключений,
+журнал, счётчики и <code>MbProcessResult</code>. Полные условия:
+<a href="02-integration-model.html">модель интеграции</a>.</p>
+</main></div></body></html>

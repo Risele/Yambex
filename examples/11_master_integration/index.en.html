@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master: from one request to groups · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="master-from-one-request-to-groups">Master: from one request to groups</h1>
+<p><a href="index.html">Русский</a></p>
+<p><code>main.c</code> is a runnable example of two independent lines using one model profile. Data bindings refer to
+named fields. The example runs both read publication modes. A short lock protects construction of each
+write without copying the entire group. The example uses a simulated transport.</p>
+<p>From the package root:</p>
+<pre><code class="language-sh">gcc -std=c99 -Isrc -Iexamples/11_master_integration \
+  -DYAMBEX_PROJECT_CONFIG_HEADER=master_config.h \
+  src/mb_crc.c src/mb_master.c src/mb_master_groups.c \
+  examples/11_master_integration/main.c -o master-example
+</code></pre>
+<p>For whole-group publication, select <code>MB_GROUP_PUBLISH_COMPLETE</code> and allocate <code>plan.workspace_size</code> bytes
+after preparing the plan. The example reads two fields in two requests. In whole-group mode, the
+previous values remain visible until the second reply. The example’s <code>locked</code> simulates serialized
+access. On the device, replace it with a nonblocking attempt to acquire a shared mutex. A plain <code>bool</code>
+does not synchronize tasks.</p>
+<p>Additional examples:</p>
+<ul>
+<li><code>coexist.c</code> uses independent Master RTU and Slave TCP contexts with a direct map. The device supplies
+the transport and a mutex shared by users of published data.</li>
+<li><code>rid_single.c</code> runs FC03 at address 999 for 15 registers with a 30 ms reply timeout.</li>
+<li><code>tcp_receive.c</code> passes a complete frame from a separate accumulation buffer. Keep the accepted buffer
+unchanged while <code>mbMasterRetainsTcpFrame</code> returns <code>true</code>. After result release or rejection of a stale
+candidate during a TX event, the next example call releases the accumulation buffer and clears
+<code>pinned</code>. To release it without supplying new bytes, call with <code>size=0</code>.</li>
+<li><code>async_line.c</code> and <code>freertos_line.c</code> demonstrate asynchronous group execution with a static line
+queue, retained continuations when full, cancellation before and after startup, and one final
+notification after transport release. <a href="ASYNC_LINE_EN.html">Setup and owner loop</a>. For FreeRTOS, enable
+<code>MB_FEATURE_EXECUTOR_FREERTOS</code> and provide the device OS headers and configuration. The second
+demonstration protocol is separate from the DiBUS driver.</li>
+</ul>
+<p>The transport adapter’s <code>service</code> must handle TX retention, failure, cancellation and recovery. It must
+not wait for UART within the call. On cancellation, it detects the finishing state and initiates
+hardware buffer release. Start a new job only after buffer release and line recovery. Before
+<code>mbExecutorPoll</code>, deliver pending events through <code>mbExecutorEvent</code>. Do not defer them to <code>service</code>,
+which runs after deadline checks.</p>
+<p>The owner runs completion callbacks outside the queue lock. On <code>MB_GROUP_MORE</code>, submit the next part at
+the tail. If the queue is full, retain the continuation. Do not re-enter the same executor’s service
+function from a callback.</p>
+<p>For the exact contract, see <a href="../../docs/MASTER_GUIDE_EN.html">Master guide</a>. The Slave uses its own
+<code>MbBase</code> and transport. It shares no mutable context with the Master. The device protects shared
+application data.</p>
+<h2 id="separate-master-configuration-and-avr">Separate Master configuration and AVR</h2>
+<p><code>master_options.h</code> contains only Master settings. Select it with
+<code>-DYAMBEX_MASTER_CONFIG_HEADER=master_options.h</code>. The example’s common <code>master_config.h</code> includes this
+file for the build command above. In the device, keep Master settings in their own file and pass both
+header selectors to every translation unit.</p>
+<p>In <code>main.c</code>, use <code>MB_MASTER_TABLE</code> for the field and group tables and <code>MB_MASTER_TABLE_PRE/POST</code> for the
+profile. Use <code>mbMasterProfileGroup</code> to select a group. On AVR, the default descriptor placement is
+<code>PROGMEM</code> in the first 64 KiB of flash. For RAM, enable <code>MB_MASTER_TABLE_IN_RAM</code>. Application data,
+plans and run state remain in RAM. The example runs a desktop exchange. Supply board-specific AVR
+firmware separately.</p>
+<p>The <code>bool locked</code> protection in <code>main.c</code> assumes sequential execution without an OS. For FreeRTOS, use
+the <a href="../reference/mb_freertos_mutex.c">static mutex example</a> and follow the
+<a href="../../docs/en/technical/integration-boundaries.html">priority and request boundary requirements</a>.
+Whole-group publication makes local reads coherent. Each outgoing remote write remains a separate
+operation.</p>
+<p>The simulated RTU transport in <code>main.c</code> fills the assigned RX buffer directly. Calling <code>mbMasterOnRtuRx</code>
+with <code>START | END</code> accepts those bytes without another copy. On the device, first stop UART/DMA writes,
+then retain the accepted RX buffer until result release.
+<a href="../../docs/MASTER_GUIDE_EN.html#receiving-an-rtu-reply-directly-into-the-assigned-rx">RX requirements</a>.</p>
+</main></div></body></html>

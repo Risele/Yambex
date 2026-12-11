@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Первый запрос Master по RTU · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="первый-запрос-master-по-rtu">Первый запрос Master по RTU</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B2%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D0%B5-%D1%80%D0%BE%D0%BB%D1%8C-%D0%B8-%D1%82%D1%80%D0%B0%D0%BD%D1%81%D0%BF%D0%BE%D1%80%D1%82">Включите роль и транспорт</a></li><li><a href="#%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D1%8C%D1%82%D0%B5-%D0%BE%D0%B1%D0%BC%D0%B5%D0%BD">Подготовьте обмен</a></li><li><a href="#%D1%81%D0%BE%D0%B1%D0%B5%D1%80%D0%B8%D1%82%D0%B5-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8C%D1%82%D0%B5-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Соберите и проверьте результат</a></li></ul></details>
+<p><a href="../en/01-master-quick-start.html">English</a></p>
+<p>Прочитайте 15 Holding Registers с адреса 999 у устройства 1. В этом опыте программа имитирует передачу и ответ устройства, как в примере 13. Обмен завершается получением <code>MbMasterResult</code>. Для запуска нужны Bash и компилятор GCC с поддержкой C99. Работайте в корне комплекта.</p>
+<h2 id="включите-роль-и-транспорт">Включите роль и транспорт</h2>
+<p>Создайте файл <code>app_master_config.h</code> в текущем каталоге. В этой конфигурации для запроса нужны два исходных модуля: <code>src/mb_master.c</code> и <code>src/mb_crc.c</code>.</p>
+<pre><code class="language-c">#ifndef APP_MASTER_CONFIG_H
+#define APP_MASTER_CONFIG_H
+#include "yambex_master_config.h"
+#define MB_FEATURE_MASTER
+#define MB_FEATURE_MASTER_RTU
+#endif
+</code></pre>
+<h2 id="подготовьте-обмен">Подготовьте обмен</h2>
+<p><a href="../uml/svg/master_rtu_sequence.svg"><img alt="Запрос Master, приём ответа и освобождение результата" src="../uml/svg/master_rtu_sequence.svg"/></a></p>
+<p>Сохраните следующий код в <code>first_master.c</code> рядом с файлом конфигурации. Первый аргумент командной строки включает ответ с исключением. Временные отметки приведены в микросекундах от начала опыта.</p>
+<pre><code class="language-c">#include "yambex_master.h"
+#include &lt;stdio.h&gt;
+
+int main(int argc, char **argv)
+{
+    MbMaster master;
+    MbMasterEndpoint ep = {0};
+    MbMasterRequest req = {3, 999, 15, NULL, 0};
+    MbMasterResult result;
+    MbMasterToken token;
+    uint8_t tx[8], rx[35], reply[35] = {1, 3, 30};
+    uint16_t size, crc, length = 33;
+    unsigned i;
+    (void)argv;
+
+    if (mbMasterInit(&amp;master, tx, sizeof(tx), rx, sizeof(rx)) != MB_MASTER_OK)
+        return 1;
+    ep.master = &amp;master;
+    ep.mode = MB_MODE_RTU;
+    ep.unit = 1;
+    ep.path = &amp;ep;
+    ep.response_timeout_us = 30000;
+    ep.total_timeout_us = 50000;
+    if (mbMasterStart(&amp;master, &amp;ep, &amp;req, 0) != MB_MASTER_OK)
+        return 1;
+
+    const uint8_t *frame = mbMasterGetTx(&amp;master, &amp;size, &amp;token);
+    if (!frame || size != 8)
+        return 1;
+    printf("TX FC=%u, bytes=%u\n", (unsigned)frame[1], (unsigned)size);
+    mbMasterOnTx(&amp;master, token, size,
+                 MB_MASTER_TX_SENT | MB_MASTER_TX_RELEASED, 0, 1000);
+
+    if (argc &gt; 1) {
+        reply[1] = 0x83;
+        reply[2] = 0x02;
+        length = 3;
+    } else {
+        for (i = 0; i &lt; 15; ++i)
+            reply[4 + 2 * i] = (uint8_t)(i + 1);
+    }
+    crc = mbCalculateCrc(reply, length);
+    reply[length++] = (uint8_t)crc;
+    reply[length++] = (uint8_t)(crc &gt;&gt; 8);
+    if (mbMasterOnRtuRx(&amp;master, token, reply, length,
+            MB_MASTER_RX_START | MB_MASTER_RX_END, 2000) != MB_MASTER_FRAME_RETAINED)
+        return 1;
+
+    mbMasterPoll(&amp;master, 2000);
+    if (!mbMasterTakeResult(&amp;master, &amp;result))
+        return 1;
+    int ok = 0;
+    if (result.outcome == MB_MASTER_SUCCESS &amp;&amp; result.pdu_size == 32) {
+        ok = argc == 1;
+        for (i = 0; i &lt; 15; ++i) {
+            unsigned value = ((unsigned)result.pdu[2 + 2 * i] &lt;&lt; 8)
+                             | result.pdu[3 + 2 * i];
+            printf("%u%c", value, i == 14 ? '\n' : ' ');
+            if (value != i + 1)
+                ok = 0;
+        }
+    } else if (result.outcome == MB_MASTER_EXCEPTION) {
+        printf("exception=%02X\n", (unsigned)result.exception);
+        ok = argc &gt; 1 &amp;&amp; result.exception == 2;
+    }
+    return mbMasterReleaseResult(&amp;master) == MB_MASTER_OK &amp;&amp; ok ? 0 : 1;
+}
+</code></pre>
+<h2 id="соберите-и-проверьте-результат">Соберите и проверьте результат</h2>
+<pre><code class="language-bash">gcc -std=c99 -Wall -Wextra -Isrc -I. -DYAMBEX_MASTER_CONFIG_HEADER=app_master_config.h \
+  first_master.c src/mb_master.c src/mb_crc.c -o first_master
+./first_master
+./first_master exception
+</code></pre>
+<p>Оба запуска печатают <code>TX FC=3, bytes=8</code>. При первом запуске следующая строка содержит числа от 1 до 15. При втором она содержит <code>exception=02</code>. Оба запуска возвращают 0, когда результат совпадает с заданным ответом.</p>
+<p>В изделии передайте байты из <code>mbMasterGetTx</code> драйверу. Сообщите номер операции и фактическое время отправки через <code>mbMasterOnTx</code>. Признак <code>MB_MASTER_TX_RELEASED</code> выставляют, когда драйвер закончил читать буфер. Передайте фактически принятые байты в <code>mbMasterOnRtuRx</code>. Пока обмен активен, вызывайте <code>mbMasterPoll</code> с текущим временем, в том числе при отсутствии ответа. Обработайте значения до <code>mbMasterReleaseResult</code>.</p>
+<p><a href="../MASTER_GUIDE_RU.html">Одна операция Master, отмена и восстановление линии</a> · <a href="../../examples/13_master_fields/index.html">Полный пример 13 с публикацией полей</a></p>
+</main></div></body></html>

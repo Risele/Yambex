@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One reply without a group · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="one-reply-without-a-group">One reply without a group</h1>
+<p><a href="index.html">Русский</a></p>
+<p>The example runs FC03 at address 999 for 15 registers with a 30 ms reply timeout. The fields have type
+<code>INT16</code>. The example does not assign device-specific meanings to the registers. The reply is simulated
+in <code>main.c</code>. Connect UART, DMA and the queue separately in the device.</p>
+<p>The configuration enables field processing, a separate lock binding and a publication hook. Groups, the
+scheduler and the executor are optional here. <code>DeviceData</code> holds the working data. Table entries point
+directly to its fields. The external workspace holds the complete reply for validation before
+publication.</p>
+<pre><code class="language-sh">gcc -std=c99 -Isrc -Iexamples/13_master_fields \
+  -DYAMBEX_MASTER_CONFIG_HEADER=master_options.h \
+  examples/13_master_fields/main.c src/mb_master.c src/mb_crc.c \
+  src/mb_master_groups.c -o master_fields
+</code></pre>
+<p>Run the command from the package root. With groups disabled, only field processing is compiled from
+<code>mb_master_groups.c</code>. Use <code>yambex_master_fields.h</code> as the application header. The same table declaration
+can also be used with C11 and C++11.</p>
+<p>The demonstration <code>DataGuard</code> is not a mutex for concurrent tasks. On the device, replace <code>try_lock</code> and
+<code>unlock</code> with callbacks for the shared data lock. Every participant in publication must follow the same
+locking protocol. <code>metadata</code> runs under the lock. <code>published</code> runs after release.</p>
+<p>If cancelling before the reply arrives, call <code>mbMasterFieldsCancel</code>, then cancel and finish the core
+operation as usual. After conversion, cancel only the publication. The receive buffer has already been
+released. The operation owner enforces any deadline for acquiring the lock.</p>
+<p>See <a href="../../docs/MASTER_FIELDS_EN.html">field processing, locking and static plans</a>.</p>
+<p>Run <code>./master_fields</code>. On success the program prints <code>FC03/999/15: fields and metadata published once</code>
+and exits with code 0.
+<a href="../../docs/en/01-master-quick-start.html">First exchange without field publication</a>.</p>
+</main></div></body></html>

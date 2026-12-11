@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slave API reference · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="slave-api-reference">Slave API reference</h1><details><summary>In this chapter</summary><ul><li><a href="#initialization-and-address">Initialization and address</a></li><li><a href="#map">Map</a></li><li><a href="#request-admission">Request admission</a></li><li><a href="#access-and-timeouts">Access and timeouts</a></li><li><a href="#frame-and-result">Frame and result</a></li><li><a href="#rtu-stream-and-crc">RTU stream and CRC</a></li><li><a href="#reading-requests-and-building-replies">Reading requests and building replies</a></li><li><a href="#statistics">Statistics</a></li><li><a href="#table-binding-and-rules">Table binding and rules</a></li><li><a href="#custom-functions">Custom functions</a></li></ul></details>
+<p><a href="../ru/slave-api.html">Русский</a></p>
+<p>For declarations, see <a href="../../src/yambex.h">yambex.h</a>. Select a function family below or search this page
+by name. Structure members depend on the <a href="06-configuration.html">configuration reference</a>.</p>
+<h2 id="initialization-and-address">Initialization and address</h2>
+<p>Pass an unused instance, a local address from 1 to 247, an output buffer of at least 12 bytes and a send
+callback to <code>mbInit</code>. Size the buffer for the largest complete frame permitted by your request
+configuration. Keep the buffer and contexts available. If initialization fails, do not start processing
+requests. <code>mbSetAddress</code> returns −1 for an invalid address or one that is already in use. To use
+additional addresses, enable <code>MB_FEATURE_MULTI_ADDRESS</code>. A transport change takes effect at the start of
+the next frame. For TCP, enable <code>MB_ENABLE_TCP</code>.</p>
+<pre><code class="language-c">int8_t mbInit(MbBase* mb,
+              uint8_t slave_address,
+              uint8_t* output_buffer,
+              uint16_t output_size,
+              MbSendFn send_func,
+              void* send_ctx,
+              void* user_ctx);
+uint8_t mbIsValidAddress(uint8_t address);
+int8_t mbSetAddress(MbBase* mb, uint8_t new_address);
+int8_t mbSetAddressListItem(MbBase* mb, uint8_t list_index, uint8_t new_address);
+int8_t mbSetProtocolMode(MbBase* mb, uint8_t mode);
+int8_t mbGetProtocolMode(const MbBase* mb);
+</code></pre>
+<h2 id="map">Map</h2>
+<p>Set the table references and entry counts in <code>MbTableRefs</code>. If the builder succeeds, use the populated
+<code>MbTableMap</code>. Keep the map, entries, fields and callbacks valid after binding. <code>mbBindMap</code> binds a
+prepared map. The <code>MB_STATIC_MAP_ONLY</code> profile omits the builder.
+<a href="../registers/REGISTER_CAPABILITIES_EN.html">Entry formats and table macros</a> ·
+<a href="technical/static-map-profile.html">Static map</a>.</p>
+<pre><code class="language-c">int8_t mbBuildMap(MbTableMap* out_map, const MbTableRefs* refs);
+void mbBindMap(MbBase* mb, const MbTableMap* map);
+int8_t mbBuildAndBindMap(MbBase* mb,
+                         MbTableMap* out_map,
+                         const MbTableRefs* refs);
+</code></pre>
+<h2 id="request-admission">Request admission</h2>
+<p>Call binding functions while the instance is idle. <code>MbWriteGuard</code> requires <code>MB_FEATURE_WRITE_GUARD</code> and
+a pair of acquire and release callbacks. Keep the structure and context valid for the lifetime of the
+binding. Enable <code>MB_FEATURE_EXTERNAL_BUSY</code> for an external busy state or <code>MB_FEATURE_SERVICE_STATE</code> for
+the port’s own busy state. <code>MB_FEATURE_REQUEST_HOOKS</code> enables pre-request and post-request callbacks and
+range descriptions. Check the status returned by <code>mbDescribeRequestAccess</code> before using the output
+structure. <a href="technical/request-access.html">Selecting a mutex</a>.</p>
+<pre><code class="language-c">int8_t mbSetWriteGuard(MbBase* mb, const MbWriteGuard* guard);
+int8_t mbBindBusyFlag(MbBase* mb, const bool* flag, MbBusyScope scope);
+int8_t mbBindBusyReader(MbBase* mb, MbBusyReader reader, const void* ctx, MbBusyScope scope);
+int8_t mbSetPreRequestHook(MbBase* mb, MbPreRequestHook hook, void* ctx);
+int8_t mbSetPostRequestHook(MbBase* mb, MbPostRequestHook hook, void* ctx);
+MbRequestAccessStatus mbDescribeRequestAccess(MbBase* mb,
+    const MbValidationResult* request, MbRequestAccess* access);
+int8_t mbSetServiceState(MbBase* mb, MbServiceState state);
+MbServiceState mbGetServiceState(const MbBase* mb);
+</code></pre>
+<h2 id="access-and-timeouts">Access and timeouts</h2>
+<p>Set read and write levels separately. With <code>MB_FEATURE_ACCESS_CONTROL</code> and <code>MB_FEATURE_ACCESS_TIMEOUT</code>
+enabled, the application defines the tick period and calls <code>mbAccessTimeoutTick</code>. Specify times in units
+of this tick. <a href="05-access-and-validation.html">Access levels and reset conditions</a>.</p>
+<pre><code class="language-c">void mbSetReadAccessLevel(MbBase* mb, MbAccessLevel level);
+MbAccessLevel mbGetReadAccessLevel(MbBase* mb);
+void mbSetWriteAccessLevel(MbBase* mb, MbAccessLevel level);
+MbAccessLevel mbGetWriteAccessLevel(MbBase* mb);
+void mbSetReadAccessTimeoutForLevel(MbBase* mb, MbAccessLevel level, uint16_t ticks);
+void mbSetWriteAccessTimeoutForLevel(MbBase* mb, MbAccessLevel level, uint16_t ticks);
+uint16_t mbGetReadAccessTimeoutRemaining(MbBase* mb);
+uint16_t mbGetWriteAccessTimeoutRemaining(MbBase* mb);
+void mbAccessTimeoutTick(MbBase* mb);
+</code></pre>
+<h2 id="frame-and-result">Frame and result</h2>
+<p>Pass the complete frame and its actual length in bytes. Keep the buffer available until the call
+returns. <code>MbProcessResult</code> contains <code>validation_status</code>, <code>exception_code</code>, <code>application_success</code>,
+<code>send_attempted</code>, <code>send_status</code>, <code>outcome</code> and the reply length. The check functions read the instance’s
+input state. <code>mbValidateTcpFrame</code> is available with <code>MB_ENABLE_TCP</code>. For a ring buffer, enable
+<code>MB_FEATURE_FRAME_READER</code>. The read callback must copy the full requested range. If it fails, the core
+sends no reply.</p>
+<pre><code class="language-c">MbProcessResult mbProcessFrame(MbBase* mb, uint8_t* ucInData, uint16_t usLength);
+MbProcessResult mbProcessFrameFromReader(MbBase* mb,
+                                         uint16_t frame_len,
+                                         MbFrameReadFn read,
+                                         void* ctx);
+MbValidationResult mbValidateRequest(MbBase* mb);
+MbValidationResult mbValidateRtuFrame(MbBase* mb);
+MbValidationResult mbValidateTcpFrame(MbBase* mb);
+</code></pre>
+<h2 id="rtu-stream-and-crc">RTU stream and CRC</h2>
+<p>Initialize the state at the start of each new frame. Update it exactly once for each byte. Read the
+status after detecting the end of the frame. For a complete buffer, <code>mbCalculateCrc</code> returns the
+checksum. Transmit its low byte first. <a href="09-rtu-stream-check.html">Receiving RTU</a>.</p>
+<pre><code class="language-c">void mbRtuStreamCheckInit(MbRtuStreamCheck* check);
+void mbRtuStreamCheckUpdate(MbRtuStreamCheck* check, uint8_t byte);
+MbRtuStreamResult mbRtuStreamCheckResult(const MbBase* mb,
+                                         const MbRtuStreamCheck* check);
+uint16_t mbCrcInit(void);
+uint16_t mbCrcUpdate(uint16_t crc, uint8_t byte);
+uint8_t mbRtuCrcIsComplete(uint16_t crc);
+uint16_t mbCalculateCrc(const uint8_t* data, uint16_t length);
+</code></pre>
+<h2 id="reading-requests-and-building-replies">Reading requests and building replies</h2>
+<p>These functions use the instance’s active buffers. Check the function format and index range before
+accessing data. For functions with <code>Bytes</code>, specify the starting offset and count in bytes of packed
+bits. They return 0 on success and −1 for invalid arguments or an out-of-range access. A single-register
+or single-bit index is relative to the data in the current request.</p>
+<pre><code class="language-c">void mbWriteCoilBitToResponse(MbBase* mb, uint16_t index, uint8_t value);
+void mbWriteCoilsToResponse(MbBase* mb, uint16_t start, const uint8_t* data, uint16_t length);
+int8_t mbWriteCoilBytesToResponse(MbBase* mb, uint16_t start_byte,
+                                   const uint8_t* data, uint16_t byte_count);
+void mbWriteRegisterToResponse(MbBase* mb, uint16_t index, uint16_t value);
+void mbWriteRegistersToResponse(MbBase* mb, uint16_t start, const uint16_t* data, uint16_t length);
+uint8_t mbReadCoilFromRequest(MbBase* mb, uint16_t index);
+int8_t mbReadCoilBytesFromRequest(MbBase* mb, uint16_t start_byte,
+                                   uint8_t* data, uint16_t byte_count);
+uint16_t mbReadRegisterFromRequest(MbBase* mb, uint16_t index);
+</code></pre>
+<h2 id="statistics">Statistics</h2>
+<p>Pass a writable <code>MbStats</code> to receive a copy of the counters. Enable <code>MB_FEATURE_STATS</code> to collect
+statistics. Coordinate reads and resets with the instance owner.</p>
+<pre><code class="language-c">void mbGetStatistics(MbBase* mb, MbStats* stats);
+void mbResetStatistics(MbBase* mb);
+</code></pre>
+<h2 id="table-binding-and-rules">Table binding and rules</h2>
+<p>Create <code>MbTableRefs</code> with <code>mbTableRefsInit</code>. For data, use <code>mbTableRefsSetHoldingRegs</code>,
+<code>mbTableRefsSetInputRegs</code>, <code>mbTableRefsSetCoils</code> or <code>mbTableRefsSetDiscreteInputs</code>. Pass the pointer and
+actual entry count for each table. <code>MB_TABLE_ARRAY</code> expands to this argument pair. For an optional table
+with no entries, pass <code>NULL, 0</code>. The entry type depends on the address space and the purpose of the
+rule. Use <code>MB_DEFINE_MAP</code>, <code>MB_DECLARE_MAP</code> and <code>MB_BIND_MAP</code> to prepare and bind a single map
+definition.</p>
+<p><a href="technical/table-ref-macros.html">Table binding functions</a> ·
+<a href="../registers/REGISTER_CAPABILITIES_EN.html">Entries by address space</a> ·
+<a href="technical/x-macro.html">Fields and rules with X-macros</a></p>
+<h2 id="custom-functions">Custom functions</h2>
+<p>With <code>MB_FEATURE_CUSTOM_FUNCTIONS</code> enabled, pass an immutable <code>MbCustomFunctionItem</code> table sorted by
+function code to <code>mbBindCustomFunctions</code>. Pass <code>NULL, 0</code> to remove the binding. If validation fails, the
+previously bound table stays in effect.</p>
+<p>Inside the handler, <code>MbCustomFunctionContext</code> applies to the current request. Read the function code,
+length and broadcast flag. Read offsets start at the first data byte after the function code. Read and
+check all required bytes before calling <code>mbCustomResponseBegin</code>. Once reply construction begins, the
+original bytes are no longer available. Check the result of each read and write before continuing.
+<a href="11-custom-function-codes.html">Processing order and example</a>.</p>
+<pre><code class="language-c">int8_t mbBindCustomFunctions(MbBase* mb,
+                             const MbCustomFunctionItem* items,
+                             uint16_t count);
+uint8_t mbCustomFunctionCode(const MbCustomFunctionContext* request);
+uint8_t mbCustomIsBroadcast(const MbCustomFunctionContext* request);
+uint16_t mbCustomRequestLength(const MbCustomFunctionContext* request);
+int8_t mbCustomRequestReadSpan(MbCustomFunctionContext* request,
+                               uint16_t offset,
+                               uint8_t* dst,
+                               uint16_t length);
+int8_t mbCustomRequestReadU8(MbCustomFunctionContext* request,
+                             uint16_t offset,
+                             uint8_t* value);
+int8_t mbCustomRequestReadU16(MbCustomFunctionContext* request,
+                              uint16_t offset,
+                              uint16_t* value);
+int8_t mbCustomResponseBegin(MbCustomFunctionContext* request);
+int8_t mbCustomResponseWriteSpan(MbCustomFunctionContext* request,
+                                 const uint8_t* src,
+                                 uint16_t length);
+int8_t mbCustomResponseWriteU8(MbCustomFunctionContext* request,
+                               uint8_t value);
+int8_t mbCustomResponseWriteU16(MbCustomFunctionContext* request,
+                                uint16_t value);
+</code></pre>
+</main></div></body></html>

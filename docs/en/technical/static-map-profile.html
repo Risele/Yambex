@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One map definition for C99 and C++11 · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="one-map-definition-for-c99-and-c11">One map definition for C99 and C++11</h1><details><summary>In this chapter</summary><ul><li><a href="#defining-and-binding-a-map">Defining and binding a map</a></li><li><a href="#table-categories">Table categories</a></li><li><a href="#settings-and-source-files">Settings and source files</a></li><li><a href="#defining-a-static-map-explicitly">Defining a static map explicitly</a></li><li><a href="#processor-flash-and-ram">Processor, flash and RAM</a></li></ul></details>
+<p><a href="../../ru/technical/static-map-profile.html">Русский</a></p>
+<p>For each of the four Modbus address spaces, a 512-entry table was built with G++ 15.2, <code>-std=c++11</code> and
+the default constant-expression depth limit. An access rule can cover the final address 65535 or an
+entire contiguous range. The compiler rejects a map with a gap inside a rule range. A gap before the
+start of the range is permitted.</p>
+<p>The <a href="x-macro.html">X-macro field definition</a> works with this preparation method. Ordinary entries and list
+entries form one table. Validation checks the resulting map.</p>
+<p>Define each table once with <code>MB_TABLE</code> and define the map with <code>MB_DEFINE_MAP</code>. <code>MB_BIND_MAP</code> binds it
+to an instance. The map source language and storage setting determine how preparation works:</p>
+<div aria-labelledby="one-map-definition-for-c99-and-c11" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Map source and storage</th>
+<th scope="col"><code>MB_TABLE</code> declaration</th>
+<th scope="col"><code>MB_DEFINE_MAP</code> preparation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C++11 with static tables in directly addressable memory</td>
+<td><code>constexpr</code></td>
+<td>Compile-time checks and metadata</td>
+</tr>
+<tr>
+<td>C99 or C11</td>
+<td><code>MB_TABLE_PRE</code> / <code>MB_TABLE_POST</code></td>
+<td><code>mbBuildAndBindMap</code> at binding</td>
+</tr>
+<tr>
+<td>C++11 with <code>MB_TABLE_IN_RAM</code></td>
+<td>Writable table</td>
+<td><code>mbBuildAndBindMap</code> at binding</td>
+</tr>
+<tr>
+<td>AVR, including C++11</td>
+<td>According to <code>MB_TABLE_IN_RAM</code>. Default <code>PROGMEM</code></td>
+<td>Builder using the appropriate read method</td>
+</tr>
+</tbody>
+</table></div>
+<p>The core and application can remain in C99. They call the same binding function regardless of the map
+source language. The macro does not change the compiler language or duplicate the table definitions.
+Master settings are independent. This mechanism prepares a Slave map. Start with
+<a href="../../../examples/12_static_map/index.en.html">example 12</a>.</p>
+<h2 id="defining-and-binding-a-map">Defining and binding a map</h2>
+<p>In the application’s common header:</p>
+<pre><code class="language-c">#include "yambex.h"
+MB_DECLARE_MAP(deviceMap);
+</code></pre>
+<p>In one map source file that includes this header:</p>
+<pre><code class="language-c">static uint16_t speed;
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;speed),
+};
+static MB_TABLE(MbRegAccessRule, access) = {
+    AREG(0, 1, 0, RO),
+};
+MB_DEFINE_MAP(deviceMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_ACCESS(access));
+</code></pre>
+<p>After <code>mbInit</code> succeeds:</p>
+<pre><code class="language-c">if (MB_BIND_MAP(&amp;mb, deviceMap) != 0) {
+    /* Stop initialization of this instance and report the map error. */
+}
+</code></pre>
+<p>This source is the same for C99, C11 and C++11. For C++, compile the map file with the C++ compiler or
+select C++ in its per-file options. Renaming <code>.c</code> to <code>.cpp</code> suffices only when the build selects the
+language by extension. Other C++ files in the project do not change how the map file is compiled.</p>
+<p><code>MB_DECLARE_MAP</code> declares <code>mbMapBind_deviceMap</code> with C-compatible linkage. <code>MB_DEFINE_MAP</code> defines the
+function and an internal map object. The name <code>deviceMap</code> is not an external variable. Do not put
+<code>static</code> before <code>MB_DEFINE_MAP</code> or define the same map in several translation units. <code>MB_BIND_MAP</code> calls
+a function returning <code>int8_t</code>. <code>0</code> indicates success and <code>-1</code> failure. The instance pointer expression
+is evaluated once.</p>
+<p>For a static C++11 map, <code>MB_BIND_MAP</code> only checks for a non-null pointer and calls <code>mbBindMap</code>. An
+invalid map fails at compile time. There is no implicit fallback to runtime construction. <code>speed</code> data
+remain writable. The descriptors and pointers are constant. No data copy is created.</p>
+<p>With runtime construction, each <code>MB_BIND_MAP</code> validates the map. If the builder fails, the instance is
+unbound. <code>MB_DISABLE_TABLE_VALIDATION</code> affects only runtime construction. It does not disable
+<code>constexpr</code> checks.</p>
+<p><strong>Bind maps at startup before communication begins.</strong> Several instances can share one map. Stop every
+instance using it before rebuilding it. The same applies before modifying tables in RAM. There is no
+internal lock, lazy initialization or hidden ready flag. Data producers and request handlers must follow
+the same mutex protocol.</p>
+<h2 id="table-categories">Table categories</h2>
+<p>Pass 1 to 15 categories to <code>MB_DEFINE_MAP</code> in any order. Include each at most once. An omitted category
+is empty. Pass an actual array with a known size. In either language, a disabled or duplicate category
+produces a compilation error. For a map with no tables at all, use the low-level API, <code>mbTableRefsInit</code>
+/ <code>mbBuildMap</code>.</p>
+<div aria-labelledby="table-categories" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Table</th>
+<th scope="col">Macro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers / Input Registers</td>
+<td><code>MB_MAP_HOLDING</code>, <code>MB_MAP_INPUT</code></td>
+</tr>
+<tr>
+<td>Coils / Discrete Inputs</td>
+<td><code>MB_MAP_COILS</code>, <code>MB_MAP_DISCRETE_INPUTS</code></td>
+</tr>
+<tr>
+<td>Holding Registers / Coils validation</td>
+<td><code>MB_MAP_HOLDING_VALIDATIONS</code>, <code>MB_MAP_COIL_VALIDATIONS</code></td>
+</tr>
+<tr>
+<td>Holding Registers / Input Registers access</td>
+<td><code>MB_MAP_HOLDING_ACCESS</code>, <code>MB_MAP_INPUT_ACCESS</code></td>
+</tr>
+<tr>
+<td>Coils / Discrete Inputs access</td>
+<td><code>MB_MAP_COIL_ACCESS</code>, <code>MB_MAP_DISCRETE_INPUT_ACCESS</code></td>
+</tr>
+<tr>
+<td>Broadcast ranges</td>
+<td><code>MB_MAP_HOLDING_BROADCAST</code>, <code>MB_MAP_COIL_BROADCAST</code></td>
+</tr>
+<tr>
+<td>Post-write handlers</td>
+<td><code>MB_MAP_POST_HANDLERS</code></td>
+</tr>
+<tr>
+<td>Post-write handler ranges</td>
+<td><code>MB_MAP_HOLDING_POST_WRITES</code>, <code>MB_MAP_COIL_POST_WRITES</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the existing <code>HREG</code>, <code>IREG</code>, <code>COIL</code> and <code>DI</code> entries, structure-array field macros,
+<code>MB_TABLE_REPEAT</code> and rule macros. Use <code>MB_TABLE</code> for every category. Ordinary <code>const</code> is insufficient
+for C++11 compile-time operations on the array. The low-level <code>MB_TABLE_PRE</code> / <code>MB_TABLE_POST</code> macros
+specify placement only. Using them manually does not enable <code>constexpr</code>.</p>
+<p>Static map checks cover lengths, ordering, overlaps, the <code>65535</code> boundary, pointers, working value size,
+rule coverage, validation kinds, access levels, broadcast ranges, handlers and masks. The width of a
+user type comes from <code>YAMBEX_USER_TYPES</code> independently of the structure’s <code>sizeof</code>. Application
+structures do not require packing.</p>
+<p>The checks cannot prove the capacity or lifetime of an arbitrary pointed-to object, conversion
+correctness or compliance with locking requirements. The application must ensure these conditions. A
+large map can exceed the compiler’s <code>constexpr</code> evaluation limit and cause a build failure.</p>
+<h2 id="settings-and-source-files">Settings and source files</h2>
+<p>With default settings, the ordinary source list applies. <code>mb_map.c</code> includes the binding and lookup
+implementation from <code>mb_map_runtime.c</code>. The compiler prepares a static C++11 map without requiring
+<code>MB_STATIC_MAP_ONLY</code>. The builder remains available to other maps, including those defined in C99.</p>
+<p>If every map is static and none needs the builder, define <code>MB_STATIC_MAP_ONLY</code> as an empty macro in the
+common configuration header. Compile <code>mb_map_runtime.c</code> as a separate translation unit. <code>mb_map.c</code> is
+empty in this profile and can remain in the source list. The option omits <code>mbBuildMap</code> and
+<code>mbBuildAndBindMap</code>. It does not select the map source language.</p>
+<p>Defining <code>MB_DEFINE_MAP</code> in C, with <code>MB_TABLE_IN_RAM</code> or on AVR is incompatible with
+<code>MB_STATIC_MAP_ONLY</code> and causes a compile-time error. Core and application C files can use
+<code>MB_DECLARE_MAP</code> / <code>MB_BIND_MAP</code> with this option. Define the map itself in a supported static C++11
+configuration. Do not define <code>MB_STATIC_MAP_ONLY</code> according to <code>__cplusplus</code>. Use one library
+configuration across all C and C++ translation units.</p>
+<p>Rebuild all dependent modules after changing configuration. No intermediate generated file is needed.
+The target compiler checks the metadata.</p>
+<h2 id="defining-a-static-map-explicitly">Defining a static map explicitly</h2>
+<p>Use <code>yambex_static_map.hpp</code>, <code>MB_DEFINE_STATIC_MAP</code> and <code>mbStatic*</code> functions to create an external
+<code>constexpr MbTableMap</code> explicitly. For a shared map definition, <code>yambex.h</code> automatically includes the
+necessary declarations. Existing explicit calls to <code>mbBuildMap</code> keep their normal behavior.</p>
+<p>Explicit API requires directly addressable static tables. It is unavailable on AVR with <code>PROGMEM</code>. On
+AVR, the common API form selects the ordinary builder, which reads descriptors through <code>MB_TABLE_READ</code>.
+On AVR, keep the prepared <code>MbTableMap</code> container in ordinary addressable memory. Do not place it in
+<code>PROGMEM</code>.</p>
+<h2 id="processor-flash-and-ram">Processor, flash and RAM</h2>
+<p>Compile-time preparation removes startup traversal and structural table checks. Request processing still
+uses the same <code>MbTableMap</code> lookup. Even with <code>MB_DISABLE_TABLE_VALIDATION</code>, the ordinary builder scans
+the tables to determine their bounds. With compile-time preparation, the compiler performs this pass.</p>
+<p>With <code>MB_STATIC_MAP_ONLY</code>, the build no longer needs the builder or its validation code. This can reduce
+flash usage. The actual difference depends on configuration, compiler and removal of unused functions.</p>
+<p>On STM32, a prepared <code>const MbTableMap</code> can reside in flash instead of a writable object in RAM. This
+frees the map metadata’s RAM storage and places its immutable representation in flash. Descriptors
+already in flash are not copied again. Device data, <code>MbBase</code>, working values and communication buffers
+keep their sizes. Total flash use reflects both the removed code and the added static metadata.</p>
+<p>Choose the compiler and table storage for the target device. Build
+<a href="../../../examples/12_static_map/index.en.html">example 12</a> with those settings.</p>
+</main></div></body></html>

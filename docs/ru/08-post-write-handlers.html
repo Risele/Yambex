@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обработчики завершения записи · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="обработчики-завершения-записи">Обработчики завершения записи</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B2%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B8-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D0%B0-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B9">Включение и таблица функций</a></li><li><a href="#%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0-%D0%B4%D0%B8%D0%B0%D0%BF%D0%B0%D0%B7%D0%BE%D0%BD%D0%BE%D0%B2">Правила диапазонов</a></li><li><a href="#%D0%BA%D0%BE%D0%B3%D0%B4%D0%B0-%D0%B2%D1%8B%D0%BF%D0%BE%D0%BB%D0%BD%D1%8F%D0%B5%D1%82%D1%81%D1%8F-%D0%BE%D0%B1%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%87%D0%B8%D0%BA">Когда выполняется обработчик</a></li><li><a href="#%D0%BE%D1%82%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5-%D1%81%D0%BE%D1%85%D1%80%D0%B0%D0%BD%D0%B5%D0%BD%D0%B8%D0%B5">Отложенное сохранение</a></li><li><a href="#%D0%BE%D1%82%D0%BB%D0%B8%D1%87%D0%B8%D0%B5-%D0%BE%D1%82-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8-%D0%B7%D0%B0%D0%B2%D0%B5%D1%80%D1%88%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%B0">Отличие от функции завершения запроса</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BA%D0%B0%D1%80%D1%82%D1%8B">Проверка карты</a></li><li><a href="#%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2-%D0%B8-%D0%BA%D0%BE%D0%BD%D0%BA%D1%83%D1%80%D0%B5%D0%BD%D1%82%D0%BD%D0%BE%D0%B3%D0%BE-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B0">Границы запросов и конкурентного доступа</a></li></ul></details>
+<p><a href="../en/08-post-write-handlers.html">English</a></p>
+<p>Кратко: функция записи проверяет и меняет отдельное значение. Обработчик
+завершения выполняет действие по итогам записи диапазона: устанавливает флаг,
+обновляет производные данные или помогает компенсировать действия приложения.
+Он получает <code>bool success</code> и не меняет уже сформированный ответ Modbus.</p>
+<h2 id="включение-и-таблица-функций">Включение и таблица функций</h2>
+<p>В общей конфигурации включите <code>MB_FEATURE_POST_WRITE_HOOKS</code>.
+<code>MB_POST_HANDLERS_MAX</code> задаёт число позиций таблицы от <code>1</code> до <code>64</code>, по умолчанию
+<code>8</code>. Маска автоматически использует подходящий тип <code>uint8_t</code>, <code>uint16_t</code>,
+<code>uint32_t</code> или <code>uint64_t</code>.</p>
+<p>Объявите функции и таблицу. В этом фрагменте <code>AppState</code> и <code>g_app</code> принадлежат
+приложению; ниже есть самостоятельное описание состояния для одного флага.</p>
+<pre><code class="language-c">static void save_settings(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    if (success) {
+        app-&gt;save_settings_request = 1u;
+    }
+}
+
+static void refresh_outputs(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    if (success) {
+        app-&gt;refresh_outputs_request = 1u;
+    }
+}
+
+static void notify_application(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    app-&gt;modbus_write_seen = 1u;
+    app-&gt;last_modbus_write_ok = success;
+}
+
+#define POST_SAVE_SETTINGS MB_POST_MASK(0u)
+#define POST_REFRESH_OUTPUTS MB_POST_MASK(1u)
+#define POST_NOTIFY_APP MB_POST_MASK(2u)
+
+static MB_TABLE_PRE MbPostWriteHandlerItem g_post_handlers[] MB_TABLE_POST = {
+    MB_POST_HANDLER(save_settings, &amp;g_app),
+    MB_POST_HANDLER(refresh_outputs, &amp;g_app),
+    MB_POST_HANDLER(notify_application, &amp;g_app),
+};
+</code></pre>
+<p><code>MB_POST_MASK(index)</code> выбирает позицию таблицы, а не адрес Modbus.
+Одна функция может быть связана с несколькими диапазонами.</p>
+<p>Повторяющиеся диапазоны удобно задать через <code>MB_RULE_REPEAT</code>, а функции
+с разными контекстами — через <code>MB_TABLE_REPEAT</code>. Примеры:
+<a href="05-access-and-validation.html#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81%D1%82%D1%80%D0%BE%D0%BA-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB">повторение строк правил</a>.
+Эти макросы не меняют число доступных позиций <code>MB_POST_HANDLERS_MAX</code> и порядок
+выполнения. Один обработчик, указанный несколькими правилами, вызывается один раз.</p>
+<h2 id="правила-диапазонов">Правила диапазонов</h2>
+<p>Для Holding Registers:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbRegPostWriteRule g_holding_post[] MB_TABLE_POST = {
+    MB_REG_POST_WRITE(100u, 2u, POST_SAVE_SETTINGS | POST_NOTIFY_APP),
+    MB_REG_POST_WRITE(120u, 4u, POST_REFRESH_OUTPUTS | POST_NOTIFY_APP),
+};
+</code></pre>
+<p>Для Coils:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbCoilPostWriteRule g_coil_post[] MB_TABLE_POST = {
+    MB_COIL_POST_WRITE(20u, 8u, POST_REFRESH_OUTPUTS | POST_NOTIFY_APP),
+};
+</code></pre>
+<p>Правило хранит маску. В одну маску можно объединить несколько
+<code>MB_POST_MASK(...)</code> через <code>|</code>. Диапазоны правил одной области должны быть
+отсортированы, не пересекаться и полностью покрываться таблицей данных.</p>
+<p>Подключение:</p>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+
+mbTableRefsSetHoldingRegs(&amp;refs, MB_TABLE_ARRAY(g_holdings), NULL, 0u, NULL, 0u);
+mbTableRefsSetPostWriteHandlers(&amp;refs, g_post_handlers);
+mbTableRefsSetHoldingRegPostWrites(&amp;refs, g_holding_post);
+
+if (mbBuildAndBindMap(&amp;g_mb, &amp;g_map, &amp;refs) != 0) {
+    app_report_modbus_map_error();
+}
+</code></pre>
+<pre><code class="language-c">mbTableRefsSetCoilPostWrites(&amp;refs, g_coil_post);
+</code></pre>
+<p>Эти вспомогательные макросы принимают настоящие массивы.
+Для указателя используйте соответствующую функцию с суффиксом <code>Count</code>
+и точным числом строк. Категории данных подключаются через функции с явными
+парами указатель/число строк. Подробности:
+<a href="technical/table-ref-macros.html">подключение таблиц</a>.</p>
+<h2 id="когда-выполняется-обработчик">Когда выполняется обработчик</h2>
+<p>Ядро очищает накопленную маску в начале обработки. В ходе применения записи
+добавляет обработчики затронутых диапазонов. После формирования ответа и
+попытки отправки вызывает каждый накопленный обработчик один раз по возрастанию
+индекса. Для широковещательной записи отправки нет.</p>
+<div aria-labelledby="когда-выполняется-обработчик" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Ситуация</th>
+<th scope="col">Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Запись дошла до исполнения и завершилась успешно</td>
+<td>Накопленные обработчики получают <code>true</code>.</td>
+</tr>
+<tr>
+<td>Функция записи отказала на этапе исполнения</td>
+<td>Накопленные обработчики получают <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>PREVALIDATE</code> отказал при предварительной проверке</td>
+<td>Применение не началось; обработчики записи не вызываются.</td>
+</tr>
+<tr>
+<td>Ошибка кадра, адреса, команды или структурной проверки до исполнения</td>
+<td>Обработчики не вызываются.</td>
+</tr>
+<tr>
+<td>Участок пропущен разрешающей политикой</td>
+<td>Этот участок не добавляет обработчик.</td>
+</tr>
+<tr>
+<td>Один обработчик указан несколькими затронутыми правилами</td>
+<td>Один вызов.</td>
+</tr>
+<tr>
+<td>Транспорт отказал после успешной записи</td>
+<td>Обработчики всё равно выполняются с результатом записи <code>true</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>success</code> не подтверждает доставку ответа. Ошибка отправки не отменяет данные.
+При <code>BUFFERED</code> обработчик с <code>false</code> может компенсировать побочные эффекты
+функций приложения, но ядро не знает, какие действия обратимы.
+Проверочный этап <code>PREVALIDATE</code> обязан обходиться без побочных эффектов: на
+последующую компенсацию при отказе проверки рассчитывать нельзя.</p>
+<h2 id="отложенное-сохранение">Отложенное сохранение</h2>
+<p>Приложение может подтвердить запись в своё рабочее состояние, установить флаг,
+а физическую запись во Flash выполнить позже. Минимальное состояние и правило:</p>
+<pre><code class="language-c">typedef struct {
+    uint16_t temperature_limit;
+    uint8_t save_settings_request;
+} AppState;
+
+static AppState g_app;
+
+static void request_settings_save(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    if (app &amp;&amp; success) {
+        app-&gt;save_settings_request = 1u;
+    }
+}
+
+#define POST_SAVE_SETTINGS MB_POST_MASK(0u)
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(100, 1, MB_TYPE_UINT16, &amp;g_app.temperature_limit),
+};
+
+static MB_TABLE_PRE MbPostWriteHandlerItem g_post_handlers[] MB_TABLE_POST = {
+    MB_POST_HANDLER(request_settings_save, &amp;g_app),
+};
+
+static MB_TABLE_PRE MbRegPostWriteRule g_holding_post[] MB_TABLE_POST = {
+    MB_REG_POST_WRITE(100, 1, POST_SAVE_SETTINGS),
+};
+</code></pre>
+<p>Основной цикл проверяет <code>save_settings_request</code> и сохраняет настройки.
+Программист согласует флаг, копию сохраняемых данных и новые изменения во время
+сохранения. Один обычный флаг не гарантирует согласованность при конкурентном
+доступе. Выбор схемы сохранения относится к изделию.</p>
+<p>Если настроен <code>MbWriteGuard</code>, допуск удерживается во время обработчиков и
+освобождается после завершения запроса. Отложенная операция после возврата
+не защищается автоматически. Если она должна запрещать новые записи,
+приложение учитывает её состояние в общем механизме допуска.</p>
+<h2 id="отличие-от-функции-завершения-запроса">Отличие от функции завершения запроса</h2>
+<p><code>MbPostRequestHook</code> через <code>mbSetPostRequestHook(...)</code> относится к запросу,
+включая чтение и отказ предварительной функции. Он требует
+<code>MB_FEATURE_REQUEST_HOOKS</code> и не зависит от таблиц завершения записи.
+Он не вызывается при отказе <code>MbWriteGuard</code>, повреждённом кадре, чужом
+RTU-адресе или неподдержанной команде.</p>
+<p>Если предварительная функция захватывает ресурс, завершающая освобождает его
+только при подтверждённом захвате именно этим запросом. Для каждого порта
+храните отдельное состояние адаптера.</p>
+<h2 id="проверка-карты">Проверка карты</h2>
+<p>При включённой проверке <code>mbBuildMap(...)</code> отклоняет нулевые и выходящие за
+адресное пространство диапазоны, несортированные и пересекающиеся правила,
+непокрытые адреса, нулевые маски, ссылки на отсутствующие позиции и <code>NULL</code>
+вместо функции. Проверяйте результат построения до приёма запросов.</p>
+<p>Далее: <a href="technical/protocol-pipeline.html">обработка кадра</a>,
+<a href="02-integration-model.html">интеграция двух интерфейсов</a>.</p>
+<h2 id="границы-запросов-и-конкурентного-доступа">Границы запросов и конкурентного доступа</h2>
+<p>Разделение записи клиентом на несколько FC16 не создаёт одну транзакцию.
+<code>PREVALIDATE</code> — два прохода внутри одного запроса, а не команды Prepare/Commit.
+Условия работы с мьютексом FreeRTOS, маской отложенных действий и построителем
+собраны в <a href="technical/integration-boundaries.html">подробном разборе интеграции</a>.</p>
+<p>Чтобы определить, какие данные приложение увидит в обработчике при <code>success=false</code>, сначала установите <a href="write-policies.html">политику записи</a> и фазу отказа. Для контроля доставки ответа используйте <code>MbProcessResult.send_status</code>.</p>
+<p><a href="../UML_DIAGRAMS.html#%D0%B7%D0%B0%D0%B2%D0%B5%D1%80%D1%88%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Диаграмма «Завершение записи»</a>.</p>
+</main></div></body></html>

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прямой доступ, функции чтения и записи, контексты · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="прямой-доступ-функции-чтения-и-записи-контексты">Прямой доступ, функции чтения и записи, контексты</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BA%D0%B0%D0%BA%D0%B8%D0%B5-%D1%83%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D0%B5%D0%BB%D0%B8-%D1%80%D0%B0%D0%B7%D0%BB%D0%B8%D1%87%D0%B0%D1%82%D1%8C">Какие указатели различать</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80">Пример</a></li><li><a href="#%D0%BE%D0%B1%D1%89%D0%B0%D1%8F-%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%BD%D0%B5%D1%81%D0%BA%D0%BE%D0%BB%D1%8C%D0%BA%D0%B8%D1%85-%D0%BF%D0%BE%D1%80%D1%82%D0%BE%D0%B2">Общая карта нескольких портов</a></li><li><a href="#mbvalue-%D0%B8-%D1%81%D0%B8%D0%B3%D0%BD%D0%B0%D1%82%D1%83%D1%80%D1%8B-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B9">MbValue и сигнатуры функций</a></li><li><a href="#%D1%81%D0%BC%D0%B5%D1%88%D0%B0%D0%BD%D0%BD%D1%8B%D0%B9-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF">Смешанный доступ</a></li></ul></details>
+<p><a href="CONTEXT_GUIDE_EN.html">English</a></p>
+<p>Контекст — указатель приложения, который библиотека передаёт обратно заданной
+функции. Он позволяет использовать одну функцию для нескольких устройств или
+портов без глобальных переменных. Ядро не копирует объект за указателем и
+не управляет его временем жизни.</p>
+<h2 id="какие-указатели-различать">Какие указатели различать</h2>
+<div aria-labelledby="какие-указатели-различать" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Указатель</th>
+<th scope="col">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value_ptr</code> в описателе</td>
+<td>Прямое хранилище конкретного значения или массива.</td>
+</tr>
+<tr>
+<td><code>MbBase.user_ctx</code></td>
+<td>Контекст функций чтения, записи и проверок значений.</td>
+</tr>
+<tr>
+<td><code>send_ctx</code></td>
+<td>Контекст функции отправки <code>MbSendFn</code>.</td>
+</tr>
+<tr>
+<td>Контекст функции перехвата</td>
+<td>Передаётся при её установке; может отличаться от <code>user_ctx</code>.</td>
+</tr>
+<tr>
+<td><code>MbPostWriteHandlerItem.ctx</code></td>
+<td>Контекст конкретного обработчика завершения записи.</td>
+</tr>
+<tr>
+<td><code>MbCustomFunctionItem.ctx</code></td>
+<td>Контекст дополнительной команды.</td>
+</tr>
+<tr>
+<td><code>MbWriteGuard.ctx</code></td>
+<td>Общий объект механизма допуска к записи.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MbSearchContext</code> используется при поиске и не заменяет прикладной контекст.
+<code>MbBase*</code> описывает порт; его нельзя произвольно трактовать как структуру данных
+приложения. Если функция ожидает <code>AppState*</code>, передайте именно такой объект.</p>
+<h2 id="пример">Пример</h2>
+<pre><code class="language-c">typedef struct {
+    uint16_t limit;
+} AppState;
+
+static int read_limit(uint16_t base_addr, uint16_t offset, MbValue* out,
+                      uint16_t words, void* ctx)
+{
+    const AppState* app = (const AppState*)ctx;
+    (void)base_addr;
+    (void)offset;
+    if (!app || !out || words != 1u) {
+        return -1;
+    }
+    out-&gt;u16 = app-&gt;limit;
+    return 0;
+}
+</code></pre>
+<p>Передайте адрес <code>AppState</code> последним аргументом <code>mbInit(...)</code>.
+Объект должен жить всё время обработки. Если функция сознательно использует
+глобальное состояние и игнорирует <code>ctx</code>, допускается <code>NULL</code>.
+Если она разыменовывает контекст, <code>NULL</code> недопустим без проверки.</p>
+<h2 id="общая-карта-нескольких-портов">Общая карта нескольких портов</h2>
+<p>Прямой <code>value_ptr</code> одинаков для всех портов общей карты. Разный <code>user_ctx</code>
+не перенаправляет его. Для раздельных состояний используйте функции, которые
+берут данные из контекста, либо разные карты с разными указателями.</p>
+<p>Общий контекст двух интерфейсов требует синхронизации приложения.
+<code>MbWriteGuard</code> можно разделять как неизменяемую привязку общего допуска.
+Объект адаптера с полем <code>held</code> или <code>active</code> разделять нельзя: он хранит
+состояние одного запроса и принадлежит одному порту.</p>
+<p>Для общих данных основной вариант — прямые указатели на именованные поля и
+общий мьютекс, который соблюдают все задачи-производители и обработчики Modbus.
+Контекст может передавать ссылку на существующие данные; отдельное зеркало
+для ведомого интерфейса не требуется. Подробности:
+<a href="ru/02-integration-model.html#%D0%BF%D1%80%D1%8F%D0%BC%D0%BE%D0%B9-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF-%D0%BA-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%BC-%D0%BF%D0%BE%D0%B4-%D0%BC%D1%8C%D1%8E%D1%82%D0%B5%D0%BA%D1%81%D0%BE%D0%BC">прямой доступ</a>.</p>
+<p><code>BUFFERED</code> не создаёт копию <code>user_ctx</code> и не переводит функции на временное
+состояние. Подробности: <a href="ru/write-policies.html">политики записи</a>,
+<a href="ru/02-integration-model.html">интеграция</a>.</p>
+<h2 id="mbvalue-и-сигнатуры-функций"><code>MbValue</code> и сигнатуры функций</h2>
+<p><code>MbValue</code> — объединение с представлениями <code>bytes</code>, <code>u8/u16/u32/u64</code>,
+<code>i8/i16/i32/i64</code>, <code>f32</code>, <code>str</code> и полями прикладных типов.
+Массив <code>bytes</code> имеет <code>MB_LONGEST_TYPE_BYTES</code> байт; размер объединения может
+быть больше из-за выравнивания. Используйте поле, соответствующее типу описателя.</p>
+<p>Функция чтения:</p>
+<pre><code class="language-c">int getter(uint16_t base_addr,
+           uint16_t offset,
+           MbValue* out,
+           uint16_t word_count,
+           void* ctx);
+</code></pre>
+<p>Функция записи:</p>
+<pre><code class="language-c">int setter(uint16_t base_addr,
+           uint16_t offset,
+           const MbValue* in,
+           uint16_t word_count,
+           uint8_t is_validation_pass,
+           void* ctx);
+</code></pre>
+<p><code>base_addr</code> — начало описателя, <code>offset</code> — смещение текущего элемента от него.
+<code>word_count</code> — число регистров одного обрабатываемого значения.
+<code>ctx</code> — <code>MbBase.user_ctx</code>. Текущий адрес вычисляется как <code>base_addr + offset</code>.
+Для частичной операции ядро может запросить полное значение, чтобы сохранить
+его незатронутую часть.</p>
+<p>Ноль означает успех. Ненулевой результат — ошибка. Для записи можно явно
+выбрать <code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> (<code>0x03</code>) или
+<code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> (<code>0x04</code>). Остальные ошибки отображаются
+через настройки, описанные в <a href="ru/06-configuration.html">конфигурации</a>.</p>
+<p>Пример чтения из прикладного контекста:</p>
+<pre><code class="language-c">static int read_limit(uint16_t base_addr,
+                      uint16_t offset,
+                      MbValue* out,
+                      uint16_t word_count,
+                      void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+
+    (void)base_addr;
+    (void)offset;
+
+    if (!app || !out || word_count != 1) {
+        return MB_GETTER_ERROR;
+    }
+
+    out-&gt;u16 = app-&gt;limit;
+    return MB_GETTER_OK;
+}
+</code></pre>
+<h2 id="смешанный-доступ">Смешанный доступ</h2>
+<p>Чтение по указателю, запись через функцию:</p>
+<pre><code class="language-c">static uint16_t g_limit;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_limit, NULL, write_limit),
+};
+</code></pre>
+<p>Чтение через функцию, запись по указателю:</p>
+<pre><code class="language-c">static uint16_t g_cached_value;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_cached_value, read_from_sensor, NULL),
+};
+</code></pre>
+<p>Заданная функция имеет приоритет в своём направлении. Если нет ни функции,
+ни указателя, это направление не реализовано. Записываемый указатель должен
+вести в изменяемую память.</p>
+</main></div></body></html>

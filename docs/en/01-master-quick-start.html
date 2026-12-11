@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Master request over RTU · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="first-master-request-over-rtu">First Master request over RTU</h1><details><summary>In this chapter</summary><ul><li><a href="#enable-the-role-and-transport">Enable the role and transport</a></li><li><a href="#prepare-the-exchange">Prepare the exchange</a></li><li><a href="#build-and-check-the-result">Build and check the result</a></li></ul></details>
+<p><a href="../ru/01-master-quick-start.html">Русский</a></p>
+<p>Read 15 Holding Registers starting at address 999 on unit 1. The program simulates transmission and the
+device reply, as in example 13. The exchange ends when the application obtains <code>MbMasterResult</code>. Use
+Bash and GCC with C99 support. Work in the package root.</p>
+<h2 id="enable-the-role-and-transport">Enable the role and transport</h2>
+<p>Create <code>app_master_config.h</code> in the current directory. This configuration needs two source modules for
+the request: <code>src/mb_master.c</code> and <code>src/mb_crc.c</code>.</p>
+<pre><code class="language-c">#ifndef APP_MASTER_CONFIG_H
+#define APP_MASTER_CONFIG_H
+#include "yambex_master_config.h"
+#define MB_FEATURE_MASTER
+#define MB_FEATURE_MASTER_RTU
+#endif
+</code></pre>
+<h2 id="prepare-the-exchange">Prepare the exchange</h2>
+<p><a href="../uml/svg/master_rtu_sequence.en.svg"><img alt="Master request, reply reception and result release" src="../uml/svg/master_rtu_sequence.en.svg"/></a></p>
+<p>Save the following code in <code>first_master.c</code> next to the configuration file. The first command-line
+argument selects an exception reply. Timestamps are in microseconds from the start of the example.</p>
+<pre><code class="language-c">#include "yambex_master.h"
+#include &lt;stdio.h&gt;
+
+int main(int argc, char **argv)
+{
+    MbMaster master;
+    MbMasterEndpoint ep = {0};
+    MbMasterRequest req = {3, 999, 15, NULL, 0};
+    MbMasterResult result;
+    MbMasterToken token;
+    uint8_t tx[8], rx[35], reply[35] = {1, 3, 30};
+    uint16_t size, crc, length = 33;
+    unsigned i;
+    (void)argv;
+
+    if (mbMasterInit(&amp;master, tx, sizeof(tx), rx, sizeof(rx)) != MB_MASTER_OK)
+        return 1;
+    ep.master = &amp;master;
+    ep.mode = MB_MODE_RTU;
+    ep.unit = 1;
+    ep.path = &amp;ep;
+    ep.response_timeout_us = 30000;
+    ep.total_timeout_us = 50000;
+    if (mbMasterStart(&amp;master, &amp;ep, &amp;req, 0) != MB_MASTER_OK)
+        return 1;
+
+    const uint8_t *frame = mbMasterGetTx(&amp;master, &amp;size, &amp;token);
+    if (!frame || size != 8)
+        return 1;
+    printf("TX FC=%u, bytes=%u\n", (unsigned)frame[1], (unsigned)size);
+    mbMasterOnTx(&amp;master, token, size,
+                 MB_MASTER_TX_SENT | MB_MASTER_TX_RELEASED, 0, 1000);
+
+    if (argc &gt; 1) {
+        reply[1] = 0x83;
+        reply[2] = 0x02;
+        length = 3;
+    } else {
+        for (i = 0; i &lt; 15; ++i)
+            reply[4 + 2 * i] = (uint8_t)(i + 1);
+    }
+    crc = mbCalculateCrc(reply, length);
+    reply[length++] = (uint8_t)crc;
+    reply[length++] = (uint8_t)(crc &gt;&gt; 8);
+    if (mbMasterOnRtuRx(&amp;master, token, reply, length,
+            MB_MASTER_RX_START | MB_MASTER_RX_END, 2000) != MB_MASTER_FRAME_RETAINED)
+        return 1;
+
+    mbMasterPoll(&amp;master, 2000);
+    if (!mbMasterTakeResult(&amp;master, &amp;result))
+        return 1;
+    int ok = 0;
+    if (result.outcome == MB_MASTER_SUCCESS &amp;&amp; result.pdu_size == 32) {
+        ok = argc == 1;
+        for (i = 0; i &lt; 15; ++i) {
+            unsigned value = ((unsigned)result.pdu[2 + 2 * i] &lt;&lt; 8)
+                             | result.pdu[3 + 2 * i];
+            printf("%u%c", value, i == 14 ? '\n' : ' ');
+            if (value != i + 1)
+                ok = 0;
+        }
+    } else if (result.outcome == MB_MASTER_EXCEPTION) {
+        printf("exception=%02X\n", (unsigned)result.exception);
+        ok = argc &gt; 1 &amp;&amp; result.exception == 2;
+    }
+    return mbMasterReleaseResult(&amp;master) == MB_MASTER_OK &amp;&amp; ok ? 0 : 1;
+}
+</code></pre>
+<h2 id="build-and-check-the-result">Build and check the result</h2>
+<pre><code class="language-bash">gcc -std=c99 -Wall -Wextra -Isrc -I. -DYAMBEX_MASTER_CONFIG_HEADER=app_master_config.h \
+  first_master.c src/mb_master.c src/mb_crc.c -o first_master
+./first_master
+./first_master exception
+</code></pre>
+<p>Both runs print <code>TX FC=3, bytes=8</code>. The next line of the first run lists the numbers 1 through 15. The
+second run prints <code>exception=02</code> on that line. Each run returns 0 when the result matches the simulated
+reply.</p>
+<p>In firmware, pass the bytes from <code>mbMasterGetTx</code> to the driver. Report the operation token and actual
+send time through <code>mbMasterOnTx</code>. Set <code>MB_MASTER_TX_RELEASED</code> when the driver has finished reading the
+buffer. Pass the received bytes to <code>mbMasterOnRtuRx</code>. While the exchange is active, call <code>mbMasterPoll</code>
+with the current time, even if no reply arrives. Process the values before <code>mbMasterReleaseResult</code>.</p>
+<p><a href="../MASTER_GUIDE_EN.html">One Master operation, cancellation and line recovery</a> ·
+<a href="../../examples/13_master_fields/index.en.html">Complete example 13 with field publication</a></p>
+</main></div></body></html>

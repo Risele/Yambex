@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field and rules in one row · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="field-and-rules-in-one-row">Field and rules in one row</h1><details><summary>In this chapter</summary><ul><li><a href="#introduction">Introduction</a></li><li><a href="#seven-arguments-per-row">Seven arguments per row</a></li><li><a href="#binding-data">Binding data</a></li><li><a href="#selecting-tables">Selecting tables</a></li><li><a href="#mixing-entries-and-sharing-rules">Mixing entries and sharing rules</a></li><li><a href="#preparing-the-map-and-scope-of-guarantees">Preparing the map and scope of guarantees</a></li></ul></details>
+<p><a href="../../ru/technical/x-macro.html">Русский</a></p>
+<p>Include <code>yambex_xmacro.h</code> to define field data, access, value checks and post-write actions in one list.
+This form can coexist with ordinary tables. For a complete example, see
+<a href="../../../examples/14_xmacro/index.en.html">14_xmacro</a>.</p>
+<h2 id="introduction">Introduction</h2>
+<pre><code class="language-c">#include "yambex_xmacro.h"
+
+static uint16_t unit, period;
+#define SETTINGS(X) \
+    X(unit, 38, MB_X_HREG(MB_TYPE_UINT16, &amp;unit), \
+      MB_X_ACCESS(0, 2), MB_X_CHECK(VREG_RANGE_U, 1, 247), , ) \
+    X(period, 39, MB_X_HREG(MB_TYPE_UINT16, &amp;period), \
+      MB_X_ACCESS(0, 2), NULL, NULL, NULL)
+
+MB_X_TABLE(HOLDING, holdings, SETTINGS);
+MB_X_TABLE(HOLDING_ACCESS, access, SETTINGS);
+MB_X_TABLE(HOLDING_VALIDATIONS, checks, SETTINGS);
+
+MB_DEFINE_MAP(deviceMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_ACCESS(access),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+</code></pre>
+<p>After initializing the instance, call <code>MB_BIND_MAP(&amp;mb, deviceMap)</code> and check the result. Bind the map
+before any instance using it begins to process requests. To declare the binding function in another
+file, use <code>MB_DECLARE_MAP</code>.</p>
+<p>The preprocessor expands <code>SETTINGS</code> for each selected category. The result consists of ordinary Yambex
+descriptors. Request processing requires no additional steps.</p>
+<h2 id="seven-arguments-per-row">Seven arguments per row</h2>
+<p>Entry form: <code>X(name, address, binding, access, check, post, broadcast)</code>.</p>
+<div aria-labelledby="seven-arguments-per-row" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Position</th>
+<th scope="col">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Readable field name in the source. No log string is generated</td>
+</tr>
+<tr>
+<td><code>address</code></td>
+<td>Zero-based address of the first Modbus register or bit</td>
+</tr>
+<tr>
+<td><code>binding</code></td>
+<td>Type, length and data binding</td>
+</tr>
+<tr>
+<td><code>access</code></td>
+<td><code>MB_X_ACCESS(read_level, write_level)</code></td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td><code>MB_X_CHECK(rule, ...)</code>, where <code>rule</code> is an existing validation macro</td>
+</tr>
+<tr>
+<td><code>post</code></td>
+<td><code>MB_X_POST(mask)</code>, with a mask referring to the existing handler list</td>
+</tr>
+<tr>
+<td><code>broadcast</code></td>
+<td><code>MB_X_BROADCAST()</code> permits broadcast writes to the range</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last four positions are optional. Pass an empty argument or <code>NULL</code>. A misspelled rule macro name
+produces a compilation error. Keep the separating commas when an argument is empty. For example,
+<code>X(v, 0, binding, , , , )</code> has seven positions. A macro can expand to an empty argument or <code>NULL</code>. Do
+not place an arbitrary number, pointer or function name in a rule position. For a validation callback,
+use a form such as <code>MB_X_CHECK(VREG_USER, checkValue)</code>.</p>
+<p>Rules expand to internal tuples containing commas. Use the public <code>MB_X_ACCESS</code>, <code>MB_X_CHECK</code>,
+<code>MB_X_POST</code> and <code>MB_X_BROADCAST</code> macros to preserve the required form. <code>MB_X_CHECK</code> accepts up to 15
+arguments after the validation macro name. The supplied validation macros require fewer arguments.</p>
+<p>An omitted rule adds no entry to its rule table. An area without an access rule retains the usual
+default access behavior. <code>NULL</code> does not deny access. A rule affects the map only if its table is
+generated and bound through <code>MB_DEFINE_MAP</code>.</p>
+<h2 id="binding-data">Binding data</h2>
+<div aria-labelledby="binding-data" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Macro</th>
+<th scope="col">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_X_HREG(type, pointer)</code> / <code>MB_X_IREG(type, pointer)</code></td>
+<td>One value, with length from the type catalog</td>
+</tr>
+<tr>
+<td><code>MB_X_HREG_N(words, type, pointer)</code> / <code>MB_X_IREG_N(words, type, pointer)</code></td>
+<td>Explicit register length, for example for a sequence of values</td>
+</tr>
+<tr>
+<td><code>MB_X_HREG_STRING(words, buffer)</code> / <code>MB_X_IREG_STRING(words, buffer)</code></td>
+<td>String with capacity checked against the actual array</td>
+</tr>
+<tr>
+<td><code>MB_X_COIL(type, pointer)</code> / <code>MB_X_DI(type, pointer)</code></td>
+<td>One Boolean scalar or one complete bit mask</td>
+</tr>
+<tr>
+<td><code>MB_X_HREG_FIELD_A(type, array, field, count)</code></td>
+<td>Structure-array fields in Holding Registers</td>
+</tr>
+<tr>
+<td><code>MB_X_IREG_FIELD_A(type, array, field, count)</code></td>
+<td>Structure-array fields in Input Registers</td>
+</tr>
+<tr>
+<td><code>MB_X_COIL_FIELD_A(type, array, field, count)</code> / <code>MB_X_DI_FIELD_A(type, array, field, count)</code></td>
+<td>Structure-array fields in a bit address space</td>
+</tr>
+<tr>
+<td><code>MB_X_BIND(span, factory, ...)</code></td>
+<td>Call to an existing <code>factory(address, ...)</code> with an explicit range length</td>
+</tr>
+</tbody>
+</table></div>
+<p>Application types use <code>YAMBEX_USER_TYPES(X)</code>. RAM size and Modbus wire width are independent. The
+structure does not require packing. For a structure array, each descriptor points directly to its field.
+The entry’s rule spans the entire contiguous range generated by these descriptors.</p>
+<p>The general form accepts data callbacks, <code>_FROM</code>, <code>_F</code>, arrays and custom macros without a wrapper for
+each combination:</p>
+<pre><code class="language-c">#define SPECIAL(X) \
+    X(command, 100, \
+      MB_X_BIND(1, HREG_F, 1, MB_TYPE_UINT16, &amp;command, NULL, setCommand, 1), \
+      MB_X_ACCESS(0, 2), , , ) \
+    X(units, 110, \
+      MB_X_BIND(3, HREG_FIELD_A_FROM, MB_TYPE_UINT16, channels, unit, 2, 3), \
+      , MB_X_CHECK(VREG_RANGE_U, 1, 247), , )
+</code></pre>
+<p>The existing <code>factory</code> still requires its usual arguments. Use <code>NULL</code> for an absent callback pointer. An
+empty argument inside <code>HREG_F</code> is not a null pointer. Enable the required data callback features in the
+configuration.</p>
+<p>Express <code>span</code> in Modbus addresses. When defining a general <code>MB_X_BIND</code>, set its width to the number of
+addresses produced by <code>factory</code>. The layer checks <code>span</code> bounds. It cannot analyze an arbitrary
+application macro. The supplied wrappers calculate their own lengths. For a byte array, specify the
+type, conversion and length.</p>
+<h2 id="selecting-tables">Selecting tables</h2>
+<p><code>MB_X_TABLE(category, name, LIST)</code> declares a static table through <code>MB_TABLE</code>. Include only enabled
+categories with entries. An empty table produces a compilation error. The macros generate neither a
+sentinel nor a zero-length array. For example, if no validation rules are present, omit the
+<code>HOLDING_VALIDATIONS</code> declaration and binding. Keep the other list entries unchanged.</p>
+<div aria-labelledby="selecting-tables" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Category</th>
+<th scope="col">Expansion inside an ordinary table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HOLDING</code>, <code>INPUT</code>, <code>COILS</code>, <code>DISCRETE_INPUTS</code></td>
+<td><code>MB_X_DATA</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_ACCESS</code>, <code>INPUT_ACCESS</code></td>
+<td><code>MB_X_REG_ACCESS</code></td>
+</tr>
+<tr>
+<td><code>COIL_ACCESS</code>, <code>DISCRETE_INPUT_ACCESS</code></td>
+<td><code>MB_X_BIT_ACCESS</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_VALIDATIONS</code>, <code>COIL_VALIDATIONS</code></td>
+<td><code>MB_X_CHECKS</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_POST_WRITES</code></td>
+<td><code>MB_X_REG_POST</code></td>
+</tr>
+<tr>
+<td><code>COIL_POST_WRITES</code></td>
+<td><code>MB_X_COIL_POST</code></td>
+</tr>
+<tr>
+<td><code>HOLDING_BROADCAST</code></td>
+<td><code>MB_X_REG_BROADCAST</code></td>
+</tr>
+<tr>
+<td><code>COIL_BROADCAST</code></td>
+<td><code>MB_X_COIL_BROADCAST</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Select bindings and validation rules appropriate to the address space. Declare the <code>MB_POST_HANDLER</code>
+handler list in the usual way. Handler indices and masks are independent of X-macro entry order. Several
+fields can use the same mask.</p>
+<p>If a feature is disabled, expansion of its rules emits neither entries nor handler references. Declaring
+a disabled category with <code>MB_X_TABLE</code> produces an error. As for ordinary tables, declare and bind
+categories according to the build configuration.</p>
+<h2 id="mixing-entries-and-sharing-rules">Mixing entries and sharing rules</h2>
+<p>If expanding a list solely to produce rule entries, declare <code>MB_X_VALIDATE_LIST(settings, SETTINGS);</code>
+before the table. Its first argument gives the check a unique name. For example, after that declaration
+you can use <code>SETTINGS(MB_X_REG_POST)</code> in an array of <code>MbRegPostWriteRule</code>. One declaration covers all
+tables derived from that list. <code>MB_X_TABLE</code> and <code>SETTINGS(MB_X_DATA)</code> already check all four rule
+positions, including expressions in extra parentheses. The check uses no target memory.</p>
+<pre><code class="language-c">static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;manualValue),
+    SETTINGS(MB_X_DATA)
+    HREG(100, 1, MB_TYPE_UINT16, &amp;anotherValue),
+};
+</code></pre>
+<p>Do not add a comma after <code>SETTINGS(MB_X_DATA)</code>. Each entry expansion supplies its own. Keep normal
+commas after ordinary macros, including <code>MB_TABLE_REPEAT</code>. <code>MB_TABLE_REPEAT</code> adds its own separators and
+cannot repeat <code>X(...)</code> entries inside a list. Use it in the ordinary portion of the final table or use
+<code>MB_X_*_FIELD_A</code> bindings for repeated fields. The usual <code>MB_TABLE_REPEAT</code> restriction on nested
+repetition applies.</p>
+<p>For a shared <code>AREG</code> rule across several fields, leave their <code>access</code> cells empty and add one <code>AREG</code>
+entry to the final access table. Define shared validation and post-write rules in the same way. This
+preserves the descriptor count.</p>
+<p>Data ranges within one address space and access rules within one access table must be disjoint. The same
+restriction applies within post-write and broadcast rule tables. Value checks can overlap and can begin
+at the same address. Sort them by nondecreasing start address. The core evaluates matching checks in
+table order until the first failure. The builder checks address order across the entire resulting table.
+Expansion does not sort entries or replace manually declared entries. To insert a manual entry within a
+list, split the list into named fragments.</p>
+<p>Different address spaces or independent maps can use the same address. A rule can also start at the
+address of the data it governs.</p>
+<h2 id="preparing-the-map-and-scope-of-guarantees">Preparing the map and scope of guarantees</h2>
+<p>No additional configuration switch is required. Static, directly addressable C++11 tables use
+<code>constexpr</code>. C99, RAM and AVR use the ordinary builder and table access facilities. See
+<a href="static-map-profile.html">compile-time map preparation</a>.</p>
+<p>Final map validation detects out-of-order ranges, disallowed overlaps and rules that extend beyond the
+data. If map validation is disabled, verify the definition separately. X-macros cannot check storage
+lifetime, task synchronization or callback side effects. The usual write policies apply.</p>
+<p>The Master uses <code>MbMasterField</code>, groups and <code>YAMBEX_MASTER_TYPES(X)</code>. Its entries already describe
+binding, reading, checking and applying a value. They do not require a separate Slave rule layer. Use
+the existing <code>MREG_MEMBER</code> and repetition macros for one profile shared by several devices.</p>
+<p><a href="../../../examples/14_xmacro/index.en.html">Field definition and validation example</a>.</p>
+</main></div></body></html>

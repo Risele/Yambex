@@ -1,0 +1,25 @@
+@startuml
+title TCP: two Slave requests in one socket read
+hide footbox
+participant "Connection adapter" as adapter
+participant "MbTcpFramer" as framer
+participant "Slave core" as slave
+note over adapter, framer
+  Example: two FC03 requests, 12 bytes each.
+  Each MBAP length field is 6.
+end note
+adapter -> framer : mbTcpFramerFeed(...), 24 bytes
+framer --> adapter : frame 1 ready, consumed = 12
+adapter -> slave : mbProcessFrame(...), frame 1
+slave -> adapter : send_func(...), reply to request 1
+adapter --> slave : MB_SEND_OK
+slave --> adapter : MbProcessResult
+adapter -> framer : mbTcpFramerConsume(...)
+adapter -> framer : mbTcpFramerFeed(...), remaining 12 bytes
+framer --> adapter : frame 2 ready, consumed = 12
+adapter -> slave : mbProcessFrame(...), frame 2
+slave -> adapter : send_func(...), reply to request 2
+adapter --> slave : MB_SEND_OK
+slave --> adapter : MbProcessResult
+adapter -> framer : mbTcpFramerConsume(...)
+@enduml

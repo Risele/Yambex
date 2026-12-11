@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ведущая сторона: от одного запроса к группам · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="ведущая-сторона-от-одного-запроса-к-группам">Ведущая сторона: от одного запроса к группам</h1>
+<p><a href="index.en.html">English</a></p>
+<p><code>main.c</code> — выполняемый пример двух независимых линий с одним профилем модели.
+Данные привязаны к именованным полям. Пример выполняет оба режима публикации чтения; запись
+собирается под краткой защитой без копии всей группы. Транспорт учебный.</p>
+<p>Из корня комплекта:</p>
+<pre><code class="language-sh">gcc -std=c99 -Isrc -Iexamples/11_master_integration \
+  -DYAMBEX_PROJECT_CONFIG_HEADER=master_config.h \
+  src/mb_crc.c src/mb_master.c src/mb_master_groups.c \
+  examples/11_master_integration/main.c -o master-example
+</code></pre>
+<p>Для публикации всей группы задайте <code>MB_GROUP_PUBLISH_COMPLETE</code> и выделите
+<code>plan.workspace_size</code> байтов после подготовки плана. Два поля примера читаются
+двумя запросами. До второго ответа режим всей группы сохраняет прежние значения.
+Защита <code>locked</code> в примере моделирует последовательный доступ; в изделии замените
+её неблокирующим захватом общего мьютекса. Обычный <code>bool</code> не синхронизирует задачи.</p>
+<p>Дополнительные примеры:</p>
+<ul>
+<li><code>coexist.c</code>: независимые контексты master RTU и slave TCP с прямой картой.
+Транспорт и общий мьютекс опубликованных данных предоставляет изделие.</li>
+<li><code>rid_single.c</code>: FC03, адрес 999, 15 регистров, срок ответа 30 мс.</li>
+<li><code>tcp_receive.c</code>: передача полного кадра из отдельного накопителя. Не
+перезаписывать принятый буфер, пока <code>mbMasterRetainsTcpFrame</code> возвращает <code>true</code>.
+После освобождения результата либо отклонения старого кандидата в TX-событии
+следующий вызов примера освобождает накопитель и снимает <code>pinned</code>.
+Для освобождения без новых байтов допустим вызов с <code>size=0</code>.</li>
+<li><code>async_line.c</code> и <code>freertos_line.c</code>: асинхронное выполнение групп, статическая
+очередь линии, продолжение при полной очереди, отмена до запуска и после него,
+одно итоговое уведомление после освобождения транспорта.
+<a href="ASYNC_LINE_RU.html">Порядок подключения и цикл владельца</a>.
+Для FreeRTOS включите <code>MB_FEATURE_EXECUTOR_FREERTOS</code> и предоставьте заголовки
+и конфигурацию ОС изделия. Второй учебный протокол не является драйвером DiBUS.</li>
+</ul>
+<p><code>service</code> транспортного адаптера должен обрабатывать закрепление TX, ошибку,
+отмену и восстановление. Он не должен ожидать UART внутри вызова. При отмене
+обнаруживает состояние завершения и инициирует освобождение аппаратного буфера.
+Новое задание запускается только после освобождения и восстановления линии.
+Перед <code>mbExecutorPoll</code> доставьте накопленные события через <code>mbExecutorEvent</code>;
+не откладывайте их доставку до <code>service</code>, вызываемой после проверки сроков.</p>
+<p>Обработчики завершения исполняются владельцем вне защиты очереди. На
+<code>MB_GROUP_MORE</code> поставить следующую часть в хвост; при полной очереди сохранить
+продолжение. Из обработчика нельзя повторно вызвать обслуживание того же исполнителя.</p>
+<p>Точный договор: <a href="../../docs/MASTER_GUIDE_RU.html">руководство</a>.
+Slave продолжает использовать свой <code>MbBase</code> и транспорт. Он не разделяет
+изменяемый контекст с master. Общие прикладные данные защищаются средствами изделия.</p>
+<h2 id="отдельная-настройка-master-и-avr">Отдельная настройка master и AVR</h2>
+<p><code>master_options.h</code> содержит только настройки master и может быть выбран через
+<code>-DYAMBEX_MASTER_CONFIG_HEADER=master_options.h</code>. Существующий <code>master_config.h</code>
+оставлен общим заголовком примера: он включает этот файл для совместимости
+с командой сборки выше. В изделии вынесите master-настройки из общего файла и
+передавайте оба селектора всем единицам трансляции.</p>
+<p>В <code>main.c</code> поля и группы объявлены через <code>MB_MASTER_TABLE</code>, профиль — через
+<code>MB_MASTER_TABLE_PRE/POST</code>. Выбор группы использует <code>mbMasterProfileGroup</code>.
+На AVR описания по умолчанию размещаются в <code>PROGMEM</code> и должны помещаться
+в первые 64 КиБ Flash. Для RAM включите <code>MB_MASTER_TABLE_IN_RAM</code>. Прикладные данные, планы
+и состояние остаются в RAM. Это пример обмена на компьютере, не прошивка AVR.</p>
+<p>Защита <code>bool locked</code> в <code>main.c</code> предназначена только для последовательного
+выполнения без ОС. Для FreeRTOS используйте
+<a href="../reference/mb_freertos_mutex.c">пример статического мьютекса</a> и договор
+<a href="../../docs/ru/technical/integration-boundaries.html">приоритетов и границ запросов</a>.
+Согласованная публикация всей прочитанной группы не делает удалённую групповую
+запись транзакцией: каждый исходящий запрос завершается независимо.</p>
+<p>Имитированный RTU-транспорт в <code>main.c</code> заполняет назначенный RX непосредственно.
+Вызов <code>mbMasterOnRtuRx</code> с <code>START | END</code> принимает эти байты без повторной копии.
+В изделии сначала остановите запись UART/DMA и удерживайте принятый RX до
+освобождения результата. <a href="../../docs/MASTER_GUIDE_RU.html#rtu-%D0%BE%D1%82%D0%B2%D0%B5%D1%82-%D0%BD%D0%B5%D0%BF%D0%BE%D1%81%D1%80%D0%B5%D0%B4%D1%81%D1%82%D0%B2%D0%B5%D0%BD%D0%BD%D0%BE-%D0%B2-%D0%BD%D0%B0%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%BD%D0%BE%D0%BC-rx">Договор RX</a>.</p>
+</main></div></body></html>

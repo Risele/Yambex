@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UML-диаграммы обмена · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="uml-диаграммы-обмена">UML-диаграммы обмена</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BA%D0%BE%D0%BC%D0%BF%D0%BE%D0%BD%D0%B5%D0%BD%D1%82%D1%8B-slave">Компоненты Slave</a></li><li><a href="#%D1%83%D1%81%D0%BF%D0%B5%D1%88%D0%BD%D0%BE%D0%B5-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-rtu">Успешное чтение RTU</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D1%87%D0%B8%D0%BD%D1%8B-%D0%BE%D1%82%D0%BA%D0%B0%D0%B7%D0%B0-rtu">Причины отказа RTU</a></li><li><a href="#%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-%D1%80%D0%B5%D0%B3%D0%B8%D1%81%D1%82%D1%80%D0%BE%D0%B2">Чтение регистров</a></li><li><a href="#%D0%B2%D1%8B%D0%B1%D0%BE%D1%80-%D0%BF%D0%BE%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Выбор политики записи</a></li><li><a href="#%D0%B7%D0%B0%D0%B2%D0%B5%D1%80%D1%88%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Завершение записи</a></li><li><a href="#%D0%BE%D0%B4%D0%BD%D0%BE%D0%B2%D1%80%D0%B5%D0%BC%D0%B5%D0%BD%D0%BD%D0%B0%D1%8F-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-%D1%87%D0%B5%D1%80%D0%B5%D0%B7-%D0%B4%D0%B2%D0%B0-%D0%B8%D0%BD%D1%82%D0%B5%D1%80%D1%84%D0%B5%D0%B9%D1%81%D0%B0">Одновременная запись через два интерфейса</a></li><li><a href="#%D0%BE%D0%B4%D0%B8%D0%BD-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81-master-%D0%BF%D0%BE-rtu">Один запрос Master по RTU</a></li><li><a href="#%D0%B4%D0%B2%D0%B0-%D0%BA%D0%B0%D0%B4%D1%80%D0%B0-%D0%B2-%D0%BF%D0%BE%D1%82%D0%BE%D0%BA%D0%B5-tcp">Два кадра в потоке TCP</a></li></ul></details>
+<p><a href="UML_DIAGRAMS.en.html">English</a></p>
+<p>Выберите схему по роли и операции. На диаграммах показан порядок вызовов. Необязательные функции приложения участвуют в обработке, если они включены и привязаны к экземпляру. Щёлкните изображение, чтобы открыть его в полном размере.</p>
+<h2 id="компоненты-slave">Компоненты Slave</h2>
+<p>От полного кадра через карту к данным приложения и функции отправки.</p>
+<p><a href="uml/svg/modbus_component_overview.svg"><img alt="Компоненты Slave" src="uml/svg/modbus_component_overview.svg"/></a></p>
+<p><a href="ru/00-overview.html">Описание операции</a> · <a href="uml/modbus_component_overview.puml">Исходник PlantUML</a></p>
+<h2 id="успешное-чтение-rtu">Успешное чтение RTU</h2>
+<p>Slave принимает FC03, читает значение и передаёт ответ транспорту. Признак MB_SEND_OK означает, что транспорт принял байты. Физическая передача может закончиться позднее.</p>
+<p><a href="uml/svg/rtu_request_success_sequence.svg"><img alt="Успешное чтение RTU" src="uml/svg/rtu_request_success_sequence.svg"/></a></p>
+<p><a href="ru/01-quick-start.html">Описание операции</a> · <a href="uml/rtu_request_success_sequence.puml">Исходник PlantUML</a></p>
+<h2 id="причины-отказа-rtu">Причины отказа RTU</h2>
+<p>Для адресного запроса различайте отсутствие ответа, исключение протокола и отказ общего допуска к записи. При широковещательном запросе Slave не отправляет ответ.</p>
+<p><a href="uml/svg/rtu_exception_sequence.svg"><img alt="Причины отказа RTU" src="uml/svg/rtu_exception_sequence.svg"/></a></p>
+<p><a href="error_codes.html">Описание операции</a> · <a href="uml/rtu_exception_sequence.puml">Исходник PlantUML</a></p>
+<h2 id="чтение-регистров">Чтение регистров</h2>
+<p>После допуска ядро проверяет диапазон, получает значение по указателю или через функцию и формирует ответ.</p>
+<p><a href="uml/svg/register_read_activity.svg"><img alt="Чтение регистров" src="uml/svg/register_read_activity.svg"/></a></p>
+<p><a href="ru/03-register-model.html">Описание операции</a> · <a href="uml/register_read_activity.puml">Исходник PlantUML</a></p>
+<h2 id="выбор-политики-записи">Выбор политики записи</h2>
+<p>DIRECT применяет значения по порядку. PREVALIDATE разделяет проверку и применение. BUFFERED переносит подготовленные значения в прямые поля после успешной подготовки.</p>
+<p><a href="uml/svg/register_write_activity.svg"><img alt="Выбор политики записи" src="uml/svg/register_write_activity.svg"/></a></p>
+<p><a href="ru/write-policies.html">Описание операции</a> · <a href="uml/register_write_activity.puml">Исходник PlantUML</a></p>
+<h2 id="завершение-записи">Завершение записи</h2>
+<p>После попытки отправки ядро вызывает обработчики затронутых диапазонов. Параметр success описывает результат записи.</p>
+<p><a href="uml/svg/post_write_handlers_activity.svg"><img alt="Завершение записи" src="uml/svg/post_write_handlers_activity.svg"/></a></p>
+<p><a href="ru/08-post-write-handlers.html">Описание операции</a> · <a href="uml/post_write_handlers_activity.puml">Исходник PlantUML</a></p>
+<h2 id="одновременная-запись-через-два-интерфейса">Одновременная запись через два интерфейса</h2>
+<p>Первый порт удерживает MbWriteGuard до завершения обработки. Если второму порту не удалось получить допуск, адресный запрос получает исключение 0x06.</p>
+<p><a href="uml/svg/WRITE_CALL_FLOW.svg"><img alt="Одновременная запись через два интерфейса" src="uml/svg/WRITE_CALL_FLOW.svg"/></a></p>
+<p><a href="ru/02-integration-model.html">Описание операции</a> · <a href="WRITE_CALL_FLOW.puml">Исходник PlantUML</a></p>
+<h2 id="один-запрос-master-по-rtu">Один запрос Master по RTU</h2>
+<p>Владелец линии сообщает об отправке и приёме, получает результат и освобождает его. Если ответ отсутствует, вызов mbMasterPoll позволяет ядру завершить запрос по истечении срока.</p>
+<p><a href="uml/svg/master_rtu_sequence.svg"><img alt="Один запрос Master по RTU" src="uml/svg/master_rtu_sequence.svg"/></a></p>
+<p><a href="MASTER_GUIDE_RU.html">Описание операции</a> · <a href="uml/master_rtu_sequence.puml">Исходник PlantUML</a></p>
+<h2 id="два-кадра-в-потоке-tcp">Два кадра в потоке TCP</h2>
+<p>Один вызов чтения сокета может вернуть несколько кадров. Адаптер сохраняет остаток порции, передаёт первый запрос Slave и освобождает буфер сборщика перед обработкой второго запроса.</p>
+<p><a href="uml/svg/tcp_receive_sequence.svg"><img alt="Два запроса FC03 за одно чтение сокета" src="uml/svg/tcp_receive_sequence.svg"/></a></p>
+<p><a href="ru/tcp-integration.html">Описание операции</a> · <a href="uml/tcp_receive_sequence.puml">Исходник PlantUML</a></p>
+</main></div></body></html>

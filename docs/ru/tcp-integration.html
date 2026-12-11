@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Приём и передача Modbus TCP · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="приём-и-передача-modbus-tcp">Приём и передача Modbus TCP</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BE%D1%82-%D0%BF%D0%BE%D1%80%D1%86%D0%B8%D0%B8-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85-%D0%B4%D0%BE-%D0%BE%D0%B4%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BA%D0%B0%D0%B4%D1%80%D0%B0">От порции данных до одного кадра</a></li><li><a href="#slave">Slave</a></li><li><a href="#master">Master</a></li></ul></details>
+<p><a href="../en/tcp-integration.html">English</a></p>
+<p>Выделите состояние на каждое соединение. Адаптер читает поток из сокета, собирает полный кадр и отправляет ответ в то же соединение. После первых шести байтов заголовка MBAP длина оставшейся части находится в байтах 4 и 5, старший байт первым. Она включает адрес устройства и тело команды. Полный размер равен <code>6 + length</code>. Контрольная сумма RTU в кадре TCP отсутствует.</p>
+<h2 id="от-порции-данных-до-одного-кадра">От порции данных до одного кадра</h2>
+<ol>
+<li>Вызовите <code>mbTcpFramerInit</code> с отдельным массивом. Минимальная ёмкость для инициализации равна 8 байтам. Для всех стандартных кадров предусмотрите 260 байт.</li>
+<li>Передайте очередную порцию из сокета в <code>mbTcpFramerFeed</code>. Получите число использованных байтов через <code>consumed</code>. При результате 0 сохраните накопленное и дождитесь следующих байтов. При результате 1 передайте готовый кадр обработчику.</li>
+<li>Сохраните остаток порции. Например, два полных запроса FC03 по 12 байт могут прийти одним чтением. Первый вызов использует 12 из 24 байт. После освобождения первого кадра передайте оставшиеся 12 байт повторно.</li>
+<li>После окончания использования вызовите <code>mbTcpFramerConsume</code>. При недопустимой длине функция приёма вернёт −1 и пометит поток повреждённым. Восстановите соединение и заново инициализируйте состояние.</li>
+</ol>
+<h2 id="slave">Slave</h2>
+<p><a href="../uml/svg/tcp_receive_sequence.svg"><img alt="Обработка двух запросов из одной порции TCP" src="../uml/svg/tcp_receive_sequence.svg"/></a></p>
+<p>Включите <code>MB_ENABLE_TCP</code> и выберите <code>MB_MODE_TCP</code> через <code>mbSetProtocolMode</code> после инициализации <code>MbBase</code>. Передайте в <code>mbProcessFrame</code> полный кадр с заголовком MBAP. Ядро формирует ответ с номером транзакции запроса. При частичной записи в сокет сохраните ещё не отправленные байты в памяти адаптера. Верните <code>MB_SEND_OK</code>, когда транспорт принял ответственность за весь ответ. Каждому независимо обслуживаемому сеансу нужны свой экземпляр и выходной массив.</p>
+<h2 id="master">Master</h2>
+<p>Включите <code>MB_FEATURE_MASTER_TCP</code>. Задайте ненулевое поколение соединения (<code>generation</code>) и изменяйте его при новом соединении. Передайте кадр с номером операции и поколением в <code>mbMasterOnTcpFrame</code>. При <code>MB_MASTER_FRAME_RETAINED</code> буфер может оставаться у ядра до освобождения результата. Проверяйте <code>mbMasterRetainsTcpFrame</code> перед <code>mbTcpFramerConsume</code>. При <code>MB_MASTER_FRAME_CLOSE</code> восстановите соединение. При отсутствии ответа обслуживайте <code>mbMasterPoll</code> по монотонным часам.</p>
+<p><a href="../../src/yambex_tcp_framer.h">Сборщик кадров</a> · <a href="../../examples/11_master_integration/tcp_receive.c">Пример приёма для Master</a> · <a href="../../examples/reference/mb_tcp_accumulator.c">Накопление данных для Slave</a></p>
+</main></div></body></html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yambex 1.0.0 · Yambex</title><link rel="stylesheet" href="guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="yambex-100">Yambex 1.0.0</h1>
+<p><a href="yambex.en.html">English</a></p>
+<p>Yambex — библиотека Modbus для встраиваемых систем на C. В роли Slave она связывает регистры и биты с полями приложения. В роли Master формирует запросы, проверяет ответы и сообщает приложению результат. Роли можно использовать отдельно или вместе. Обе работают с Modbus RTU и Modbus TCP. UART, сокеты, часы и синхронизацию предоставляет прошивка.</p>
+<div aria-labelledby="yambex-100" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Что вы хотите сделать</th>
+<th scope="col">Куда перейти</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Выбрать роль и понять адресацию</td>
+<td><a href="docs/ru/00-overview.html">Как устроен обмен</a></td>
+</tr>
+<tr>
+<td>Открыть переменную устройства для чтения и записи</td>
+<td><a href="docs/ru/01-quick-start.html">Первый ответ Slave</a></td>
+</tr>
+<tr>
+<td>Прочитать регистры другого прибора</td>
+<td><a href="docs/ru/01-master-quick-start.html">Первый запрос Master</a></td>
+</tr>
+<tr>
+<td>Найти главу, параметр или код исключения</td>
+<td><a href="index.html">Оглавление документации</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="что-входит-в-комплект">Что входит в комплект</h2>
+<p>Чтобы читать руководство в браузере, распакуйте архив целиком и откройте <code>index.html</code> в корне комплекта. Чтобы читать полное русское руководство в текстовом редакторе, откройте <code>Yambex-1.0.0-ru.txt</code>.</p>
+<p>В полном архиве библиотеки есть справочник для языковых моделей. Откройте <code>llms.txt</code> в корне архива, выберите тему и приложите её к вопросу в ChatGPT или локальном Qwen. Для Codex и Claude Code откройте распакованный каталог как проект.</p>
+<p>Исходники и публичные заголовки находятся в <code>src/</code>. Точка входа Slave — <a href="src/yambex.h">yambex.h</a>, Master — <a href="src/yambex_master.h">yambex_master.h</a>. В <code>docs/</code> находятся руководства и справочники. В <code>examples/</code> находятся программы для компьютера и заготовки для прошивки. Файлы <code>library.properties</code> и <code>keywords.txt</code> используются в среде Arduino.</p>
+<p>Публичные заголовки пригодны для C99 и C++. Ядро работает с памятью приложения без динамического выделения. Встроены FC01, FC02, FC03, FC04, FC05, FC06, FC15 и FC16. Диапазоны, ограничения конфигурации и правила добавления команд приведены в <a href="docs/SPECIFICATION.html">спецификации</a>.</p>
+<p><a href="examples/index.html">Примеры по задачам</a> · <a href="LICENSE">Лицензия MIT</a></p>
+</main></div></body></html>

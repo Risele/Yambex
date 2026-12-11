@@ -1,0 +1,32 @@
+@startuml
+title Successful addressed read over RTU
+actor "Client" as client
+participant "Transport" as transport
+participant "Core" as core
+participant "Application" as app
+client -> transport : complete FC03 request
+transport -> core : mbProcessFrame(...)
+core -> core : length, RTU address, CRC, function code
+opt pre-request hook bound
+  core -> app : pre-request hook
+end
+core -> core : service state, format, map and access
+alt direct map entry
+  core -> core : read field through pointer
+else map entry with a getter
+  core -> app : request value
+  app --> core : value
+end
+core -> core : reply data and CRC
+core -> transport : send_func(data, length, send_ctx)
+transport --> core : MB_SEND_OK
+opt post-request hook bound
+  core -> app : post-request hook
+end
+core --> transport : MbProcessResult
+transport --> client : reply
+note over transport
+MB_SEND_OK means the transport accepted the reply.
+Physical transmission can finish later.
+end note
+@enduml

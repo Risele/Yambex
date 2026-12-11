@@ -1,0 +1,13 @@
+# Yambex 1.0.0 · Slave
+
+The unit address selects an RTU device. The function code selects an address space. Addresses within each space run from 0 to 65535. Use the device map to convert labels such as 40001 to wire addresses.
+
+Coils: read FC01, write FC05/FC15. Discrete Inputs: read FC02. Holding Registers: read FC03, write FC06/FC16. Input Registers: read FC04. Each register holds 16 bits.
+
+For each port, allocate an MbBase and an output buffer. Pass the buffer and send callback to mbInit and check its return value. To map temperature, use HREG(0u, 1u, MB_TYPE_UINT16, &temperature). Initialize the table references with mbTableRefsInit. Set the sorted rows with mbTableRefsSetHoldingRegs, then call mbBuildAndBindMap. Start processing only after binding succeeds. Keep the map, tables and fields valid while the instance uses them.
+
+Pass a complete frame to mbProcessFrame. The send callback receives the reply. In example 01, FC06 writes 250 at address 0. FC03 then returns 01 03 02 00 FA 38 07.
+
+Keep data ranges disjoint within each space. Advance the next address by the field width in registers. Set YAMBEX_PROJECT_CONFIG_HEADER for the entire build. Rebuild the library and application after a configuration change.
+
+[First exchange](../en/01-quick-start.md) · [Register map](../en/03-register-model.md) · [Configuration](../en/06-configuration.md) · [API](../en/slave-api.md) · [C header](../../src/yambex.h).

@@ -1,0 +1,13 @@
+# Yambex 1.0.0 · Master
+
+Enable MB_FEATURE_MASTER and the required transport (MB_FEATURE_MASTER_RTU or MB_FEATURE_MASTER_TCP). YAMBEX_MASTER_CONFIG_HEADER applies after the common configuration. MB_MASTER_TABLE_IN_RAM controls Master descriptor placement independently of Slave tables.
+
+Initialize the instance and its buffers with mbMasterInit. TX must hold at least 8 bytes and the entire request. RTU needs a separate RX buffer large enough for the expected reply. Call mbMasterStart on an idle instance. Get the frame and operation token with mbMasterGetTx. Keep the token until the operation finishes.
+
+Report the cumulative byte count through mbMasterOnTx. MB_MASTER_TX_SENT means the UART finished sending or the TCP stack accepted all bytes. MB_MASTER_TX_RELEASED means the driver stopped reading TX. These events can arrive separately.
+
+Pass received data and the token to mbMasterOnRtuRx or mbMasterOnTcpFrame. Call mbMasterPoll with monotonic time in microseconds, even when no reply arrives. When mbMasterTakeResult returns true, check outcome. For MB_MASTER_SUCCESS, read pdu before calling mbMasterReleaseResult. For MB_MASTER_EXCEPTION, read exception before release. If the transport needs recovery, restore it and call mbMasterOnTransportReady with the operation token.
+
+Use MB_FEATURE_MASTER_FIELDS to map one reply to application fields. Use groups for a sequence of requests from a device profile. Use the executor to queue multiple jobs on one line.
+
+[First FC03](../en/01-master-quick-start.md) · [API](../en/master-api.md#single-operation-core) · [C header](../../src/yambex_master.h) · [Fields](../MASTER_FIELDS_EN.md) · [Groups](../en/master-groups.md) · [Executor](../en/master-executor.md) · [Polling](../en/master-poll.md) · [Discovery](../en/master-discovery.md).

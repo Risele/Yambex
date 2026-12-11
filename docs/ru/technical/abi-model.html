@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сборка и двоичная совместимость · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="сборка-и-двоичная-совместимость">Сборка и двоичная совместимость</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B5%D0%B4%D0%B8%D0%BD%D1%8B%D0%B5-%D0%BF%D0%B0%D1%80%D0%B0%D0%BC%D0%B5%D1%82%D1%80%D1%8B">Единые параметры</a></li><li><a href="#%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%80%D1%8B-%D0%B7%D0%B0%D0%B2%D0%B8%D1%81%D1%8F%D1%82-%D0%BE%D1%82-%D0%BA%D0%BE%D0%BD%D1%84%D0%B8%D0%B3%D1%83%D1%80%D0%B0%D1%86%D0%B8%D0%B8">Почему размеры зависят от конфигурации</a></li><li><a href="#%D0%BF%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8">Практические проверки</a></li></ul></details>
+<p><a href="../../en/technical/abi-model.html">English</a></p>
+<p>Yambex поставляется как исходный код. Двоичный интерфейс (ABI) зависит от
+компилятора, целевой платформы, конфигурации и прикладных типов.
+Объекты разных конфигураций нельзя объединять в одну программу.</p>
+<h2 id="единые-параметры">Единые параметры</h2>
+<p>Все единицы компиляции ядра и приложения должны использовать одинаковые:</p>
+<ul>
+<li>целевую платформу и параметры представления типов;</li>
+<li><code>YAMBEX_PROJECT_CONFIG_HEADER</code>;</li>
+<li><code>YAMBEX_USER_TYPES_HEADER</code>;</li>
+<li>переключатели возможностей и числовые ограничения.</li>
+</ul>
+<p>После изменения этих входов пересоберите зависимые модули. Если система сборки
+не отслеживает заголовки и параметры, выполните полную пересборку.
+Ручные <code>YAMBEX_PROJECT_CONFIG_ID</code> / <code>YAMBEX_ABI_VERSION</code> не используются.
+Изменение строки карты само по себе не требует отдельного идентификатора.</p>
+<h2 id="почему-размеры-зависят-от-конфигурации">Почему размеры зависят от конфигурации</h2>
+<p>Поля отключённых возможностей исключаются из структур. Например, описатель
+без функций приложения не хранит их указатели, а <code>MbBase</code> в <code>DIRECT</code> не хранит
+окно <code>BUFFERED</code>. Сохранение всех полей ради одинакового размера расходовало бы
+память минимального профиля.</p>
+<p>Нельзя предполагать постоянный <code>sizeof(MbBase)</code>, <code>sizeof(MbValue)</code> или
+размер таблиц. Проверяйте их в целевой сборке. Размер <code>MbValue</code> может включать
+выравнивание сверх ёмкости его массива <code>bytes</code>.</p>
+<h2 id="практические-проверки">Практические проверки</h2>
+<p>В Arduino передавайте параметры и пути заголовков всей C- и C++-сборке.
+Определение только в скетче не меняет библиотечные модули.
+Диагностику <code>lto-type-mismatch</code> считайте ошибкой согласования типов,
+даже если команда завершилась с нулевым кодом.</p>
+<p>При <code>MB_MAP_USE_CONSTEXPR</code> объявление <code>MB_DEFINE_MAP</code> в C++11 подготавливает
+постоянную карту при компиляции. При подключении через <code>MB_BIND_MAP</code> построитель
+не требуется. Для такой карты профиль <code>MB_STATIC_MAP_ONLY</code> позволяет исключить
+исполняемый построитель. В C99, при <code>MB_TABLE_IN_RAM</code> и на AVR обычное объявление
+<code>MB_DEFINE_MAP</code> вызывает <code>mbBuildMap</code> при подключении. Отдельно подготовленная
+статическая карта должна ссылаться на символы текущей программы. Перенос сохранённых указателей из другой сборки недопустим.</p>
+<p>Далее: <a href="static-map-profile.html">статическая карта</a>,
+<a href="memory-and-flash.html">методика измерений</a>.</p>
+</main></div></body></html>

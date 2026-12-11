@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Компактные имена в текстовом журнале · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="компактные-имена-в-текстовом-журнале">Компактные имена в текстовом журнале</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">События</a></li><li><a href="#%D0%BA%D0%BB%D1%8E%D1%87%D0%B8-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9">Ключи полей</a></li><li><a href="#%D1%81%D1%82%D1%80%D0%BE%D0%BA%D0%BE%D0%B2%D1%8B%D0%B5-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8F">Строковые значения</a></li></ul></details>
+<p><a href="../../en/technical/compact-log-names.html">English</a></p>
+<p><code>MB_LOG_COMPACT_NAMES</code> заменяет длинные имена событий, полей и
+строковых значений на один печатный ASCII-символ. Цифры в
+именах не используются: они остаются только в числовых значениях.</p>
+<p>Опция влияет только на <code>mb_log_format.h</code>, <code>mcu_log.h</code> и <code>pc_log.h</code>.
+<code>MbLogRecord</code>, <code>MB_LogEventId</code> и прикладные приёмники структурированных записей не меняются.
+Полные имена остаются режимом по умолчанию.</p>
+<pre><code class="language-c">#define MB_LOG_ENABLE
+#define MB_LOG_COMPACT_NAMES
+#define MB_LOG_LEVEL_MAX 4u
+</code></pre>
+<p>Грамматика строки не меняется:</p>
+<pre><code class="language-text">[I] MAP_BOUND items=21
+[I] R r=21
+</code></pre>
+<h2 id="события">События</h2>
+<p>Коды <code>A..Z</code> совпадают со стабильными значениями <code>MB_LogEventId</code>
+<code>1..26</code>. Добавление новых событий не должно менять эти коды.</p>
+<div aria-labelledby="события" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Код</th>
+<th scope="col">Событие</th>
+<th scope="col">Код</th>
+<th scope="col">Событие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>A</code></td>
+<td><code>OUTER_RANGE_READ</code></td>
+<td><code>N</code></td>
+<td><code>MALFORMED_MBAP</code></td>
+</tr>
+<tr>
+<td><code>B</code></td>
+<td><code>OUTER_RANGE_WRITE</code></td>
+<td><code>O</code></td>
+<td><code>CALLBACK_GETTER_ERROR</code></td>
+</tr>
+<tr>
+<td><code>C</code></td>
+<td><code>HOLE_READ</code></td>
+<td><code>P</code></td>
+<td><code>CALLBACK_SETTER_ERROR</code></td>
+</tr>
+<tr>
+<td><code>D</code></td>
+<td><code>HOLE_WRITE</code></td>
+<td><code>Q</code></td>
+<td><code>MAP_BUILD_FAILED</code></td>
+</tr>
+<tr>
+<td><code>E</code></td>
+<td><code>ACCESS_DENIED_READ</code></td>
+<td><code>R</code></td>
+<td><code>MAP_BOUND</code></td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td><code>ACCESS_DENIED_WRITE</code></td>
+<td><code>S</code></td>
+<td><code>ACCESS_LEVEL_CHANGED</code></td>
+</tr>
+<tr>
+<td><code>G</code></td>
+<td><code>PARTIAL_READ</code></td>
+<td><code>T</code></td>
+<td><code>PROTOCOL_MODE_CHANGED</code></td>
+</tr>
+<tr>
+<td><code>H</code></td>
+<td><code>PARTIAL_WRITE_SKIP</code></td>
+<td><code>U</code></td>
+<td><code>REQ_RX</code></td>
+</tr>
+<tr>
+<td><code>I</code></td>
+<td><code>PARTIAL_WRITE_EXC</code></td>
+<td><code>V</code></td>
+<td><code>RESP_TX</code></td>
+</tr>
+<tr>
+<td><code>J</code></td>
+<td><code>CRC_ERROR</code></td>
+<td><code>W</code></td>
+<td><code>READ_REQ</code></td>
+</tr>
+<tr>
+<td><code>K</code></td>
+<td><code>INVALID_LENGTH</code></td>
+<td><code>X</code></td>
+<td><code>WRITE_REQ</code></td>
+</tr>
+<tr>
+<td><code>L</code></td>
+<td><code>WRONG_ADDRESS</code></td>
+<td><code>Y</code></td>
+<td><code>SERVICE_STATE</code></td>
+</tr>
+<tr>
+<td><code>M</code></td>
+<td><code>UNSUPPORTED_FC</code></td>
+<td><code>Z</code></td>
+<td><code>BUS_RX</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Неизвестный <code>MB_LogEventId</code> форматируется как <code>~</code>.</p>
+<h2 id="ключи-полей">Ключи полей</h2>
+<div aria-labelledby="ключи-полей" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Код</th>
+<th scope="col">Ключ</th>
+<th scope="col">Код</th>
+<th scope="col">Ключ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a</code></td>
+<td><code>fc</code></td>
+<td><code>m</code></td>
+<td><code>reason</code></td>
+</tr>
+<tr>
+<td><code>b</code></td>
+<td><code>addr</code></td>
+<td><code>n</code></td>
+<td><code>index</code></td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td><code>qty</code></td>
+<td><code>o</code></td>
+<td><code>table</code></td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td><code>crc</code></td>
+<td><code>p</code></td>
+<td><code>required</code></td>
+</tr>
+<tr>
+<td><code>e</code></td>
+<td><code>frame_len</code></td>
+<td><code>q</code></td>
+<td><code>available</code></td>
+</tr>
+<tr>
+<td><code>f</code></td>
+<td><code>recv_addr</code></td>
+<td><code>r</code></td>
+<td><code>items</code></td>
+</tr>
+<tr>
+<td><code>g</code></td>
+<td><code>expected_addr</code></td>
+<td><code>s</code></td>
+<td><code>kind</code></td>
+</tr>
+<tr>
+<td><code>h</code></td>
+<td><code>protocol_id</code></td>
+<td><code>t</code></td>
+<td><code>old</code></td>
+</tr>
+<tr>
+<td><code>i</code></td>
+<td><code>mbap_len</code></td>
+<td><code>u</code></td>
+<td><code>new</code></td>
+</tr>
+<tr>
+<td><code>j</code></td>
+<td><code>actual_len</code></td>
+<td><code>v</code></td>
+<td><code>mode</code></td>
+</tr>
+<tr>
+<td><code>k</code></td>
+<td><code>hole_addr</code></td>
+<td><code>w</code></td>
+<td><code>unit</code></td>
+</tr>
+<tr>
+<td><code>l</code></td>
+<td><code>hole_qty</code></td>
+<td><code>x</code></td>
+<td><code>status</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="строковые-значения">Строковые значения</h2>
+<div aria-labelledby="строковые-значения" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Код</th>
+<th scope="col">Значение</th>
+<th scope="col">Код</th>
+<th scope="col">Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>!</code></td>
+<td><code>rtu</code></td>
+<td><code>,</code></td>
+<td><code>reg_ovf</code></td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td><code>tcp</code></td>
+<td><code>-</code></td>
+<td><code>reg_order</code></td>
+</tr>
+<tr>
+<td><code>$</code></td>
+<td><code>read</code></td>
+<td><code>.</code></td>
+<td><code>bit_ovf</code></td>
+</tr>
+<tr>
+<td><code>%</code></td>
+<td><code>write</code></td>
+<td><code>/</code></td>
+<td><code>bit_order</code></td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td><code>coils</code></td>
+<td><code>:</code></td>
+<td><code>tbl</code></td>
+</tr>
+<tr>
+<td><code>(</code></td>
+<td><code>di</code></td>
+<td><code>;</code></td>
+<td><code>work_buf</code></td>
+</tr>
+<tr>
+<td><code>)</code></td>
+<td><code>holding</code></td>
+<td><code>&lt;</code></td>
+<td><code>post_hdl</code></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>input</code></td>
+<td><code>&gt;</code></td>
+<td><code>post_reg</code></td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td><code>unknown</code></td>
+<td><code>?</code></td>
+<td><code>post_coil</code></td>
+</tr>
+<tr>
+<td><code>@</code></td>
+<td><code>hval</code></td>
+<td><code>^</code></td>
+<td><code>hacc</code></td>
+</tr>
+<tr>
+<td><code>_</code></td>
+<td><code>iacc</code></td>
+<td><code>{</code></td>
+<td><code>cval</code></td>
+</tr>
+<tr>
+<td><code>|</code></td>
+<td><code>cacc</code></td>
+<td><code>}</code></td>
+<td><code>dacc</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Уровни <code>E/W/I/D/T/B</code>, пробелы, <code>=</code>, десятичные и шестнадцатеричные
+значения остаются без изменений.</p>
+</main></div></body></html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Примеры профилей конфигурации · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="примеры-профилей-конфигурации">Примеры профилей конфигурации</h1>
+<p><a href="index.en.html">English</a></p>
+<p>Эти заголовки служат отправной точкой; пригодность для изделия определяется
+его картой и проверками.</p>
+<div aria-labelledby="примеры-профилей-конфигурации" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Файл</th>
+<th scope="col">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nano_min.h</code></td>
+<td>RTU, Holding Registers и функции регистров; сокращённые диагностика, доступ и битовые области.</td>
+</tr>
+<tr>
+<td><code>stm32_balanced.h</code></td>
+<td>RTU, счётчики, доступ, функции приложения и чтение внешнего буфера.</td>
+</tr>
+<tr>
+<td><code>diagnostic_full.h</code></td>
+<td>Подробный журнал, счётчики по командам и дополнительные механизмы диагностики.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Точный состав смотрите в самом заголовке. Выберите один профиль для всей
+C- и C++-сборки:</p>
+<pre><code class="language-text">-Iexamples/profiles -DYAMBEX_PROJECT_CONFIG_HEADER=nano_min.h
+</code></pre>
+<p>Заголовок сначала включает <code>&lt;yambex_config.h&gt;</code>, затем переопределяет настройки
+через <code>#undef</code> / <code>#define</code>. После изменения пересоберите все модули.
+Текстовое оформление журнала подключает приложение; включение <code>MB_LOG_ENABLE</code>
+требует реализации <code>MB_LogRecord(...)</code>.</p>
+<p><code>MB_FEATURE_WRITE_GUARD</code> и <code>MB_SHARED_FRAME_BUFFER</code> выбирайте по схеме
+изделия. Общий массив несовместим при компиляции с <code>MB_CLEAR_INPUT_AFTER_PROCESS</code>
+и <code>MB_CLEAR_OUTPUT_AFTER_SEND</code>. Допуск требует функций атомарного захвата
+и привязки объекта, а не только макроса.</p>
+<p><a href="../../docs/ru/06-configuration.html">Конфигурация</a>,
+<a href="../../docs/ru/technical/memory-and-flash.html">учёт памяти изделия</a>.</p>
+</main></div></body></html>

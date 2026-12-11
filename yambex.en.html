@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yambex 1.0.0 · Yambex</title><link rel="stylesheet" href="guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="index.en.html#first-connection">First connection</a><a href="index.en.html#slave-map-and-writes">Slave map and writes</a><a href="index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="index.en.html#firmware-integration">Firmware integration</a><a href="index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="yambex-100">Yambex 1.0.0</h1>
+<p><a href="yambex.html">Русский</a></p>
+<p>Yambex is an embedded C library for Modbus. A Slave maps registers and bits to application fields. A
+Master builds requests, validates replies and reports the result to the application. Use either role
+alone or both together. Both support Modbus RTU and Modbus TCP. The firmware supplies the UART, sockets,
+clock and synchronization.</p>
+<div aria-labelledby="yambex-100" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Task</th>
+<th scope="col">Where to start</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Choose a role and understand addressing</td>
+<td><a href="docs/en/00-overview.html">How the exchange works</a></td>
+</tr>
+<tr>
+<td>Expose a device variable for reading and writing</td>
+<td><a href="docs/en/01-quick-start.html">First Slave reply</a></td>
+</tr>
+<tr>
+<td>Read registers from another device</td>
+<td><a href="docs/en/01-master-quick-start.html">First Master request</a></td>
+</tr>
+<tr>
+<td>Find a chapter, setting or exception code</td>
+<td><a href="index.en.html">Documentation contents</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="package-contents">Package contents</h2>
+<p>To read the guide in a browser, extract the entire archive and open <code>index.en.html</code> in the package root.
+To read the complete English guide in a text editor, open <code>Yambex-1.0.0-en.txt</code>.</p>
+<p>The full library archive includes a reference for language models. Open <code>llms.txt</code> in the package root
+and attach the relevant topic to your question in ChatGPT or a local Qwen chat. For Codex or Claude
+Code, open the extracted directory as a project.</p>
+<p>The <code>src/</code> directory contains the sources and public headers. Include <a href="src/yambex.h">yambex.h</a> for Slave
+or <a href="src/yambex_master.h">yambex_master.h</a> for Master. The <code>docs/</code> directory contains guides and
+references. The <code>examples/</code> directory contains desktop examples and firmware templates. Arduino uses
+<code>library.properties</code> and <code>keywords.txt</code>.</p>
+<p>The public headers support C99 and C++. The core uses application-owned memory without dynamic
+allocation. Built-in functions are FC01, FC02, FC03, FC04, FC05, FC06, FC15 and FC16. See the
+<a href="docs/SPECIFICATION.en.html">specification</a> for ranges, configuration limits and custom functions.</p>
+<p><a href="examples/index.en.html">Examples by task</a> · <a href="LICENSE">MIT license</a></p>
+</main></div></body></html>

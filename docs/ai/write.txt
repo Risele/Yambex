@@ -1,0 +1,15 @@
+# Yambex 1.0.0 · Slave write policies
+
+Set MB_WRITE_POLICY for the entire build. Each guarantee applies to one request.
+
+DIRECT checks and applies values in order. If a later write fails, earlier fields keep their new values.
+
+PREVALIDATE first calls setters with is_validation_pass=1. Check values without side effects. If any check fails, the apply pass never starts. If all checks pass, setters run with is_validation_pass=0. A failure during this pass leaves earlier changes in place.
+
+BUFFERED uses a fixed buffer in MbBase. Setters run with is_validation_pass=0. The core updates direct fields only after it prepares the entire request. For a partial bit-field write with a getter, the core preserves untouched bits from the value the getter returns. If the buffer is too small, direct fields keep their original values. The application must handle any GPIO, flash or queue changes made by setters.
+
+After the send attempt, post-write handlers for affected ranges receive success, the write result. Check transport status separately for delivery.
+
+Coordinate all ports and tasks that modify shared fields. A request can hold a shared mutex from the pre-request callback through send and the post-request callback. With a nonrecursive mutex, avoid acquiring it again through MbWriteGuard. Use mbDescribeRequestAccess to select protection for a standard request. The core still checks whether the operation is allowed.
+
+[Buffer size](../en/write-policies.md#sizing-the-staging-buffer) · [Access and validation](../en/05-access-and-validation.md) · [Post-write handlers](../en/08-post-write-handlers.md) · [Shared mutex](../en/02-integration-model.md#direct-data-access-under-a-mutex).

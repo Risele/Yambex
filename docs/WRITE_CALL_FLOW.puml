@@ -1,0 +1,38 @@
+@startuml
+title Политики записи и общий допуск
+participant "Интерфейс A" as a
+participant "Ядро A" as core
+participant "MbWriteGuard" as guard
+participant "Данные приложения" as data
+participant "Ядро B" as b
+a -> core : полный запрос записи
+core -> core : проверить кадр и команду
+core -> guard : try_enter(ctx)
+guard --> core : захвачен
+b -> guard : try_enter(ctx)
+guard --> b : занят
+b -> b : 0x06; широковещательный RTU без ответа
+core -> core : предварительная функция, служебное состояние,\nструктурные ограничения
+alt DIRECT
+  core -> data : проверка и применение по порядку
+else PREVALIDATE
+  core -> data : проверить все значения без побочных эффектов
+  opt проверка успешна
+    core -> data : применение; отказ останавливает запись без отката
+  end
+else BUFFERED
+  core -> data : подготовка; функции записи один раз
+  opt подготовка успешна
+    core -> data : перенос в прямое хранилище
+  end
+end
+core -> a : попытка отправки ответа
+core -> data : накопленные обработчики записи(success, ctx)
+core -> core : завершающая функция запроса
+core -> guard : leave(ctx)
+core --> a : MbProcessResult
+note over data
+Отложенная запись во Flash после возврата
+не входит в допуск запроса.
+end note
+@enduml

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Асинхронная группа и очередь линии · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="асинхронная-группа-и-очередь-линии">Асинхронная группа и очередь линии</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Подключение</a></li><li><a href="#%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA-%D0%B8-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Запуск и результат</a></li><li><a href="#%D1%86%D0%B8%D0%BA%D0%BB-%D0%B2%D0%BB%D0%B0%D0%B4%D0%B5%D0%BB%D1%8C%D1%86%D0%B0">Цикл владельца</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B8-%D0%BE%D1%82%D0%BC%D0%B5%D0%BD%D0%B0">Продолжение и отмена</a></li><li><a href="#%D0%B4%D1%80%D1%83%D0%B3%D0%BE%D0%B9-%D0%BF%D1%80%D0%BE%D1%82%D0%BE%D0%BA%D0%BE%D0%BB">Другой протокол</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%B2-%D0%B8%D0%B7%D0%B4%D0%B5%D0%BB%D0%B8%D0%B8">Проверка в изделии</a></li></ul></details>
+<p><a href="ASYNC_LINE_EN.html">English</a></p>
+<p><code>async_line.c</code> содержит законченное управление выполнением группы через
+<code>MbExecutor</code>: постановку, продолжение, сохранение при полной очереди, отмену
+до запуска и окончательное уведомление. <code>freertos_line.c</code> подключает штатную
+статическую очередь FreeRTOS на восемь заданий. Драйвер UART/DMA или сокета
+предоставляет изделие.</p>
+<h2 id="подключение">Подключение</h2>
+<p>Включите <code>MB_FEATURE_MASTER</code>, нужный транспорт, <code>MB_FEATURE_MASTER_GROUPS</code>,
+<code>MB_FEATURE_EXECUTOR</code>, <code>MB_FEATURE_EXECUTOR_FREERTOS</code>. Все определения —
+без значения. Пример <code>master_config.h</code> уже включает первые четыре возможности.</p>
+<p>К исходникам выбранного master-профиля добавьте:</p>
+<ul>
+<li><code>src/mb_executor.c</code>, <code>src/mb_master_executor.c</code>, <code>src/mb_executor_freertos.c</code>;</li>
+<li><code>examples/11_master_integration/async_line.c</code>;</li>
+<li><code>examples/11_master_integration/freertos_line.c</code>.</li>
+</ul>
+<p>Нужны заголовки и конфигурация FreeRTOS изделия со статическим выделением очередей.</p>
+<pre><code class="language-c">static ExampleFreeRtosLine uart1;
+static ExampleGroup groups[3];
+
+/* При инициализации, до начала обмена: */
+int status = exampleFreeRtosLineInit(&amp;uart1, groups, 3);
+</code></pre>
+<p>Проверяйте <code>status</code> обычным условием, а не вызовом внутри <code>assert</code>:
+инициализация должна выполняться и при <code>NDEBUG</code>.</p>
+<p>У каждой физической линии свой <code>ExampleFreeRtosLine</code> и массив выполнений.
+Для одинаковых приборов переиспользуются одни профили и функции обработки.
+Данные устройств, рабочая память чтения и выполняемые группы остаются отдельными.</p>
+<h2 id="запуск-и-результат">Запуск и результат</h2>
+<p>Подготовьте <code>MbMasterGroupPlan</code>, <code>MbMasterDevice</code> и <code>MbMasterEndpoint</code> по
+<a href="../../docs/MASTER_GUIDE_RU.html">основному руководству</a>. Затем заполните запуск:</p>
+<pre><code class="language-c">ExampleGroupLaunch launch = {0};
+launch.plan = &amp;plan;
+launch.device = &amp;device;
+launch.endpoint = &amp;endpoint;
+launch.workspace = read_workspace;
+launch.workspace_size = sizeof(read_workspace);
+launch.version = expected_version;
+launch.timeout_us = 100000; /* Пример, выбирается по требованиям изделия. */
+launch.transport_ctx = &amp;uart_adapter;
+launch.service = service_uart;
+launch.event = handle_uart_event;
+launch.done = group_done;
+launch.done_ctx = &amp;device;
+
+int accepted = exampleGroupBegin(&amp;groups[0], &amp;launch, now_us);
+</code></pre>
+<p><code>accepted == MB_MASTER_OK</code> означает принятие всего выполнения, даже если
+очередь сейчас заполнена. После этого придёт ровно один вызов <code>group_done</code>.
+При непосредственном отказе запуска итогового вызова не будет.
+Структура <code>launch</code> может быть локальной: её поля переносятся в контекст выполнения.
+Объекты по указателям должны существовать до итогового уведомления.</p>
+<p>Общий <code>timeout_us</code> включает ожидание первой постановки, обмен, промежутки между
+частями и повторные попытки постановки продолжения. Это не срок одного ответа.
+Сроки конкретной операции задаются в <code>endpoint</code>.</p>
+<p><code>group_done(void *, const MbMasterGroupResult *)</code> вызывается только после
+освобождения задания исполнителя и транспорта. Указатель результата принадлежит
+<code>ExampleGroup</code>; скопируйте результат, если он нужен после следующего запуска.
+Не освобождайте сам <code>ExampleGroup</code> из функции уведомления: он принадлежит массиву
+линии. Не запускайте новое выполнение из уведомления; передайте намерение владельцу,
+который обработает его после возврата из <code>exampleLineStep</code>.
+Не назначайте собственный <code>run.completed</code> вместо итогового уведомления примера.</p>
+<h2 id="цикл-владельца">Цикл владельца</h2>
+<p>Все функции <code>example*</code> вызывает одна задача — владелец линии. Если задания создают
+другие задачи, они передают владельцу команды через средства FreeRTOS. В данном
+примере поля состояний не являются атомарными и не предназначены для доступа из ISR.</p>
+<p>Порядок одного прохода:</p>
+<ol>
+<li>Получить накопленные события UART/DMA или сокета из очереди событий изделия.</li>
+<li>Для каждого вызвать <code>exampleLineEvent(&amp;uart1.owner, event_job_id, &amp;event)</code>.</li>
+<li>Обработать команды запуска и отмены от задач изделия.</li>
+<li>Вызвать <code>exampleLineStep(&amp;uart1.owner, now_us)</code>.</li>
+<li>Перед следующим проходом использовать ожидание задачи, принятое в изделии.
+Не создавать цикл активного ожидания в функции обслуживания.</li>
+</ol>
+<p>События содержат исходные аппаратные отметки. Перед проверкой сроков необходимо
+доставить все уже накопленные события. Один флаг «есть ответ» не заменяет очередь.</p>
+<p><code>service_uart</code> запускает подготовленный TX, инициирует остановку при отмене
+и обслуживает восстановление. Он не ждёт окончания обмена внутри вызова.
+<code>handle_uart_event</code> переводит событие в <code>mbMasterOnTx</code>, <code>mbMasterOnRtuRx</code>,
+<code>mbMasterOnTcpFrame</code> или <code>mbMasterOnTransportReady</code>.</p>
+<p>При запуске передачи адаптер сохраняет <strong>два разных номера</strong>:</p>
+<ul>
+<li><code>uart1.owner.executor.active.id</code> — номер задания исполнителя для
+последующей доставки через <code>exampleLineEvent</code>;</li>
+<li><code>MbMasterToken</code>, полученный через <code>mbMasterGetTx</code>, — номер протокольной операции.</li>
+</ul>
+<p>Не подставляйте текущий номер вместо номера, сохранённого в момент запуска:
+позднее событие предыдущей части не должно попасть в следующую.
+Повторный вызов <code>service_uart</code> не разрешает повторную передачу того же TX.
+Сохраняйте признак начала и смещение уже принятых транспортом байтов.</p>
+<h2 id="продолжение-и-отмена">Продолжение и отмена</h2>
+<p>Одна часть группы занимает одно задание FIFO. После её завершения следующая
+часть ставится в хвост. Задания других приборов или протоколов могут выполняться
+между частями.</p>
+<p>Если очередь заполнена, <code>ExampleGroup</code> остаётся в <code>EXAMPLE_GROUP_WAIT_QUEUE</code>.
+План, номер следующей части и уже полученные данные сохраняются. Выполненная
+часть не повторяется. За один проход выполняется не более одной попытки
+постановки для каждого ожидающего выполнения; порядок начала обхода меняется.</p>
+<p><code>exampleGroupCancel(&amp;groups[0])</code> отмечает отмену. Далее владелец продолжает
+вызывать <code>exampleLineStep</code> и доставлять события до итогового уведомления:</p>
+<div aria-labelledby="продолжение-и-отмена" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Состояние</th>
+<th scope="col">Действие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ещё не принято очередью</td>
+<td>Группа завершается без обращения к транспорту</td>
+</tr>
+<tr>
+<td>Принято очередью, но не запущено</td>
+<td>Проверка <code>valid</code> отклоняет задание; обработчик завершает начатую группу</td>
+</tr>
+<tr>
+<td>Обмен активен</td>
+<td>Запрашивается отмена; уведомление ждёт освобождения TX и восстановления линии</td>
+</tr>
+<tr>
+<td>Продолжение ждёт места</td>
+<td>Продолжение снимается; подтверждённая часть сохраняется в результате</td>
+</tr>
+</tbody>
+</table></div>
+<p>При истечении срока действует тот же договор памяти. Для полного завершения
+остановки линии сначала запретите новые запуски, отмените её группы и продолжайте
+обслуживание до их итоговых уведомлений. Не очищайте очередь без уведомлений.
+Если прямо используете <code>mbExecutorDrain</code>, сначала отмените также группы в
+<code>EXAMPLE_GROUP_WAIT_QUEUE</code>: они ещё не представлены в FIFO.</p>
+<h2 id="другой-протокол">Другой протокол</h2>
+<p>В <code>freertos_line.c</code> приведён <code>exampleProbeProtocol</code>: отправка <code>0x55</code> и ожидание
+<code>0xAA</code>. Это учебный протокол, не DiBUS. Вместо него можно передать собственную
+таблицу <code>MbExecutorProtocol</code>.</p>
+<p>Для постановки используйте <code>exampleLineSubmitOther</code>, который назначает номер
+из того же счётчика, что и группы. При полной очереди возвращается <code>false</code>;
+контекст остаётся у вызывающего кода. Повторную постановку разрешает приложение.
+Самостоятельно назначенные номера могут столкнуться с номерами групп.</p>
+<p>Пример не создаёт задачи, очередь аппаратных событий, мьютекс данных или драйвер.
+Эти объекты зависят от изделия. Исходные значения записи по-прежнему привязаны
+указателями и защищаются только на время сборки одного кадра. Готовый TX
+удерживается по договору транспорта.</p>
+<h2 id="проверка-в-изделии">Проверка в изделии</h2>
+<p>При заполненной очереди убедитесь, что приложение сохраняет продолжение группы и ставит его после освобождения места. При отмене активной передачи проверьте, что владелец линии дождался освобождения TX перед следующим заданием.</p>
+</main></div></body></html>

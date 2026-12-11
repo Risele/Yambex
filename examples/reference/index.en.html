@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration reference examples · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="integration-reference-examples">Integration reference examples</h1>
+<p><a href="index.html">Русский</a></p>
+<p>These files are outside the core’s public API. The application supplies its drivers and synchronization
+mechanisms.</p>
+<ul>
+<li><code>mb_sync_patterns.h/.c</code> contains pairs of pre-request and post-request hooks. Use
+<code>MbExampleRequestMutex</code> for direct access to primary data under a shared mutex.
+<code>MbExampleRequestSnapshot</code> illustrates using a copy when the requirements justify one. Neither adapter
+protects the entire <code>MbBase</code> instance.</li>
+<li><code>mb_tcp_accumulator.h/.c</code> assembles a TCP stream in a fixed application buffer using the MBAP length,
+without dynamic allocation.</li>
+<li><code>mb_register_tables.h</code> demonstrates descriptors, access rules, value validation and post-write
+handling.</li>
+<li><a href="../08_rx_buffer_pipeline/index.en.html">Example 08</a> reads from a ring buffer.</li>
+<li><a href="../01_minimal_registers/STM32_bare_metal/index.en.html">Example 01 for STM32</a> is a template with
+platform functions.</li>
+</ul>
+<p>Each <code>MbExampleRequestMutex</code> / <code>MbExampleRequestSnapshot</code> belongs to one port. Do not share an object
+containing <code>held</code> or <code>active</code> between concurrent requests. Separate adapters can reference one shared
+external mutex.</p>
+<p>Producer tasks must publish the complete group under the same mutex used by <code>mbExampleRequestMutexPre</code> /
+<code>mbExampleRequestMutexPost</code>. If the mutex is held, the pre-request hook returns <code>0x06</code>. The lock also
+covers sending and completion handlers. Callbacks within a request must not reacquire it. The map refers
+to named fields in the original structures. No separate byte array with request-dependent meaning is
+required.</p>
+<p>For two interfaces that write shared data, enable <code>MB_FEATURE_WRITE_GUARD</code> and use the core’s
+<code>MbWriteGuard</code>. Bind one shared object to both <code>MbBase</code> instances. If atomic acquisition fails, the
+second request receives <code>0x06</code>. This mechanism does not protect reads or concurrent entry into one
+<code>MbBase</code>. The write guard controls admission and the data mutex protects shared values. Do not have both
+the guard and request hook acquire the same nonrecursive mutex. See
+<a href="../../docs/en/02-integration-model.html">integration model</a>.</p>
+<h2 id="static-freertos-mutex">Static FreeRTOS mutex</h2>
+<p><code>mb_freertos_mutex.h/.c</code> uses <code>xSemaphoreCreateMutexStatic</code>. Enable <code>configUSE_MUTEXES</code> and
+<code>configSUPPORT_STATIC_ALLOCATION</code>. Initialize one <code>MbExampleFreeRtosMutex</code> before starting its users and
+check the result. For Slave, pass <code>mbExampleFreeRtosTryLock</code> and <code>mbExampleFreeRtosUnlock</code> to a separate
+<code>MbExampleRequestMutex</code> for each port, using the same <code>ctx</code> pointer. For Master, use
+<code>mbExampleFreeRtosMasterTryLock</code> and the same release function. Add adapter functions if the context
+also contains data.</p>
+<p>All producers must use the same mutex. Use a mutex for this purpose rather than a binary semaphore. A
+zero-wait acquisition by itself does not trigger priority inheritance. Do not hold the mutex during RTU
+reception or device polling. Avoid spinning on a failed acquisition. Do not call these functions from an
+ISR. Release only after successful acquisition.</p>
+<p>The table example uses <code>MB_TABLE(Type, name)</code> for data and rules. Its ordinary save flags assume one
+owner. For concurrent access, protect setting bits and taking and clearing them. <code>PREVALIDATE</code> applies
+within a single request. <a href="../../docs/en/technical/integration-boundaries.html">Detailed requirements</a>.</p>
+<h2 id="selecting-mutexes-by-address-range">Selecting mutexes by address range</h2>
+<p><code>mb_range_mutex.h/.c</code> demonstrates <code>mbDescribeRequestAccess</code>. The application supplies a
+<code>MbExampleDataGroup</code> array with the address space, inclusive address bounds and acquire and release
+callbacks. This ordinary application table requires directly addressable memory. Group address ranges
+can overlap, but each entry must represent a separate mutex. Do not acquire the same nonrecursive mutex
+twice.</p>
+<p>Use the same group order for all ports. Give each port its own <code>MbExampleRangeMutex</code> initialized with
+<code>held=0</code>. The example supports 1 to 32 groups. Install <code>mbExampleRangeMutexPre</code> and
+<code>mbExampleRangeMutexPost</code> as a pair. Data producers must use the same acquisition order. A request
+spanning two groups acquires both mutexes. If the second acquisition fails, the post-request hook
+releases the first. For a custom function without a descriptor, the example acquires all groups. To
+refine this policy, parse the custom function in the application.</p>
+<p>Acquire callbacks must return without waiting for the resource. Keep <code>send_func</code> short as well. Accept
+the complete reply into transport-owned memory without waiting or report failure. Copying into a network
+stack does not by itself prevent an internal wait.
+<a href="../../docs/en/technical/request-access.html">Full contract</a>.</p>
+</main></div></body></html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master API reference · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="master-api-reference">Master API reference</h1><details><summary>In this chapter</summary><ul><li><a href="#single-operation-core">Single-operation core</a></li><li><a href="#reply-fields">Reply fields</a></li><li><a href="#groups-and-plans">Groups and plans</a></li><li><a href="#queue">Queue</a></li><li><a href="#static-freertos-queue">Static FreeRTOS queue</a></li><li><a href="#periodic-polling">Periodic polling</a></li><li><a href="#device-discovery">Device discovery</a></li></ul></details>
+<p><a href="../ru/master-api.html">Русский</a></p>
+<p>The function families below are grouped by application task. Search this page for a type or function
+name. <a href="master-configuration.html">Build requirements</a>.</p>
+<h2 id="single-operation-core">Single-operation core</h2>
+<p><code>MB_FEATURE_MASTER</code> enables <code>MbMaster</code>, <code>MbMasterEndpoint</code>, <code>MbMasterRequest</code> and <code>MbMasterResult</code>. The
+<code>path</code> field identifies the path selected by the application. Specify core time intervals in
+microseconds.</p>
+<div aria-labelledby="single-operation-core" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Call</th>
+<th scope="col">Requirements and result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mbMasterInit</code></td>
+<td>Allocate an instance and nonoverlapping buffers for its entire lifetime. Allow at least 8 bytes for TX. For RTU, allocate at least 5 bytes for RX and enough space for the entire expected reply. For TCP, you can pass <code>NULL, 0</code> in place of a separate RX. Check the return code.</td>
+</tr>
+<tr>
+<td><code>mbMasterStart</code>, <code>mbMasterStartPdu</code></td>
+<td>Start the operation on an idle instance. Express <code>quantity</code> in bits or registers. Supply write data in wire byte order. After accepting a standard request, the core stores the frame in TX.</td>
+</tr>
+<tr>
+<td><code>mbMasterStartCustom</code></td>
+<td>Requires <code>MB_FEATURE_MASTER_CUSTOM_FUNCTIONS</code>. Keep the function descriptor and context valid until the result is released and recovery is complete.</td>
+</tr>
+<tr>
+<td><code>mbMasterGetTx</code>, <code>mbMasterOnTx</code></td>
+<td>A non-null pointer pins TX. Save the operation number. Report the cumulative number of bytes accepted and separate flags for transmission and buffer release.</td>
+</tr>
+<tr>
+<td><code>mbMasterOnRtuRx</code>, <code>mbMasterOnTcpFrame</code></td>
+<td>Pass the operation number, actual event time and either a complete TCP frame or part of an RTU frame with boundary flags. For TCP, also check the connection generation. If the core retains the frame, check <code>mbMasterRetainsTcpFrame</code> and wait for release.</td>
+</tr>
+<tr>
+<td><code>mbMasterPoll</code>, <code>mbMasterCancel</code></td>
+<td>Service deadlines and initiate cancellation from the owner’s context. After cancellation, the driver must still release TX.</td>
+</tr>
+<tr>
+<td><code>mbMasterTakeResult</code>, <code>mbMasterReleaseResult</code></td>
+<td>A successful <code>TakeResult</code> returns the result once. Read <code>pdu</code> and <code>pdu_size</code> before calling <code>ReleaseResult</code>. Check <code>outcome</code>, <code>exception</code>, <code>uncertain_write</code> and <code>needs_recovery</code>.</td>
+</tr>
+<tr>
+<td><code>mbMasterOnTransportReady</code></td>
+<td>After restoring the transport, pass the completed operation number. If the result required recovery, wait until this step before reusing the line.</td>
+</tr>
+<tr>
+<td><code>mbMasterFunctionEnabled</code></td>
+<td>Checks whether the build supports a standard function code.</td>
+</tr>
+</tbody>
+</table></div>
+<p>At startup, <code>MB_MASTER_BUSY</code> indicates a busy instance, <code>MB_MASTER_ARGUMENT</code> an invalid argument,
+<code>MB_MASTER_CAPACITY</code> insufficient capacity and <code>MB_MASTER_UNSUPPORTED</code> an unavailable operation.
+<code>MB_MASTER_RECONNECT</code> requires a new connection. Read the outcome of an accepted operation separately.
+<a href="../MASTER_GUIDE_EN.html">Operation lifecycle</a> · <a href="../error_codes.en.html">Exceptions and results</a>.</p>
+<p><a href="../../src/yambex_master.h">Declarations in yambex_master.h</a></p>
+<pre><code class="language-c">int mbMasterInit(MbMaster *, uint8_t *tx, uint16_t tx_capacity, uint8_t *rx, uint16_t rx_capacity);
+int mbMasterStart(MbMaster *, const MbMasterEndpoint *, const MbMasterRequest *, uint32_t now_us);
+int mbMasterStartPdu(MbMaster *, const MbMasterEndpoint *, const uint8_t *, uint16_t, uint32_t now_us);
+int mbMasterStartCustom(MbMaster *, const MbMasterEndpoint *, const MbMasterCustomFunction *, const uint8_t *pdu, uint16_t size, uint32_t now_us);
+const uint8_t *mbMasterGetTx(MbMaster *, uint16_t *size, MbMasterToken *token);
+void mbMasterOnTx(MbMaster *, MbMasterToken, uint16_t cumulative_accepted, unsigned flags, int error, uint32_t event_us);
+int mbMasterOnRtuRx(MbMaster *, MbMasterToken, const uint8_t *, uint16_t, unsigned flags, uint32_t event_us);
+int mbMasterOnTcpFrame(MbMaster *, MbMasterToken, uint32_t generation, const uint8_t *, uint16_t, uint32_t event_us);
+bool mbMasterRetainsTcpFrame(const MbMaster *);
+void mbMasterPoll(MbMaster *, uint32_t now_us);
+void mbMasterCancel(MbMaster *, uint32_t now_us);
+void mbMasterOnTransportReady(MbMaster *, MbMasterToken);
+bool mbMasterTakeResult(MbMaster *, MbMasterResult *);
+int mbMasterReleaseResult(MbMaster *);
+bool mbMasterFunctionEnabled(uint8_t function);
+</code></pre>
+<h2 id="reply-fields">Reply fields</h2>
+<p>For reads, enable <code>MB_FEATURE_MASTER_FIELDS</code> or request groups. <code>mbMasterFieldsCheck</code> checks the
+descriptor and returns the required workspace size through <code>required</code>. Zero-initialize
+<code>MbMasterFieldRun</code> before the first use. After the core accepts the request, call <code>mbMasterFieldsBegin</code>.
+Keep the table and workspace valid until publication finishes. On <code>MB_FIELDS_WAITING</code>, call
+<code>mbMasterFieldsPoll</code> again. <code>mbMasterFieldsCancel</code> cancels publication. The owner completes the
+transport operation. <a href="../MASTER_FIELDS_EN.html">Timing and locking</a>.</p>
+<p><a href="../../src/yambex_master_fields.h">Declarations in yambex_master_fields.h</a></p>
+<pre><code class="language-c">int mbMasterFieldsCheck(const MbMasterField *,uint16_t count,uint8_t function, uint16_t address,uint16_t quantity,MbMasterDevice *,size_t *required);
+int mbMasterFieldsBegin(MbMasterFieldRun *,MbMaster *,MbMasterDevice *, const MbMasterField *,uint16_t count,void *workspace,size_t capacity,uint32_t expected_version);
+MbMasterFieldsStatus mbMasterFieldsPoll(MbMasterFieldRun *);
+void mbMasterFieldsCancel(MbMasterFieldRun *);
+</code></pre>
+<h2 id="groups-and-plans">Groups and plans</h2>
+<p>Requires <code>MB_FEATURE_MASTER_GROUPS</code>. <code>mbMasterProfileGroup</code> returns the descriptor address or <code>NULL</code> for
+an invalid index. Provide an array of parts for <code>mbMasterGroupPrepare</code>. An array with one slot per field
+is sufficient. Keep the plan and its parts valid until all users finish. Before the first <code>Begin</code>,
+zero-initialize <code>MbMasterGroupRun</code>. Each concurrent run requires its own workspace. With
+<code>MB_FEATURE_MASTER_STATIC_PLANS</code> enabled, <code>mbMasterGroupBeginStatic</code> selects storage for the static
+plan. After <code>mbMasterGroupStartNext</code>, service <code>mbMasterGroupPoll</code>. On <code>MB_GROUP_MORE</code>, schedule the next
+part. Pass cancellation requests to <code>mbMasterGroupCancel</code>.
+<a href="master-groups.html">Publishing results and handling errors</a>.</p>
+<p><a href="../../src/yambex_master_groups.h">Declarations in yambex_master_groups.h</a></p>
+<pre><code class="language-c">const MbMasterGroup *mbMasterProfileGroup(const MbMasterProfile *,uint16_t index);
+int mbMasterGroupPrepare(MbMasterGroupPlan *,const MbMasterGroup *,MbMasterGroupPart *,uint16_t capacity);
+int mbMasterGroupBegin(MbMasterGroupRun *,const MbMasterGroupPlan *,MbMasterDevice *, const MbMasterEndpoint *,void *workspace,size_t capacity, uint32_t expected_version,uint32_t now_us,uint32_t timeout_us);
+int mbMasterGroupBeginStatic(MbMasterGroupRun *,const MbMasterGroupPlan *,MbMasterDevice *, const MbMasterEndpoint *,void *workspace,size_t capacity, uint32_t expected_version,uint32_t now_us,uint32_t timeout_us);
+MbMasterGroupStatus mbMasterGroupStartNext(MbMasterGroupRun *,uint32_t now_us);
+MbMasterGroupStatus mbMasterGroupPoll(MbMasterGroupRun *,uint32_t now_us);
+void mbMasterGroupCancel(MbMasterGroupRun *,uint32_t now_us);
+</code></pre>
+<h2 id="queue">Queue</h2>
+<p>Enable <code>MB_FEATURE_EXECUTOR</code> to use the executor. Pass the queue and application callbacks to
+<code>mbExecutorInit</code>. <code>mbExecutorSubmit</code> reports whether the job was accepted. Keep its context valid until
+completion. <code>mbExecutorEvent</code> takes the job identifier. The owner calls <code>mbExecutorPoll</code>, manages
+cancellation of the active job and drains the queue. <a href="master-executor.html">Queue ownership</a>.</p>
+<p><a href="../../src/yambex_executor.h">Declarations in yambex_executor.h</a></p>
+<pre><code class="language-c">int mbExecutorInit(MbExecutor *,MbExecutorQueue);
+bool mbExecutorSubmit(const MbExecutorQueue *,const MbExecutorJob *);
+void mbExecutorPoll(MbExecutor *,uint32_t now_us);
+void mbExecutorEvent(MbExecutor *,uint64_t job_id,const void *);
+void mbExecutorCancelActive(MbExecutor *,uint32_t now_us);
+void mbExecutorDrain(MbExecutor *,uint32_t now_us);
+</code></pre>
+<h2 id="static-freertos-queue">Static FreeRTOS queue</h2>
+<p>With <code>MB_FEATURE_EXECUTOR_FREERTOS</code> enabled, pass the control structure, queue storage, byte capacity
+and queue depth. Keep them valid throughout operation. Call from a task with zero wait time. To service
+one group part, use <code>mbMasterGroupProtocol</code> from the
+<a href="../../src/yambex_master_executor.h">Master adapter</a>.</p>
+<p><a href="../../src/yambex_executor_freertos.h">Declarations in yambex_executor_freertos.h</a></p>
+<pre><code class="language-c">int mbExecutorFreeRtosQueue(MbExecutorQueue *out,StaticQueue_t *control, uint8_t *storage,size_t storage_size,UBaseType_t depth);
+</code></pre>
+<h2 id="periodic-polling">Periodic polling</h2>
+<p>With <code>MB_FEATURE_MASTER_POLL</code> enabled, keep the task array valid throughout the scheduler’s lifetime.
+<code>mbMasterPollerStep</code> returns the number of accepted jobs. Report completion for every accepted job,
+including cancelled jobs. Specify time in milliseconds.
+<a href="master-poll.html">Calculating the next period and requesting an extra poll</a>.</p>
+<p><a href="../../src/yambex_master_poll.h">Declarations in yambex_master_poll.h</a></p>
+<pre><code class="language-c">int mbMasterPollerInit(MbMasterPoller *,MbPollTask *,uint16_t,MbPollOffer,void *);
+uint16_t mbMasterPollerStep(MbMasterPoller *,uint64_t now_ms,uint16_t max_offers);
+void mbMasterPollerComplete(MbPollTask *,bool success,uint64_t now_ms);
+int mbMasterPollerRequest(MbPollTask *,uint64_t now_ms);
+</code></pre>
+<h2 id="device-discovery">Device discovery</h2>
+<p>With <code>MB_FEATURE_MASTER_DISCOVERY</code> enabled, pass the profile array and an external state array with one
+slot per profile. The result callback uses the reply while it is available. When stopping, wait for the
+result of any previously accepted probe. <a href="master-discovery.html">Probe requirements and status values</a>.</p>
+<p><a href="../../src/yambex_master_discovery.h">Declarations in yambex_master_discovery.h</a></p>
+<pre><code class="language-c">int mbMasterDiscoveryInit(MbMasterDiscovery *,const MbDiscoveryProfile *,uint16_t, MbDiscoveryCandidate *,const uint8_t *known,uint16_t known_count,uint8_t first,uint8_t last, uint64_t deadline_ms,uint32_t probe_cost_ms,uint32_t minimum_gap_ms, bool (*offer)(void *,uint8_t,const MbMasterRequest *),void (*found)(void *,const MbDiscoveryResult *),void *);
+void mbMasterDiscoveryStep(MbMasterDiscovery *,uint64_t now_ms);
+void mbMasterDiscoveryResult(MbMasterDiscovery *,const MbMasterResult *,uint64_t now_ms);
+void mbMasterDiscoveryPause(MbMasterDiscovery *,bool pause);
+void mbMasterDiscoveryStop(MbMasterDiscovery *);
+</code></pre>
+</main></div></body></html>

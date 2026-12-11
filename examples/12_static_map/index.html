@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единая slave-карта на C99 и C++11 · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="единая-slave-карта-на-c99-и-c11">Единая slave-карта на C99 и C++11</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BE%D0%B1%D1%8B%D1%87%D0%BD%D0%B0%D1%8F-%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B0">Обычная сборка</a></li><li><a href="#%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE%D0%B1%D1%8B%D1%87%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BF%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%B8%D1%82%D0%B5%D0%BB%D1%8F">Удаление обычного построителя</a></li><li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D0%BD%D0%BE%D1%81-%D0%B2-%D0%B8%D0%B7%D0%B4%D0%B5%D0%BB%D0%B8%D0%B5">Перенос в изделие</a></li></ul></details>
+<p><a href="index.en.html">English</a></p>
+<p>Пример использует одинаковые <code>MB_TABLE</code>, <code>MB_DEFINE_MAP</code>, <code>MB_DECLARE_MAP</code>
+и <code>MB_BIND_MAP</code> в обоих языках. В <code>device_map.cpp</code> нет обязательного C++-синтаксиса:
+его можно скомпилировать как C99, C11 или C++11 без изменения содержимого.
+Ядро и <code>main.c</code> остаются на C99.</p>
+<ul>
+<li>В C++11 постоянные таблицы автоматически становятся <code>constexpr</code>, карта
+проверяется и готовится при компиляции. При подключении остаётся <code>mbBindMap</code>.</li>
+<li>В C99/C11 те же таблицы проверяет <code>mbBuildAndBindMap</code> при подключении.</li>
+<li><code>MB_TABLE_IN_RAM</code> сохраняет изменяемые таблицы и обычный построитель в обоих
+языках. На AVR также используется обычный построитель с нужным чтением памяти.</li>
+</ul>
+<p>Прямые указатели ведут к полям двух структур <code>SensorData</code>. Описаны доступ,
+проверки значений, широковещательный диапазон и обработчик записи. Упаковка
+структур и копия данных не требуются. Длина Modbus и физический шаг структур
+не смешиваются.</p>
+<p><code>main.c</code> подменяет транспорт функцией копирования ответа. Он читает два поля,
+записывает регистр <code>65535</code> и проверяет отказ недопустимой записи. Успех возвращает
+<code>0</code>. Драйверов UART и запуска STM32 здесь нет.</p>
+<h2 id="обычная-сборка">Обычная сборка</h2>
+<p>Во всех единицах задайте пути <code>src</code>, <code>examples/12_static_map</code> и
+<code>YAMBEX_PROJECT_CONFIG_HEADER=static_map_config.h</code>. По умолчанию профиль
+не включает <code>MB_STATIC_MAP_ONLY</code>, поэтому оба языка карты допустимы.</p>
+<p>Компилируйте как C99 или C11:</p>
+<pre><code class="language-text">src/yambex.c
+src/mb_crc.c
+src/mb_frame.c
+src/mb_map.c
+src/mb_register_pipeline.c
+src/mb_bit_pipeline.c
+src/mb_access.c
+examples/12_static_map/main.c
+</code></pre>
+<p>Для подготовки при компиляции соберите <code>device_map.cpp</code> как C++11 и соедините
+все объектные файлы. Стандартная библиотека C++ для карты не требуется.
+Для исключительно C99 задайте язык C этому файлу (<code>gcc -x c -std=c99</code>) или
+переименуйте его в <code>.c</code>. Второе описание таблиц не нужно. Содержание файла
+и вызов <code>MB_BIND_MAP</code> остаются теми же.</p>
+<p>В IAR выберите Cortex-M4 и нужный язык файла карты. Сохраняйте настройки
+изделия для запуска, памяти, аппаратной плавающей точки и проверки ошибок.
+Один лишь дефайн не выбирает язык компилятора.</p>
+<h2 id="удаление-обычного-построителя">Удаление обычного построителя</h2>
+<p>Если все карты изделия подготовлены при компиляции, включите
+<code>MB_STATIC_MAP_ONLY</code> в общем заголовке конфигурации. В списке выше замените
+<code>mb_map.c</code> на <code>mb_map_runtime.c</code>. Файл карты в этом режиме должен компилироваться
+как C++11 с постоянными прямо адресуемыми таблицами. C-файлы ядра и <code>main.c</code>
+по-прежнему допустимы. Опция должна быть одинаковой во всех единицах.</p>
+<h2 id="перенос-в-изделие">Перенос в изделие</h2>
+<p>Замените демонстрационные данные и адреса на карту изделия. В общем заголовке
+сохраните <code>MB_DECLARE_MAP(deviceMap)</code>: он обеспечивает совместимое связывание
+функции подключения. После успешного <code>mbInit</code> проверьте результат
+<code>MB_BIND_MAP(&amp;mb, deviceMap)</code>. Внутренняя переменная карты не экспортируется.</p>
+<p>Выполняйте подключения до начала обмена всех экземпляров с этой картой.
+В C99 и RAM-режиме каждый вызов перестраивает общие метаданные; повторное
+подключение требует остановить их пользователей.</p>
+<p>Пример однопоточный. В изделии общий мьютекс соблюдают все производители данных
+и обработчики Modbus. <code>configurationWritten</code> только увеличивает счётчик;
+сохранение во Flash и передача фонового события относятся к приложению.
+Постоянная карта не заменяет синхронизацию.</p>
+<p>Полный договор: <a href="../../docs/ru/technical/static-map-profile.html">единое описание карты</a>.</p>
+</main></div></body></html>

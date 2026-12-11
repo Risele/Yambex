@@ -1,0 +1,34 @@
+@startuml
+title Master: чтение регистров по RTU
+hide footbox
+actor "Владелец линии" as owner
+participant "Ядро Master" as master
+participant "Драйвер RTU" as driver
+participant "Устройство" as slave
+owner -> master : mbMasterStart(...), FC03
+owner -> master : mbMasterGetTx(...)
+master --> owner : кадр, размер и номер операции
+owner -> driver : передать кадр
+driver -> slave : запрос FC03
+driver --> owner : отправка завершена, буфер освобождён
+owner -> master : mbMasterOnTx(...)
+note over owner, master
+  MB_MASTER_TX_SENT и MB_MASTER_TX_RELEASED
+  можно сообщить раздельно.
+end note
+alt получен ответ в срок
+  slave --> driver : данные FC03 или исключение
+  driver --> owner : принятые байты и время события
+  owner -> master : mbMasterOnRtuRx(...)
+else ответа нет до истечения срока
+  owner -> master : mbMasterPoll(..., now_us)
+end
+owner -> master : mbMasterTakeResult(...)
+master --> owner : MbMasterResult
+owner -> owner : проверить outcome; при успехе прочитать pdu
+owner -> master : mbMasterReleaseResult(...)
+opt результат требует восстановления линии
+  owner -> driver : восстановить транспорт
+  owner -> master : mbMasterOnTransportReady(..., token)
+end
+@enduml

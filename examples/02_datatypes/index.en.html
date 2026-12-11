@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02. Data types · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="02-data-types">02. Data types</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#modbus-map">Modbus map</a></li><li><a href="#directories">Directories</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#building-on-a-desktop-computer">Building on a desktop computer</a></li><li><a href="#expected-result">Expected result</a></li><li><a href="#transport-notes">Transport notes</a></li><li><a href="#limitations">Limitations</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>One Holding Registers map exposes several data types:</p>
+<ul>
+<li><code>MB_TYPE_UINT8</code>;</li>
+<li><code>MB_TYPE_UINT16</code>;</li>
+<li><code>MB_TYPE_UINT32</code>;</li>
+<li><code>MB_TYPE_FLOAT</code>;</li>
+<li><code>MB_TYPE_STRING</code>;</li>
+<li>a user-defined structure, <code>PressureTriple</code>.</li>
+</ul>
+<p>The desktop program implements the structure as a Yambex user-defined type. <code>PC/yambex_user_types.h</code>
+contains the structure, conversion functions and <code>YAMBEX_USER_TYPES</code> entry. The library generates the
+type enumeration, <code>MbValue</code> and conversion dispatch.</p>
+<h2 id="modbus-map">Modbus map</h2>
+<div aria-labelledby="modbus-map" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col" style="text-align:right">Length</th>
+<th scope="col">Type</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td style="text-align:right">1</td>
+<td><code>MB_TYPE_UINT8</code></td>
+<td>Device mode</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td style="text-align:right">1</td>
+<td><code>MB_TYPE_UINT16</code></td>
+<td>Pressure in kPa</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td style="text-align:right">2</td>
+<td><code>MB_TYPE_UINT32</code></td>
+<td>Pulse counter</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td style="text-align:right">2</td>
+<td><code>MB_TYPE_FLOAT</code></td>
+<td>Temperature</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td style="text-align:right">4</td>
+<td><code>MB_TYPE_STRING</code></td>
+<td>Device name, 8 bytes</td>
+</tr>
+<tr>
+<td><code>20</code></td>
+<td style="text-align:right">6</td>
+<td><code>MB_TYPE_EXAMPLE_PRESSURE_TRIPLE</code></td>
+<td>Three <code>float</code> pressure values</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Arduino versions use the built-in types in the first five entries. For a custom type, pass the same
+<code>YAMBEX_USER_TYPES_HEADER</code> to both the sketch and the library core.</p>
+<h2 id="directories">Directories</h2>
+<div aria-labelledby="directories" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Directory</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Complete example, including the user-defined structure</td>
+</tr>
+<tr>
+<td><code>Arduino_AVR</code></td>
+<td>Built-in types on Arduino AVR</td>
+</tr>
+<tr>
+<td><code>Arduino_STM32</code></td>
+<td>Built-in types on Arduino STM32</td>
+</tr>
+<tr>
+<td><a href="STM32_bare_metal/index.en.html">STM32_bare_metal</a></td>
+<td>C template using built-in types</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><a href="../../docs/en/03-register-model.html">../../docs/ru/03-register-model.md</a></li>
+<li><a href="../../docs/en/04-data-types-and-callbacks.html">../../docs/ru/04-data-types-and-callbacks.md</a></li>
+<li><a href="../../docs/en/06-configuration.html">../../docs/ru/06-configuration.md</a></li>
+</ul>
+<h2 id="building-on-a-desktop-computer">Building on a desktop computer</h2>
+<p>Run these Bash commands from the package root.</p>
+<pre><code class="language-bash">mkdir -p build
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/yambex.c \
+  -o build/yambex_02_datatypes.o
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_frame.c \
+  -o build/mb_frame_02_datatypes.o
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_map.c \
+  -o build/mb_map_02_datatypes.o
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_bit_pipeline.c \
+  -o build/mb_bit_pipeline_02_datatypes.o
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_register_pipeline.c \
+  -o build/mb_register_pipeline_02_datatypes.o
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_access.c \
+  -o build/mb_access_02_datatypes.o
+gcc -Wall -Wextra -std=c11 -Iexamples/02_datatypes/PC -Isrc \
+  -c examples/02_datatypes/PC/pc_example_transport.c \
+  -o build/pc_example_transport_02.o
+g++ -Wall -Wextra -std=c++11 -Iexamples/02_datatypes/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  examples/02_datatypes/PC/datatypes_pc.cpp \
+  build/yambex_02_datatypes.o build/mb_frame_02_datatypes.o build/mb_map_02_datatypes.o \
+  build/mb_bit_pipeline_02_datatypes.o build/mb_register_pipeline_02_datatypes.o build/mb_access_02_datatypes.o \
+  build/pc_example_transport_02.o \
+  -o build/02_datatypes_pc
+build/02_datatypes_pc
+</code></pre>
+<p>Set <code>YAMBEX_USER_TYPES_HEADER</code> when compiling both the core and the example. All translation units must
+see the same type catalog.</p>
+<p>The application must implement <code>yambexPressureTripleCodec(...)</code> in <code>yambex_user_types.h</code>. The catalog
+associates it with <code>PressureTriple</code>. The library cannot infer the wire byte order of each field from a C
+structure. The permutation in this example is reversible, so the catalog uses one conversion function
+for both directions.</p>
+<h2 id="expected-result">Expected result</h2>
+<p>The desktop example prints replies for built-in types and the custom <code>PressureTriple</code> structure. It then
+writes the entire structure through a direct <code>value_ptr</code> entry and changes a separate scalar pressure
+register. The final lines should show:</p>
+<ul>
+<li><code>pressure after write=1200</code>;</li>
+<li><code>pressure triple after write: 2.50 2.00 0.50</code>.</li>
+</ul>
+<h2 id="transport-notes">Transport notes</h2>
+<p>For Arduino and STM32, the UART code shows where to receive bytes, detect a frame boundary and call
+<code>mbProcessFrame(...)</code>. Select the pins, UART and inter-byte gap for your board and line speed.</p>
+<h2 id="limitations">Limitations</h2>
+<p>This example binds one custom structure with a direct pointer. The register model guide shows how to use
+<code>HREG_A(...)</code> and related macros for scalar arrays. A separate example uses callbacks, offsets and a
+custom type for an array of structures. See
+<a href="../07_struct_array_callbacks/index.en.html">../07_struct_array_callbacks/README.md</a>. Use <code>HREG_A(...)</code>
+only for scalar arrays.</p>
+</main></div></body></html>

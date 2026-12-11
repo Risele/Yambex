@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Slave map in C99 and C++11 · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="one-slave-map-in-c99-and-c11">One Slave map in C99 and C++11</h1><details><summary>In this chapter</summary><ul><li><a href="#standard-build">Standard build</a></li><li><a href="#omitting-the-runtime-builder">Omitting the runtime builder</a></li><li><a href="#integrating-into-a-product">Integrating into a product</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<p>Both languages use the same <code>MB_TABLE</code>, <code>MB_DEFINE_MAP</code>, <code>MB_DECLARE_MAP</code> and <code>MB_BIND_MAP</code> definitions.
+<code>device_map.cpp</code> requires no C++-specific syntax. Compile the same file as C99, C11 or C++11. The core
+and <code>main.c</code> remain in C99.</p>
+<ul>
+<li>In C++11, static tables automatically become <code>constexpr</code> and the compiler validates and prepares the
+map. Only <code>mbBindMap</code> remains for binding.</li>
+<li>In C99/C11, <code>mbBuildAndBindMap</code> checks the same tables at binding.</li>
+<li><code>MB_TABLE_IN_RAM</code> selects writable tables and the ordinary builder in both languages. On AVR, the
+ordinary builder uses the appropriate table read method.</li>
+</ul>
+<p>Direct pointers refer to fields in two <code>SensorData</code> structures. The map defines access, value checks, a
+broadcast range and a post-write handler. No structure packing or data copy is required. The Modbus
+width is independent of the native structure stride.</p>
+<p><code>main.c</code> substitutes a reply-copy callback for the transport. It reads two fields, writes register
+<code>65535</code> and checks rejection of an invalid write. Success returns <code>0</code>. The example includes neither UART
+drivers nor STM32 startup code.</p>
+<h2 id="standard-build">Standard build</h2>
+<p>Pass <code>src</code>, <code>examples/12_static_map</code> and <code>YAMBEX_PROJECT_CONFIG_HEADER=static_map_config.h</code> paths to all
+translation units. The default profile omits <code>MB_STATIC_MAP_ONLY</code>. Either map source language is valid.</p>
+<p>Compile as C99 or C11:</p>
+<pre><code class="language-text">src/yambex.c
+src/mb_crc.c
+src/mb_frame.c
+src/mb_map.c
+src/mb_register_pipeline.c
+src/mb_bit_pipeline.c
+src/mb_access.c
+examples/12_static_map/main.c
+</code></pre>
+<p>For compile-time preparation, build <code>device_map.cpp</code> as C++11 and link all object files. The map does not require the C++ standard library. For an C99-only build, set the source language to C (<code>gcc -x c -std=c99</code>) or rename the file to <code>.c</code>. No second set of tables is needed. The file contents and <code>MB_BIND_MAP</code> call stay the same.</p>
+<p>In IAR, select Cortex-M4 and the required language for the map file. Retain the device’s startup,
+memory, hardware floating-point and diagnostic settings. A macro definition alone does not select the
+compiler language.</p>
+<h2 id="omitting-the-runtime-builder">Omitting the runtime builder</h2>
+<p>If all device maps are prepared at compile time, enable <code>MB_STATIC_MAP_ONLY</code> in the common configuration
+header. In the list above, replace <code>mb_map.c</code> with <code>mb_map_runtime.c</code>. In this mode, compile the map
+file as C++11 with static, directly addressable tables. The core C files and <code>main.c</code> can still be
+compiled as C. Use the same option in all translation units.</p>
+<h2 id="integrating-into-a-product">Integrating into a product</h2>
+<p>Replace the demonstration data and addresses with the device map. Keep <code>MB_DECLARE_MAP(deviceMap)</code> in
+the shared header for compatible linkage of the binding function. After <code>mbInit</code> succeeds, check the
+result of <code>MB_BIND_MAP(&amp;mb, deviceMap)</code>. The internal map object is not exported.</p>
+<p>Bind all instances that use the map before communication starts. In C99 and RAM modes, each call
+rebuilds shared metadata. Stop all users before rebinding.</p>
+<p>The example is single-threaded. On the device, all data producers and Modbus handlers must use the
+shared mutex. <code>configurationWritten</code> only increments a counter. The application handles flash writes and
+delivery of background events. A static map still needs data synchronization.</p>
+<p>For the full contract, see <a href="../../docs/en/technical/static-map-profile.html">shared map definition</a>.</p>
+</main></div></body></html>

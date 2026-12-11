@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Документация Yambex 1.0.0 · Yambex</title><link rel="stylesheet" href="guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="документация-yambex-100">Документация Yambex 1.0.0</h1>
+<p><a href="index.en.html">English</a></p>
+<p>При первом знакомстве начните с введения, затем выполните быстрый старт для своей роли. Каждый быстрый старт содержит команды сборки и ожидаемый результат. Для справки выберите тему в таблицах ниже.</p>
+<h2 id="первое-подключение">Первое подключение</h2>
+<div aria-labelledby="первое-подключение" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Глава</th>
+<th scope="col">Что вы узнаете</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/ru/00-overview.html">Как устроен обмен</a></td>
+<td>Выберите роль и свяжите адрес запроса с полем приложения.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/01-quick-start.html">Первый ответ Slave</a></td>
+<td>Соберите пример на компьютере и проверьте запись и контрольное чтение.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/01-master-quick-start.html">Первый запрос Master</a></td>
+<td>Прочитайте 15 регистров и получите исключение в отдельном опыте.</td>
+</tr>
+<tr>
+<td><a href="docs/UML_DIAGRAMS.html">UML-диаграммы обмена</a></td>
+<td>Проследите обработку запроса, владение буфером и действия при отказе.</td>
+</tr>
+<tr>
+<td><a href="docs/USER_GUIDE_RU.html">Маршруты чтения</a></td>
+<td>Перейдите от первого обмена к своему изделию или найдите причину отказа.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="карта-и-запись-slave">Карта и запись Slave</h2>
+<div aria-labelledby="карта-и-запись-slave" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Глава</th>
+<th scope="col">Что вы узнаете</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/ru/03-register-model.html">Карта и адресация</a></td>
+<td>Разместите поля, массивы и диапазоны в четырёх областях Modbus.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/04-data-types-and-callbacks.html">Представление данных</a></td>
+<td>Определите ширину, порядок байтов, вид строки и прикладной тип.</td>
+</tr>
+<tr>
+<td><a href="docs/CONTEXT_GUIDE_RU.html">Прямой доступ и функции приложения</a></td>
+<td>Выберите привязку, контекст и обработку частичных записей.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/05-access-and-validation.html">Доступ и проверка значений</a></td>
+<td>Определите, кто может менять поле и какие значения разрешены.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/write-policies.html">Политики записи</a></td>
+<td>Предскажите состояние полей при отказе и рассчитайте ёмкость окна.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/08-post-write-handlers.html">Завершение записи</a></td>
+<td>Подключите действия после записи и разберите значение success.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/11-custom-function-codes.html">Прикладные команды</a></td>
+<td>Задайте собственную команду и обработайте её результат.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="опрос-устройств-master">Опрос устройств Master</h2>
+<div aria-labelledby="опрос-устройств-master" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Глава</th>
+<th scope="col">Что вы узнаете</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/MASTER_GUIDE_RU.html">Одна операция</a></td>
+<td>Передайте запрос, обработайте ответ, отмену или истечение срока.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/master-configuration.html">Настройка Master</a></td>
+<td>Выберите модули, типы и размещение описателей.</td>
+</tr>
+<tr>
+<td><a href="docs/MASTER_FIELDS_RU.html">Поля одного ответа</a></td>
+<td>Опубликуйте значения и метаданные под защитой.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/master-groups.html">Группы запросов</a></td>
+<td>Подготовьте план и выберите момент публикации.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/master-executor.html">Очередь линии</a></td>
+<td>Передавайте задания исполнителю и обрабатывайте продолжения.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/master-poll.html">Периодический опрос</a></td>
+<td>Рассчитайте следующее время запуска.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/master-discovery.html">Обнаружение устройств</a></td>
+<td>Сопоставьте ответы устройств с профилями.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="подключение-к-прошивке">Подключение к прошивке</h2>
+<div aria-labelledby="подключение-к-прошивке" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Глава</th>
+<th scope="col">Что вы узнаете</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/ru/02-integration-model.html">Общие данные и несколько портов</a></td>
+<td>Определите срок жизни контекста и буферов, границы захвата мьютекса.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/09-rtu-stream-check.html">Транспорт RTU</a></td>
+<td>Соберите кадр и передайте события последовательной линии.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/tcp-integration.html">Транспорт TCP</a></td>
+<td>Выделите кадр из потока и сохраните остаток.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/07-platforms.html">От компьютера к плате</a></td>
+<td>Выберите адаптер для своей платформы.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/technical/request-access.html">Выбор защиты для запроса</a></td>
+<td>Получите область и диапазон для захвата нужных мьютексов.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="справочники-и-проверка">Справочники и проверка</h2>
+<div aria-labelledby="справочники-и-проверка" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Глава</th>
+<th scope="col">Что вы узнаете</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/SPECIFICATION.html">Функции и ограничения</a></td>
+<td>Найдите диапазон, формат ответа и пределы обработки.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/06-configuration.html">Настройки Slave и общей части</a></td>
+<td>Найдите условия включения и действие параметра.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/slave-api.html">Интерфейс Slave</a></td>
+<td>Найдите объявление функции и условия вызова.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/master-api.html">Интерфейс Master</a></td>
+<td>Уточните состояние операции, аргументы, владение и результат.</td>
+</tr>
+<tr>
+<td><a href="docs/error_codes.html">Коды исключений</a></td>
+<td>Определите, какой результат получил клиент или транспорт.</td>
+</tr>
+<tr>
+<td><a href="docs/registers/REGISTER_CAPABILITIES_RU.html">Строки таблиц</a></td>
+<td>Выберите макрос для нужной области и типа доступа.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/technical/static-map-profile.html">Постоянная карта</a></td>
+<td>Определите, когда компилятор или приложение подготовит карту.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/technical/x-macro.html">Поле и правила в одной строке</a></td>
+<td>Совместите описание данных и правил в одном списке.</td>
+</tr>
+<tr>
+<td><a href="examples/index.html">Указатель примеров</a></td>
+<td>Найдите программу по задаче и сверьте ожидаемый результат.</td>
+</tr>
+<tr>
+<td><a href="docs/ru/practice/09-testing-and-diagnostics.html">Диагностика обмена</a></td>
+<td>Перейдите от наблюдаемого признака к проверке причины.</td>
+</tr>
+</tbody>
+</table></div>
+</main></div></body></html>

@@ -1,0 +1,26 @@
+@startuml
+title Addressed register read FC03 / FC04
+start
+:Frame and function code already validated;
+:Pre-request hook and service state;
+if (Request admitted?) then (yes)
+  :Check request format, map and range;
+  :Apply access rules and fill holes as configured;
+  if (Checks passed?) then (yes)
+    :Read through the getter or pointer;
+    if (Read succeeded?) then (yes)
+      :Convert the requested words and append them to the reply;
+    else (no)
+      :Prepare an exception;
+    endif
+  else (no)
+    :Prepare an exception;
+  endif
+else (no)
+  :Prepare an exception;
+endif
+:For an addressed request, build the reply and attempt to send it;
+:Post-request hook;
+:Return MbProcessResult;
+stop
+@enduml

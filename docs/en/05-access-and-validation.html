@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access control and value validation · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="access-control-and-value-validation">Access control and value validation</h1><details><summary>In this chapter</summary><ul><li><a href="#access-levels">Access levels</a></li><li><a href="#access-rules">Access rules</a></li><li><a href="#repeating-rule-entries">Repeating rule entries</a></li><li><a href="#behavior-on-denial">Behavior on denial</a></li><li><a href="#access-timeouts">Access timeouts</a></li><li><a href="#holding-register-validation">Holding Register validation</a></li><li><a href="#coil-validation">Coil validation</a></li><li><a href="#validation-order-and-error-codes">Validation order and error codes</a></li><li><a href="#service-state-and-disabled-checks">Service state and disabled checks</a></li><li><a href="#request-boundaries-and-concurrent-access">Request boundaries and concurrent access</a></li><li><a href="#check-order-for-one-value">Check order for one value</a></li></ul></details>
+<p><a href="../ru/05-access-and-validation.html">Русский</a></p>
+<p>Access control determines whether a request can read or write an address range. Value validation
+determines whether the requested data can be applied. The application authenticates the party accessing
+the device. Yambex adds no authentication exchange to Modbus.</p>
+<h2 id="access-levels">Access levels</h2>
+<p>The current read and write levels are independent and lie within <code>0..MB_ACCESS_LEVEL_MAX</code>. Without a
+rule, the range is accessible at level <code>0</code>. The application assigns the levels:</p>
+<pre><code class="language-c">mbSetReadAccessLevel(&amp;g_mb, 1);
+mbSetWriteAccessLevel(&amp;g_mb, 2);
+</code></pre>
+<p>Assign levels in the context that owns <code>MbBase</code> or under a lock used for every access to that instance.
+Do not change access conditions during a multi-value write that has already passed preliminary
+validation.</p>
+<p><code>RO</code> and <code>ReadOnly</code> denote <code>MB_ACCESS_LEVEL_READ_ONLY</code>, a special flag. They prohibit writes at every
+current level and are valid only in the write argument. Value <code>15</code> is reserved for this flag. The
+highest ordinary level is <code>14</code>.</p>
+<pre><code class="language-c">AREG(10, 2, 1, RO)
+ABIT(20, 4, 0, ReadOnly)
+</code></pre>
+<h2 id="access-rules">Access rules</h2>
+<p>Holding Registers and Input Registers use <code>MbRegAccessRule</code>:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbRegAccessRule g_holding_access[] MB_TABLE_POST = {
+    AREG(10, 2, 1, 2),
+};
+</code></pre>
+<p><code>AREG(first_addr, reg_count, read_level, write_level)</code> specifies the start address, register count and
+minimum read and write levels. Input Registers ignore the write level.</p>
+<p>Use <code>MbBitAccessRule</code> for Coils and Discrete Inputs:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbBitAccessRule g_coil_access[] MB_TABLE_POST = {
+    ABIT(0, 8, 0, 1),
+};
+</code></pre>
+<p><code>ABIT(...)</code> uses the same fields, with the length expressed in bits. Sort rules by address and keep them
+disjoint. The data table must cover each rule in full. To bind a separate access table:</p>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+
+mbTableRefsSetHoldingRegs(&amp;refs, MB_TABLE_ARRAY(g_holdings), NULL, 0u, NULL, 0u);
+mbTableRefsSetHoldingRegAccess(&amp;refs, g_holding_access);
+</code></pre>
+<p>The final <code>NULL, 0u</code> pair indicates that there are no value rules. Alternatively, supply all tables to
+the category binding function, as shown below.</p>
+<h2 id="repeating-rule-entries">Repeating rule entries</h2>
+<p>For a rule repeated at a fixed stride, use:</p>
+<pre><code class="language-c">MB_RULE_REPEAT(count, rule_macro, addr, width, step, ...)
+</code></pre>
+<p>The macro generates <code>count</code> ordinary entries. Entry <code>i</code> starts at <code>addr + i * step</code>. Each entry has
+length <code>width</code>. The remaining arguments pass directly to the original rule macro. Measure <code>width</code> and
+<code>step</code> in addresses of the selected Modbus address space, independently of byte or structure counts. For
+example:</p>
+<pre><code class="language-c">/* Access to ranges 100..101, 104..105, ..., 120..121. */
+MB_RULE_REPEAT(6, AREG, 100, 2, 4, 0, 1),
+
+/* Validate six float values at addresses 50, 52, ..., 60. */
+MB_RULE_REPEAT(6, VREG_RANGE_F, 50, 2, 2, 0.0f, 100.0f),
+
+/* Three two-bit Coil ranges at addresses 0, 4 and 8. */
+MB_RULE_REPEAT(3, ABIT, 0, 2, 4, 0, 1),
+MB_RULE_REPEAT(3, VCOIL_MASK, 0, 2, 4, 3u),
+</code></pre>
+<p>Put each fragment in the table for its entry type. If one rule already covers a contiguous range, use
+one entry. For example, <code>AREG(38, 6, 0, 1)</code> covers six consecutive registers with the same access
+conditions. Repetition shortens the source. It does not reduce descriptor storage.</p>
+<div aria-labelledby="repeating-rule-entries" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Table</th>
+<th scope="col">Entry macro</th>
+<th scope="col">Repetition method</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Access</td>
+<td><code>AREG</code>, <code>ABIT</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Register validation</td>
+<td><code>VREG</code>, all <code>VREG_RANGE_*</code> variants, <code>VREG_LIST_REF*</code>, <code>VREG_MASK*</code>, <code>VREG_USER</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Coil validation</td>
+<td><code>VCOIL</code>, <code>VCOIL_USER</code>, <code>VCOIL_MASK</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>After a write</td>
+<td><code>MB_REG_POST_WRITE</code>, <code>MB_COIL_POST_WRITE</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Broadcast permissions</td>
+<td><code>MB_BROADCAST_REG</code>, <code>MB_BROADCAST_COIL</code></td>
+<td><code>MB_RANGE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Callbacks with different contexts and other entries</td>
+<td>Application macro with <code>index</code> as its first argument</td>
+<td><code>MB_TABLE_REPEAT</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For macros that take only a range start and length, use the form without extra arguments:</p>
+<pre><code class="language-c">MB_RANGE_REPEAT(count, rule_macro, addr, width, step)
+
+/* Allow addresses 100, 102 and 104. Exclude the gaps. */
+MB_RANGE_REPEAT(3, MB_BROADCAST_REG, 100, 1, 2),
+MB_RANGE_REPEAT(3, MB_BROADCAST_COIL, 0, 1, 2),
+</code></pre>
+<p>Post-write rules use the same repetition pattern:</p>
+<pre><code class="language-c">MB_RULE_REPEAT(6, MB_REG_POST_WRITE, 100, 2, 4, MB_POST_MASK(0)),
+MB_RULE_REPEAT(3, MB_COIL_POST_WRITE, 0, 2, 4, MB_POST_MASK(1)),
+</code></pre>
+<p>Repeating a mask does not allocate new callback table slots. If several rules in one request select the
+same handler, the core calls it once. For different contexts or masks, use indexed repetition:</p>
+<pre><code class="language-c">#define DEVICE_HANDLER(index, states) \
+    MB_POST_HANDLER(save_device, &amp;(states)[index])
+static MB_TABLE_PRE MbPostWriteHandlerItem handlers[] MB_TABLE_POST = {
+    MB_TABLE_REPEAT(6, DEVICE_HANDLER, deviceStates),
+};
+#undef DEVICE_HANDLER
+
+#define DEVICE_POST(index, base) \
+    MB_REG_POST_WRITE((base) + 2u * (index), 2, MB_POST_MASK(index))
+static MB_TABLE_PRE MbRegPostWriteRule post_rules[] MB_TABLE_POST = {
+    MB_TABLE_REPEAT(6, DEVICE_POST, 100),
+};
+#undef DEVICE_POST
+</code></pre>
+<p>Here <code>save_device</code> has signature <code>MbPostWriteHandler</code> and <code>deviceStates</code> is an array of at least six
+application contexts. <code>MB_TABLE_REPEAT(count, row, ...)</code> invokes <code>row(index, ...)</code> for indices <code>0</code>
+through <code>count - 1</code>. Pass at least one additional argument. If none is needed, pass <code>0u</code>. An expansion
+can contain a direct pointer or several ordinary descriptors.</p>
+<p>All three forms have these requirements:</p>
+<ul>
+<li><code>count</code> must be an unsuffixed integer from <code>1</code> through <code>256</code> or a macro expanding to such an integer.
+Expressions, <code>sizeof</code>, parentheses and enumeration constants are invalid here.</li>
+<li>Follow the call with a comma as for one ordinary entry. Repetition calls cannot be nested, including
+<code>*_FIELD_A</code> inside <code>MB_TABLE_REPEAT</code>.</li>
+<li>For <code>MB_RULE_REPEAT</code> and <code>MB_RANGE_REPEAT</code>, the <code>addr</code>, <code>width</code> and <code>step</code> parameters must be integer
+constant expressions. The compiler checks the ranges before narrowing to <code>uint16_t</code>. <code>addr</code> must lie
+between <code>0</code> and <code>65535</code>. <code>width</code> and <code>step</code> must lie between <code>1</code> and <code>65535</code>. Each final address must
+be at most <code>65535</code>.</li>
+<li><code>MB_TABLE_REPEAT</code> only repeats the application macro. Check its array bounds, address arithmetic and
+entry contents. In particular, each <code>MB_POST_MASK</code> index must refer to an existing handler and fit
+<code>MB_POST_HANDLERS_MAX</code>. A repetition limit of <code>256</code> does not increase the handler count.</li>
+<li>The ordinary map checks still apply to order, overlap, data coverage and entry counts. Repetition
+neither sorts nor corrects the generated entries. Value validation ranges can overlap. Access and
+post-write rule ranges must remain disjoint within their respective tables.</li>
+<li>Enable the features required by the rules, for example <code>MB_FEATURE_POST_WRITE_HOOKS</code> and
+<code>MB_FEATURE_BROADCAST_RANGES</code>. The application must provide data consistency and synchronization.</li>
+</ul>
+<h2 id="behavior-on-denial">Behavior on denial</h2>
+<p>By default, the core returns a Modbus exception if the level is insufficient.
+<code>MB_ACCESS_DENY_READ_EXC_CODE</code> and <code>MB_ACCESS_DENY_WRITE_EXC_CODE</code> select the exception codes. With
+<code>MB_ACCESS_DENY_READ_CONST_WORD</code>, a denied read returns the configured word. With
+<code>MB_ACCESS_DENY_WRITE_IGNORE</code>, the core skips a denied write range without changing it. In this mode, a
+normal reply does not confirm that every requested address was written. Document this behavior in the
+device’s protocol map.</p>
+<p>Some examples assign an access level when a code is written to a register. This demonstrates API. The
+device application must supply its own authentication. The application defines how to grant and revoke
+access.</p>
+<h2 id="access-timeouts">Access timeouts</h2>
+<p>With <code>MB_FEATURE_ACCESS_TIMEOUT</code>, set the duration for each level:</p>
+<pre><code class="language-c">mbSetReadAccessTimeoutForLevel(&amp;g_mb, 1, 100);
+mbSetWriteAccessTimeoutForLevel(&amp;g_mb, 1, 100);
+</code></pre>
+<p>A value of <code>100</code> means 100 calls to <code>mbAccessTimeoutTick(...)</code>. It corresponds to 100 milliseconds only
+when the tick period is one millisecond. The application sets the tick period.
+<code>MB_ACCESS_TIMEOUT_INFINITE</code> equals <code>0u</code> and means that the level does not expire.</p>
+<p>The active read and write timers are independent. A level change loads its timer from the duration
+table. With a smaller <code>MB_ACCESS_LEVEL_TIMEOUT_COUNTERS</code>, higher levels can use the last available table
+slot.</p>
+<p>By default, expiry resets the affected level to <code>0</code>. <code>MB_ACCESS_TIMEOUT_EXPIRE_STEP_DOWN</code> lowers the
+level by one step, <code>3 → 2 → 1 → 0</code>. The previous level is not restored.
+<code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ</code> and <code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE</code> refresh the
+corresponding timer after a successful request. Serialize timer calls with frame processing.</p>
+<h2 id="holding-register-validation">Holding Register validation</h2>
+<p>Define rules in a <code>MbRegValidationRule</code> table:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbRegValidationRule g_holding_checks[] MB_TABLE_POST = {
+    VREG_RANGE_U(0, 1, 0u, 3000u),
+    VREG_MASK(1, 1, 0x000Fu),
+};
+</code></pre>
+<div aria-labelledby="holding-register-validation" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Macro</th>
+<th scope="col">Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VREG_RANGE_U(...)</code></td>
+<td>Unsigned value range.</td>
+</tr>
+<tr>
+<td><code>VREG_RANGE_S(...)</code></td>
+<td>Signed value range.</td>
+</tr>
+<tr>
+<td><code>VREG_RANGE_F(...)</code></td>
+<td><code>float</code> value range. A value of NaN is rejected with the rule’s exception code. NaN in either bound makes the descriptor invalid. A write returns exception 04.</td>
+</tr>
+<tr>
+<td><code>VREG_MASK(...)</code></td>
+<td>No bits outside the permitted mask are set.</td>
+</tr>
+<tr>
+<td><code>VREG_LIST_REF(...)</code></td>
+<td>Value belongs to the list.</td>
+</tr>
+<tr>
+<td><code>VREG_USER(...)</code></td>
+<td>Application callback with <code>MbRegValidationContext</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <code>_CC</code>, <code>_CO</code>, <code>_OC</code> and <code>_OO</code> range forms select inclusive (<code>C</code>) or exclusive (<code>O</code>) lower and upper
+bounds. The short forms use <code>_CC</code>. For example, <code>VREG_RANGE_U_CO(...)</code> includes the minimum and excludes
+the maximum.</p>
+<p>To bind data, access and validation tables:</p>
+<pre><code class="language-c">mbTableRefsSetHoldingRegs(&amp;refs,
+                               MB_TABLE_ARRAY(g_holdings),
+                               MB_TABLE_ARRAY(g_holding_access),
+                               MB_TABLE_ARRAY(g_holding_checks));
+</code></pre>
+<p>Sort value rules by nondecreasing <code>first_addr</code>. Value rules can overlap. The core runs matching rules in
+table order until the first failure. For an array, it checks the affected element. An absent rule adds
+no check.</p>
+<h2 id="coil-validation">Coil validation</h2>
+<p>A simple callback receives the address, context and new <code>0/1</code> value:</p>
+<pre><code class="language-c">static int check_relay(uint16_t addr, void* ctx, uint8_t value)
+{
+    AppState* app = (AppState*)ctx;
+
+    if (!app) {
+        return MB_SETTER_EXC_SLAVE_DEVICE_FAILURE;
+    }
+
+    if (addr == 0 &amp;&amp; value != 0 &amp;&amp; !app-&gt;relay_allowed) {
+        return MB_SETTER_EXC_ILLEGAL_DATA_VALUE;
+    }
+
+    return 0;
+}
+
+static MB_TABLE_PRE MbCoilValidationRule g_coil_checks[] MB_TABLE_POST = {
+    VCOIL(0, 1, check_relay),
+};
+</code></pre>
+<p><code>VCOIL_USER(...)</code> passes <code>MbCoilValidationContext</code> with fields <code>descriptor_addr</code>, <code>item_addr</code>, <code>offset</code>,
+<code>type</code>, <code>bit_count</code>, <code>value</code> and <code>user_ctx</code>. <code>VCOIL_MASK(...)</code> permits set bits only at the specified
+positions. Zero is always valid. Mask rules support widths up to 64 bits.</p>
+<p>Sort these rules by <code>first_addr</code> as well. Overlaps apply multiple checks. Binding:</p>
+<pre><code class="language-c">mbTableRefsSetCoils(&amp;refs,
+                        MB_TABLE_ARRAY(g_coils),
+                        MB_TABLE_ARRAY(g_coil_access),
+                        MB_TABLE_ARRAY(g_coil_checks));
+</code></pre>
+<h2 id="validation-order-and-error-codes">Validation order and error codes</h2>
+<p>The core checks the frame and function, then the shared write guard, pre-request hook and port service
+state. It checks structural constraints, addresses and permissions before applying values. The write
+policy determines when value checks run. In <code>PREVALIDATE</code>, validation runs without side effects before
+application. A later failure during application does not undo earlier actions.</p>
+<p>Use <code>MB_SETTER_SHOULD_VALIDATE(...)</code> for validation and <code>MB_SETTER_SHOULD_APPLY(...)</code> for state changes.
+In <code>DIRECT</code> and <code>BUFFERED</code>, both parts run in one callback invocation. For the full template, see
+<a href="04-data-types-and-callbacks.html">types and callbacks</a>.</p>
+<p>Zero indicates success. <code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> selects <code>0x03</code>.
+<code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> selects <code>0x04</code>. Other nonzero errors map according to
+<code>MB_SETTER_VALIDATION_ERROR_CODE</code>.</p>
+<h2 id="service-state-and-disabled-checks">Service state and disabled checks</h2>
+<p><code>MB_FEATURE_SERVICE_STATE</code> can temporarily block requests on a port before data access.
+<code>MB_SERVICE_STATE_BUSY</code> returns <code>0x06</code>. <code>MB_SERVICE_STATE_ACKNOWLEDGE</code> returns <code>0x05</code>. An RTU broadcast
+request changes no data and receives no reply. This mechanism neither assigns an access level nor
+replaces the shared <code>MbWriteGuard</code>.</p>
+<p><code>MB_DISABLE_VALUE_VALIDATION</code> omits value checks. Individual <code>MB_DISABLE_REG_VALIDATION_*</code> /
+<code>MB_DISABLE_COIL_VALIDATION_*</code> settings omit specific rule types. Remove disabled rule types from the
+active map. <code>MB_DISABLE_TABLE_VALIDATION</code> disables validation of the map itself. For supported
+combinations and limits, see <a href="06-configuration.html">configuration</a>.</p>
+<p>See also <a href="08-post-write-handlers.html">post-write handlers</a> and
+<a href="../../examples/03_access_control/index.en.html">access control example</a>.</p>
+<h2 id="request-boundaries-and-concurrent-access">Request boundaries and concurrent access</h2>
+<p>Splitting a write across several FC16 requests does not make them a single transaction. <code>PREVALIDATE</code>
+makes two passes within one request. It does not implement separate Prepare/Commit commands. See
+<a href="technical/integration-boundaries.html">integration details</a> for the FreeRTOS mutex conditions, deferred
+action mask and map builder.</p>
+<h2 id="check-order-for-one-value">Check order for one value</h2>
+<p>Several value rules can apply, for example a general range and a narrower restriction. Preserve rule
+order, including for entries with the same start address. The core stops at the first rejection. For a
+partial write to a multi-register value, account for the entire affected scalar. The
+<a href="write-policies.html">write policy</a> determines the state of other fields after failure.</p>
+</main></div></body></html>

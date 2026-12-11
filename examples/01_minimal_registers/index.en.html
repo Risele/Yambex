@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01. Minimal map · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="01-minimal-map">01. Minimal map</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#modbus-map">Modbus map</a></li><li><a href="#directories">Directories</a></li><li><a href="#building-on-a-desktop-computer">Building on a desktop computer</a></li><li><a href="#expected-result">Expected result</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#expected-rtu-request">Expected RTU request</a></li><li><a href="#notes">Notes</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>This example uses a small Holding Registers map to demonstrate the same integration steps on several
+platforms.</p>
+<h2 id="modbus-map">Modbus map</h2>
+<div aria-labelledby="modbus-map" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col" style="text-align:right">Length</th>
+<th scope="col">Type</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td style="text-align:right">1</td>
+<td><code>MB_TYPE_UINT16</code></td>
+<td>Temperature in tenths of a degree</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td style="text-align:right">2</td>
+<td><code>MB_TYPE_FLOAT</code></td>
+<td>The same temperature as a <code>float</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>This example omits access levels, callbacks, strings, Coils, Discrete Inputs and post-write handlers.
+Later examples introduce these features.</p>
+<h2 id="directories">Directories</h2>
+<div aria-labelledby="directories" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Directory</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Check the map without a board by calling <code>mbProcessFrame(...)</code> directly</td>
+</tr>
+<tr>
+<td><code>Arduino_AVR</code></td>
+<td>Arduino Nano/Uno-style board with software UART</td>
+</tr>
+<tr>
+<td><code>Arduino_STM32</code></td>
+<td>Arduino STM32/BluePill-style board with hardware UART</td>
+</tr>
+<tr>
+<td><a href="STM32_bare_metal/index.en.html">STM32_bare_metal</a></td>
+<td>C template for a project without Arduino</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="building-on-a-desktop-computer">Building on a desktop computer</h2>
+<p>Run these Bash commands from the package root.</p>
+<pre><code class="language-bash">mkdir -p build
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c \
+  -o build/yambex.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c \
+  -o build/mb_frame.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c \
+  -o build/mb_map.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c \
+  -o build/mb_bit_pipeline.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c \
+  -o build/mb_register_pipeline.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c \
+  -o build/mb_access.o
+gcc -Wall -Wextra -std=c11 -Iexamples/01_minimal_registers/PC -Isrc \
+  -c examples/01_minimal_registers/PC/pc_example_transport.c \
+  -o build/pc_example_transport_01.o
+g++ -Wall -Wextra -std=c++11 -Iexamples/01_minimal_registers/PC -Isrc \
+  examples/01_minimal_registers/PC/minimal_registers_pc.cpp \
+  build/yambex.o build/mb_frame.o build/mb_map.o build/mb_bit_pipeline.o build/mb_register_pipeline.o build/mb_access.o \
+  build/pc_example_transport_01.o \
+  -o build/01_minimal_registers_pc
+build/01_minimal_registers_pc
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<p>The example prints RTU requests and replies. It returns <code>0</code> if writing register <code>0</code> changes the
+temperature from 235 to 250 tenths of a degree. After the write, FC03 returns <code>00 FA</code>.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><a href="../../docs/en/01-quick-start.html">../../docs/ru/01-quick-start.md</a></li>
+<li><a href="../../docs/en/02-integration-model.html">../../docs/ru/02-integration-model.md</a></li>
+<li><a href="../../docs/en/07-platforms.html">../../docs/ru/07-platforms.md</a></li>
+</ul>
+<h2 id="expected-rtu-request">Expected RTU request</h2>
+<p>Read all three Holding Registers:</p>
+<pre><code class="language-text">01 03 00 00 00 03 CRC_LO CRC_HI
+</code></pre>
+<p>Write register <code>0</code>:</p>
+<pre><code class="language-text">01 06 00 00 00 FA CRC_LO CRC_HI
+</code></pre>
+<p>After this write, <code>temperature_tenths_c</code> is <code>250</code>, which represents <code>25,0 °C</code>.</p>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>The desktop program builds several RTU requests and prints their replies.</li>
+<li>The Arduino versions show where the transport calls <code>mbProcessFrame(...)</code>. The pins and UART depend on
+the device.</li>
+<li>The Arduino AVR version uses <a href="https://github.com/SlashDevin/NeoSWSerial">SlashDevin/NeoSWSerial</a> for
+software UART on pins 8 and 9. Before building outside the Arduino IDE, install <code>NeoSWSerial</code> with the
+library manager.</li>
+<li>In the bare-metal version, implement the UART platform functions with the drivers for your board.</li>
+</ul>
+</main></div></body></html>

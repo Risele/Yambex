@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как Yambex связывает устройство с Modbus · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="как-yambex-связывает-устройство-с-modbus">Как Yambex связывает устройство с Modbus</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BE%D0%B4%D0%B8%D0%BD-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D1%8F-fc03">Один запрос чтения FC03</a></li><li><a href="#%D1%87%D0%B5%D1%82%D1%8B%D1%80%D0%B5-%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D0%B8-modbus">Четыре области Modbus</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D0%BF%D1%80%D0%B5%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B0">Что предоставляет прошивка</a></li></ul></details>
+<p><a href="../en/00-overview.html">English</a></p>
+<p>Ведущий (Master) начинает обмен. Ведомый (Slave) принимает запрос и открывает данные изделия через карту Modbus. Выберите Slave, если контроллер верхнего уровня должен читать ваши измерения или изменять настройки. Выберите Master, если прошивка сама опрашивает прибор. В одном изделии могут работать обе роли.</p>
+<h2 id="один-запрос-чтения-fc03">Один запрос чтения FC03</h2>
+<p>FC обозначает код функции Modbus. Пусть у устройства с адресом 1 температура хранится в поле <code>uint16_t</code> в десятых долях градуса. При значении 235 температура равна 23,5 °C.</p>
+<ol>
+<li>Master запрашивает один Holding Register с адреса 0. Адрес устройства выбирает участника обмена. Адрес регистра выбирает данные внутри этого устройства.</li>
+<li>Адаптер Slave передаёт полный кадр ядру. Ядро проверяет запрос и находит в карте строку для Holding Registers, адреса 0 и типа <code>MB_TYPE_UINT16</code>.</li>
+<li>Ядро читает связанное поле. В ответе FC03 после числа байтов <code>02</code> следуют байты значения <code>00 EB</code>. Функция отправки приложения получает готовый кадр.</li>
+<li>Адаптер Master принимает ответ. Ядро сопоставляет его с запросом. Приложение получает значение или причину завершения операции.</li>
+</ol>
+<p>Регистровый адрес в запросе отсчитывается с нуля. Область выбирается кодом функции. Адрес 0 в Coils и адрес 0 в Holding Registers относятся к разным данным.</p>
+<h2 id="четыре-области-modbus">Четыре области Modbus</h2>
+<div aria-labelledby="четыре-области-modbus" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Область</th>
+<th scope="col">Данные</th>
+<th scope="col">Команды</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td>Читаемые и записываемые 16-битные регистры</td>
+<td>FC03, FC06, FC16</td>
+</tr>
+<tr>
+<td>Input Registers</td>
+<td>Только читаемые 16-битные регистры</td>
+<td>FC04</td>
+</tr>
+<tr>
+<td>Coils</td>
+<td>Читаемые и записываемые биты</td>
+<td>FC01, FC05, FC15</td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td>Только читаемые биты</td>
+<td>FC02</td>
+</tr>
+</tbody>
+</table></div>
+<p>Адреса в таблицах начинаются с <code>0</code> и заканчиваются
+<code>65535</code>; обозначения вроде <code>40001</code> из документации приборов не передаются в
+кадре как адрес регистра. Способ перевода таких обозначений задаёт карта изделия.</p>
+<h2 id="что-предоставляет-прошивка">Что предоставляет прошивка</h2>
+<p>Для RTU прошивка управляет последовательной линией, определяет конец кадра и сообщает о завершении передачи. Для TCP она обслуживает соединение и выделяет кадры из потока байтов по длине в заголовке прикладного протокола Modbus (MBAP). В обеих ролях приложение предоставляет буферы и обеспечивает согласованный доступ к общим данным. Ядро обрабатывает функции протокола без динамического выделения памяти.</p>
+<p>Начните с <a href="01-quick-start.html">первого ответа Slave</a> или <a href="01-master-quick-start.html">первого запроса Master</a>. Состав функций и пределы запросов приведены в <a href="../SPECIFICATION.html">спецификации</a>.</p>
+<p><a href="../UML_DIAGRAMS.html#%D0%BA%D0%BE%D0%BC%D0%BF%D0%BE%D0%BD%D0%B5%D0%BD%D1%82%D1%8B-slave">Диаграмма «Компоненты Slave»</a>.</p>
+</main></div></body></html>

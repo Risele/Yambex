@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master: from request to result · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="master-from-request-to-result">Master: from request to result</h1><details><summary>In this chapter</summary><ul><li><a href="#separate-configuration-and-descriptor-storage">Separate configuration and descriptor storage</a></li><li><a href="#one-operation-without-an-operating-system">One operation without an operating system</a></li><li><a href="#timing-cancellation-and-transport">Timing, cancellation and transport</a></li><li><a href="#adding-services-to-a-single-operation">Adding services to a single operation</a></li></ul></details>
+<p><a href="MASTER_GUIDE_RU.html">Русский</a></p>
+<p>The application owns the line and one <code>MbMaster</code> instance. The core builds a frame, processes transmit
+and receive events and returns one result.
+<a href="en/01-master-quick-start.html">First exchange with a working program</a>.</p>
+<p><a id="1-подключение-и-границы"></a></p>
+<h2 id="separate-configuration-and-descriptor-storage">Separate configuration and descriptor storage</h2>
+<p>Use the <a href="en/master-configuration.html">Master reference</a> to select the configuration header, transport
+modules and descriptor storage.</p>
+<h2 id="one-operation-without-an-operating-system">One operation without an operating system</h2>
+<ol>
+<li>Call <code>mbMasterInit</code> once with nonoverlapping TX and RX buffers. Do not reinitialize an active
+context. For TCP, a separate RX buffer is optional. The reply resides in a buffer retained by the
+adapter.</li>
+<li>Fill in <code>MbMasterEndpoint</code> with the context, mode, address, path and time limits. For TCP, set a
+nonzero connection generation. <code>path</code> is an application-defined identifier.</li>
+<li>Pass <code>MbMasterRequest</code> to <code>mbMasterStart</code>. Supply register data in Modbus byte order. Pack bits
+starting at the least significant bit of each byte. The group layer performs the typed conversion.</li>
+<li>Get the frame by calling <code>mbMasterGetTx</code>. This call pins TX for the transport.</li>
+<li>Deliver transport events to the context owner. <code>mbMasterOnTx</code> takes the cumulative number of accepted
+bytes, flags and the actual event timestamp.</li>
+<li>Deliver RX, then call <code>mbMasterPoll</code> with the current monotonic time.</li>
+<li>Take the result with <code>mbMasterTakeResult</code>, process its data and call <code>mbMasterReleaseResult</code>.</li>
+<li>If the line requires recovery, restore it at the transport layer and call <code>mbMasterOnTransportReady</code>
+with the previous operation number.</li>
+</ol>
+<p><code>mbMasterStart</code> copies or constructs one outgoing frame. After accepting the request, the core no longer
+retains the request descriptor or the original write buffer. It does not copy an entire group.</p>
+<p>In example 13, the Master reads 15 registers starting at address 999. The reply timeout is 30,000 µs.
+For firmware, select addresses and time limits from the device manual.</p>
+<h3 id="receiving-an-rtu-reply-directly-into-the-assigned-rx">Receiving an RTU reply directly into the assigned RX</h3>
+<p>UART can fill the RX buffer supplied to <code>mbMasterInit</code>. After writing stops, pass the complete frame to
+<code>mbMasterOnRtuRx</code> with this pointer and the <code>MB_MASTER_RX_START | MB_MASTER_RX_END</code> flags. The core does
+not copy the frame again.</p>
+<p>For a fragment, the source can start exactly at <code>rx + rx_size</code>. With <code>START</code>, the position resets first,
+so the destination becomes <code>rx</code>. The core copies data from a separate nonoverlapping source. Partial
+overlap causes the core to reject the current frame. With <code>END</code>, the function returns
+<code>MB_MASTER_FRAME_INVALID</code>. The core still checks the operation number, state, capacity, inter-byte gap,
+CRC, address and reply parameters.</p>
+<p>Use hardware events to mark frame boundaries. A zero CRC remainder does not establish a boundary. The
+application stops UART/DMA writes during processing. Keep an accepted reply unchanged until result
+release or until the core explicitly releases its hold. This includes a reply received before the
+TX-complete event was processed. Check ownership before writing to RX. Rejecting a stale event cannot
+undo a DMA write that has already modified memory.</p>
+<p><a href="../examples/11_master_integration/index.en.html">Example 11</a> constructs a simulated reply directly in
+the assigned RX buffer. This path requires no additional memory mode or read callback.</p>
+<h2 id="timing-cancellation-and-transport">Timing, cancellation and transport</h2>
+<p>Each context has one owner. Deliver RX/TX events with their original timestamps before the owner checks
+deadlines. The core uses <code>uint32_t</code> microseconds and intervals shorter than <code>2^31</code>. Service active
+contexts before half the counter range elapses. The core does not use RTC.</p>
+<p><code>mbMasterGetTx</code> pins TX. <code>MB_MASTER_TX_SENT</code> indicates that UART transmission physically finished or
+that the TCP stack accepted all bytes. <code>MB_MASTER_TX_RELEASED</code> indicates that the transport has finished
+reading the buffer. These events are independent. Pass the cumulative number of accepted bytes to
+<code>mbMasterOnTx</code>. This count must never decrease. The adapter sets the transmit limit. <code>total_timeout_us</code>
+sets the overall limit. Calling <code>mbMasterGetTx</code> again before <code>TX_SENT</code> can return the same frame. The
+adapter tracks whether transmission has started, the operation number and the accepted byte offset.
+Receiving the pointer again does not authorize retransmission of the frame. After <code>TX_RELEASED</code>, the
+core still compares the original request with the reply. Keep TX unchanged until result release and
+transport recovery are complete.</p>
+<p>The core retains an early reply until the TX completion event. It withholds the final result until TX is
+released. Cancellation does not authorize release of DMA memory. If the transport fails to confirm
+release, the context remains busy. The application must restore the transport. Let the completion
+callback return and release the result before starting another request on the same context.</p>
+<p>If a candidate reply’s hardware timestamp precedes completion of request transmission, the core discards
+the candidate and continues waiting. The deadline stays in effect and the operation has not timed out.
+The core retains a reply with a later timestamp even if it processes the RX notification before the TX
+notification.</p>
+<p>If a write can have been transmitted, every outcome except <code>MB_MASTER_SUCCESS</code> leaves
+<code>uncertain_write=true</code> set, including all exceptions and <code>MB_MASTER_UNCONFIRMED</code>. The application cannot
+infer whether the write took effect. A validated exception preserves the original code. A partial write
+or a lost reply beyond a gateway is still possible. This flag is conservative. The application can take
+device-specific guarantees into account. The core does not retry.</p>
+<div aria-labelledby="timing-cancellation-and-transport" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Object</th>
+<th scope="col">Lifetime and modification rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MbMasterRequest</code>, the original PDU and standard write data</td>
+<td>May be released after the start call accepts the request and returns. The data are already in TX</td>
+</tr>
+<tr>
+<td><code>MbMasterCustomFunction</code> and its <code>ctx</code></td>
+<td>Keep both until result release and transport recovery. Keep the descriptor unchanged</td>
+</tr>
+<tr>
+<td>Context TX and RTU RX buffers</td>
+<td>Keep the storage valid for the lifetime of the context. Leave the contents of the active operation unchanged</td>
+</tr>
+<tr>
+<td>Accepted TCP frame</td>
+<td>The adapter retains the unmodified buffer while <code>mbMasterRetainsTcpFrame</code> returns <code>true</code></td>
+</tr>
+<tr>
+<td>Plan, profile, device, field pointers and group workspace</td>
+<td>Keep these valid until both the group and its executor job finish</td>
+</tr>
+</tbody>
+</table></div>
+<p>Group write source values can change between frames under the shared lock. The pointers, plan and
+profile must remain unchanged while the group is active.</p>
+<p>The RTU adapter sets START/END/BAD_GAP from hardware frame boundaries. A valid CRC does not establish
+the end of a frame. After a lost boundary, timeout or cancellation, confirm recovery separately. A late
+reply to a similar RTU request can be indistinguishable from a new reply. Set the recovery delay
+according to the product and device requirements.</p>
+<p>The TCP core accepts one complete ADU through <code>mbMasterOnTcpFrame</code>. If the result is
+<code>MB_MASTER_FRAME_RETAINED</code>, the reply remains pinned while <code>mbMasterRetainsTcpFrame</code> returns <code>true</code>. The
+adapter must keep the buffer unchanged. Normally <code>mbMasterReleaseResult</code> releases the buffer. After a TX
+event, the core can reject an early candidate whose timestamp predates transmission completion. After
+processing events, the owner checks <code>mbMasterRetainsTcpFrame</code>. If it returns <code>false</code>, the owner releases
+the previous frame before passing the next one to the core. Cancellation alone does not release a
+retained candidate. Complete the operation and release the result. <code>MbTcpFramer</code> is an optional helper
+outside the core. It reports the number of bytes consumed and stops after one frame, so the caller can
+retain the remaining bytes. After an invalid length, the helper stays in the error state until
+explicitly initialized for a new stream. The application restores the network connection.</p>
+<h2 id="adding-services-to-a-single-operation">Adding services to a single operation</h2>
+<ul>
+<li><a href="MASTER_FIELDS_EN.html">Field processing</a> publishes values from one reply into an application structure.</li>
+<li><a href="en/master-groups.html">Groups</a> combine several requests and control when their data are published.</li>
+<li>The <a href="en/master-executor.html">Executor</a> services the line queue.</li>
+<li><a href="en/master-poll.html">Periodic polling</a> schedules the next read.</li>
+<li><a href="en/master-discovery.html">Device discovery</a> matches read results against profiles.</li>
+<li>The <a href="en/master-api.html">Master reference</a> lists call requirements and return values.</li>
+</ul>
+<p><a href="UML_DIAGRAMS.en.html#one-master-request-over-rtu">Diagram of one Master request over RTU</a>.</p>
+</main></div></body></html>

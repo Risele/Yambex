@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конфигурация · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="конфигурация">Конфигурация</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BE%D1%82%D0%B4%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B8-master">Отдельные настройки master</a></li><li><a href="#%D0%B7%D0%B0%D0%B3%D0%BE%D0%BB%D0%BE%D0%B2%D0%BE%D0%BA-%D0%BF%D1%80%D0%B8%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F">Заголовок приложения</a></li><li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D0%BA%D0%BB%D1%8E%D1%87%D0%B0%D1%82%D0%B5%D0%BB%D0%B8-%D0%B8-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8F">Переключатели и значения</a></li><li><a href="#%D0%B2%D0%BE%D0%B7%D0%BC%D0%BE%D0%B6%D0%BD%D0%BE%D1%81%D1%82%D0%B8">Возможности</a></li><li><a href="#%D0%BF%D0%B0%D1%80%D0%B0%D0%BC%D0%B5%D1%82%D1%80%D1%8B-%D1%81%D0%BE-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8F%D0%BC%D0%B8">Параметры со значениями</a></li><li><a href="#%D0%B2%D0%B5%D0%B4%D1%83%D1%89%D0%B0%D1%8F-%D1%81%D1%82%D0%BE%D1%80%D0%BE%D0%BD%D0%B0-%D0%B8-%D0%B8%D1%81%D0%BF%D0%BE%D0%BB%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C">Ведущая сторона и исполнитель</a></li><li><a href="#%D0%B2%D1%8B%D0%B1%D0%BE%D1%80-%D0%BF%D0%BE%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Выбор политики записи</a></li><li><a href="#%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%80%D1%8B-%D0%B8-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%89%D0%B5%D0%BD%D0%B8%D0%B5">Размеры и размещение</a></li><li><a href="#%D0%B0%D0%B4%D1%80%D0%B5%D1%81%D0%B0-%D1%88%D0%B8%D1%80%D0%BE%D0%BA%D0%BE%D0%B2%D0%B5%D1%89%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8-%D0%B8-%D1%81%D0%BB%D1%83%D0%B6%D0%B5%D0%B1%D0%BD%D0%BE%D0%B5-%D1%81%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5">Адреса, широковещательные записи и служебное состояние</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86-%D0%B8-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D0%B9">Проверки таблиц и значений</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%B2%D1%8B%D0%B1%D1%80%D0%B0%D0%BD%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BF%D1%80%D0%BE%D1%84%D0%B8%D0%BB%D1%8F">Проверка выбранного профиля</a></li></ul></details>
+<p><a href="../en/06-configuration.html">English</a></p>
+<p>Кратко: задайте один заголовок приложения для всей сборки, включите только нужные
+возможности и пересоберите ядро вместе с приложением. Таблицы и типы должны
+соответствовать выбранным ограничениям.</p>
+<h2 id="отдельные-настройки-master">Отдельные настройки master</h2>
+<p>Выберите заголовок изделия через <code>YAMBEX_MASTER_CONFIG_HEADER</code>. Он применяется после <code>YAMBEX_PROJECT_CONFIG_HEADER</code> для всех единиц компиляции. <code>MB_MASTER_TABLE_IN_RAM</code> задаёт размещение описателей Master независимо от <code>MB_TABLE_IN_RAM</code>. <a href="master-configuration.html">Параметры, значения по умолчанию и пример конфигурации Master</a>.</p>
+<p>Включение <code>MB_DISABLE_TABLE_VALIDATION</code> не выполняет <code>mbBuildMap</code> при компиляции.
+<a href="technical/integration-boundaries.html#%D1%87%D1%82%D0%BE-%D0%BE%D1%81%D1%82%D0%B0%D1%91%D1%82%D1%81%D1%8F-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-mb_disable_table_validation">Что остаётся в построении и привязке</a>.</p>
+<h2 id="заголовок-приложения">Заголовок приложения</h2>
+<pre><code class="language-c">#ifndef APP_YAMBEX_CONFIG_H
+#define APP_YAMBEX_CONFIG_H
+#include &lt;yambex_config.h&gt;
+
+#undef MB_LONGEST_TYPE_BYTES
+#define MB_LONGEST_TYPE_BYTES 12u
+#define MB_FEATURE_WRITE_GUARD
+
+#endif
+</code></pre>
+<p>Передайте всем C- и C++-модулям путь к этому файлу через
+<code>YAMBEX_PROJECT_CONFIG_HEADER</code>, например:</p>
+<pre><code class="language-text">-Iapplication -DYAMBEX_PROJECT_CONFIG_HEADER=app_yambex_config.h
+</code></pre>
+<p>Каталог <code>application</code> и имя файла в примере заменяются путями проекта.
+Прикладные типы выбираются отдельно через <code>YAMBEX_USER_TYPES_HEADER</code>.
+Определение макроса только в <code>.ino</code>, <code>.c</code> или <code>.cpp</code> не меняет конфигурацию
+отдельно компилируемого ядра. Подробности:
+<a href="technical/abi-model.html">совместимость сборки</a>.</p>
+<h2 id="переключатели-и-значения">Переключатели и значения</h2>
+<p>Переключатель включается пустым <code>#define NAME</code>, выключается через <code>#undef NAME</code>.
+Запись <code>#define NAME 0</code> или <code>1</code> для переключателя запрещена.
+Параметры размеров, кодов ошибок и политик имеют числовые значения.
+Параметр может оставаться в общем заголовке при выключенной родительской
+возможности; в этом случае он не действует.</p>
+<!-- YAMBEX_CONFIG_OPTIONS_BEGIN -->
+<h2 id="возможности">Возможности</h2>
+<p>В таблице «вкл» означает, что макрос определён в настройках библиотеки по
+умолчанию. Для макросов <code>MB_DISABLE_*</code> определение именно отключает возможность.</p>
+<div aria-labelledby="возможности" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Макрос</th>
+<th scope="col">По умолчанию</th>
+<th scope="col">Назначение и условия</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_DISABLE_HOLDING_REGS</code></td>
+<td>выкл</td>
+<td>Исключает Holding Registers и FC3/6/16.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_INPUT_REGS</code></td>
+<td>выкл</td>
+<td>Исключает Input Registers и FC4.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COILS</code></td>
+<td>выкл</td>
+<td>Исключает Coils и FC1/5/15.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_DISCRETE_INPUTS</code></td>
+<td>выкл</td>
+<td>Исключает Discrete Inputs и FC2.</td>
+</tr>
+<tr>
+<td><code>MB_ENABLE_TCP</code></td>
+<td>выкл</td>
+<td>Добавляет Modbus TCP; RTU остаётся доступен.</td>
+</tr>
+<tr>
+<td><code>MB_ENABLE_MB_OVER_TCP</code></td>
+<td>выкл</td>
+<td>Зарезервирован; включение вызывает ошибку компиляции.</td>
+</tr>
+<tr>
+<td><code>MB_CRC_LOOKUP_TABLE</code></td>
+<td>вкл</td>
+<td>Табличный расчёт CRC; без него используется побитовый.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_FRAME_READER</code></td>
+<td>выкл</td>
+<td>Добавляет <code>mbProcessFrameFromReader(...)</code> для внешней функции чтения кадра.</td>
+</tr>
+<tr>
+<td><code>MB_SHARED_FRAME_BUFFER</code></td>
+<td>выкл</td>
+<td>Разрешает один начальный адрес массива запроса и ответа. Несовместим с обеими настройками очистки ниже.</td>
+</tr>
+<tr>
+<td><code>MB_CLEAR_INPUT_AFTER_PROCESS</code></td>
+<td>выкл</td>
+<td>Очищает непрерывный входной массив после обработки. Несовместим с <code>MB_SHARED_FRAME_BUFFER</code>.</td>
+</tr>
+<tr>
+<td><code>MB_CLEAR_OUTPUT_AFTER_SEND</code></td>
+<td>выкл</td>
+<td>Очищает выходной массив перед следующим ответом. Несовместим с <code>MB_SHARED_FRAME_BUFFER</code>.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_BROADCAST</code></td>
+<td>выкл</td>
+<td>Отключает обработку RTU-адреса <code>0</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_BROADCAST_RANGES</code></td>
+<td>выкл</td>
+<td>Разрешает широковещательную запись только в явно заданные диапазоны.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MULTI_ADDRESS</code></td>
+<td>выкл</td>
+<td>Добавляет локальные RTU-адреса; TCP Unit Identifier не фильтруется.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_SERVICE_STATE</code></td>
+<td>выкл</td>
+<td>Добавляет состояния с ответом <code>0x05</code> или <code>0x06</code> до доступа к данным.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_CUSTOM_FUNCTIONS</code></td>
+<td>выкл</td>
+<td>Добавляет таблицу дополнительных команд; встроенные FC1–6/15/16 переопределить нельзя.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_WRITE_GUARD</code></td>
+<td>выкл</td>
+<td>Добавляет <code>MbWriteGuard</code>. Нужны привязка объекта и атомарные функции приложения. Второй запрос записи получает <code>0x06</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_EXTERNAL_BUSY</code></td>
+<td>выкл</td>
+<td>Добавляет <code>mbBindBusyFlag</code> и <code>mbBindBusyReader</code>: внешний запрет записи либо всех запросов с ответом <code>0x06</code>. Не зависит от <code>MB_FEATURE_SERVICE_STATE</code> и не захватывает блокировку.</td>
+</tr>
+<tr>
+<td><code>MB_TABLE_IN_RAM</code></td>
+<td>выкл</td>
+<td>Размещает описания таблиц в RAM; иначе используется постоянная память.</td>
+</tr>
+<tr>
+<td><code>MB_USE_PACKED_TABLE</code></td>
+<td>вкл</td>
+<td>Компактное представление полей описаний и правил.</td>
+</tr>
+<tr>
+<td><code>MB_EXTENDED_DESCRIPTOR_ROWS</code></td>
+<td>выкл</td>
+<td>Увеличивает поле длины описателя.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_TABLE_VALIDATION</code></td>
+<td>выкл</td>
+<td>Отключает семантическую проверку таблиц при построении.</td>
+</tr>
+<tr>
+<td><code>MB_STATIC_MAP_ONLY</code></td>
+<td>выкл</td>
+<td>Исключает построитель; нужна заранее проверенная карта. Необязательный <a href="technical/static-map-profile.html">способ C++11</a> проверяет её при компиляции.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_VALUE_VALIDATION</code></td>
+<td>выкл</td>
+<td>Исключает проверки значений при записи; таблицы проверки значений не задаются.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_RANGE</code></td>
+<td>выкл</td>
+<td>Исключает проверки диапазона значений регистров.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_LIST</code></td>
+<td>выкл</td>
+<td>Исключает проверки по списку.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_MASK</code></td>
+<td>выкл</td>
+<td>Исключает проверки битовой маской для регистров.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_USER</code></td>
+<td>выкл</td>
+<td>Исключает пользовательские проверки регистров.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COIL_VALIDATION_VALUE</code></td>
+<td>выкл</td>
+<td>Исключает простые функции проверки Coils.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COIL_VALIDATION_USER</code></td>
+<td>выкл</td>
+<td>Исключает функции проверки Coils с расширенным контекстом.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COIL_VALIDATION_MASK</code></td>
+<td>выкл</td>
+<td>Исключает проверки маской для Coils.</td>
+</tr>
+<tr>
+<td><code>MB_EXPECT_BIG_ENDIAN</code></td>
+<td>выкл</td>
+<td>Ожидает старший байт первым в памяти процессора; иначе ожидается младший.</td>
+</tr>
+<tr>
+<td><code>MB_8BIT_IN_HIGH_BYTE</code></td>
+<td>выкл</td>
+<td>Помещает 8-битное число в старший байт регистра; иначе в младший.</td>
+</tr>
+<tr>
+<td><code>MB_STRING_SWAP_BYTES_IN_WORDS</code></td>
+<td>выкл</td>
+<td>Меняет местами два байта каждого слова строки.</td>
+</tr>
+<tr>
+<td><code>MB_LOG_ENABLE</code></td>
+<td>выкл</td>
+<td>Включает журнал; приложение реализует <code>MB_LogRecord(...)</code>.</td>
+</tr>
+<tr>
+<td><code>MB_LOG_COMPACT_NAMES</code></td>
+<td>выкл</td>
+<td>Краткие коды текстового журнала; <a href="technical/compact-log-names.html">справочник</a>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_STATS</code></td>
+<td>вкл</td>
+<td>Счётчики в <code>MbBase</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_STATS_PER_FC</code></td>
+<td>выкл</td>
+<td>Счётчики по кодам функций; требует <code>MB_FEATURE_STATS</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_ACCESS_CONTROL</code></td>
+<td>вкл</td>
+<td>Независимые уровни доступа для чтения и записи.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_WRITE_IGNORE</code></td>
+<td>выкл</td>
+<td>Пропускает запрещённую запись без изменения данных вместо исключения.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_READ_ACCESS_SPECIFIER</code></td>
+<td>выкл</td>
+<td>Убирает отдельное задание уровня чтения в формах правил.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_ACCESS_TIMEOUT</code></td>
+<td>вкл</td>
+<td>Таймеры уровней доступа; требует <code>MB_FEATURE_ACCESS_CONTROL</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ</code></td>
+<td>вкл при включённых таймерах</td>
+<td>Успешное чтение обновляет таймер чтения.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE</code></td>
+<td>вкл при включённых таймерах</td>
+<td>Успешная запись обновляет таймер записи.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_TIMEOUT_EXPIRE_STEP_DOWN</code></td>
+<td>выкл</td>
+<td>При истечении снижает уровень на одну ступень вместо сброса до нуля.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_HOLES</code></td>
+<td>вкл</td>
+<td>Разрешает разрывы адресной карты.</td>
+</tr>
+<tr>
+<td><code>MB_HOLES_WRITE_IGNORE</code></td>
+<td>выкл</td>
+<td>Пропускает отсутствующие адреса при записи; требует <code>MB_FEATURE_HOLES</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_FULL_ACCESS_POLICY</code></td>
+<td>вкл</td>
+<td>Обрабатывает признак полной записи <code>write_full</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FULL_WRITE_SKIP_PARTIAL</code></td>
+<td>выкл</td>
+<td>Пропускает неполную запись элемента <code>write_full</code> вместо исключения.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_REG_CALLBACKS</code></td>
+<td>вкл</td>
+<td>Функции чтения и записи регистров.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_BIT_CALLBACKS</code></td>
+<td>вкл</td>
+<td>Функции чтения и записи битовых областей.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_REQUEST_HOOKS</code></td>
+<td>вкл</td>
+<td>Функции до и после запроса.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_POST_WRITE_HOOKS</code></td>
+<td>выкл</td>
+<td>Обработчики завершения записи по диапазонам.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="параметры-со-значениями">Параметры со значениями</h2>
+<div aria-labelledby="параметры-со-значениями" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Настройка</th>
+<th scope="col">Назначение</th>
+<th scope="col">Допустимые значения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_MAX_REGS_PER_REQ</code></td>
+<td>Число регистров в запросе чтения</td>
+<td><code>1..125</code>.</td>
+</tr>
+<tr>
+<td><code>MB_MAX_WRITE_REGS_PER_REQ</code></td>
+<td>Число регистров FC16</td>
+<td><code>1..123</code>, не больше <code>MB_MAX_REGS_PER_REQ</code>.</td>
+</tr>
+<tr>
+<td><code>MB_LONGEST_TYPE_BYTES</code></td>
+<td>Рабочий размер одного значения регистра</td>
+<td>Не меньше <code>2</code> и наибольшего используемого значения; по умолчанию <code>8u</code>.</td>
+</tr>
+<tr>
+<td><code>MB_LONGEST_BIT_TYPE_BYTES</code></td>
+<td>Наибольший битовый скаляр</td>
+<td><code>1</code>, <code>2</code>, <code>4</code>, <code>8</code>; по умолчанию <code>8u</code>.</td>
+</tr>
+<tr>
+<td><code>MB_WRITE_POLICY</code></td>
+<td>Порядок записи</td>
+<td><code>MB_WRITE_POLICY_DIRECT</code> (по умолчанию), <code>MB_WRITE_POLICY_PREVALIDATE</code>, <code>MB_WRITE_POLICY_BUFFERED</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ADDRESS_LIST_SIZE</code></td>
+<td>Число дополнительных RTU-адресов</td>
+<td><code>1..32</code> при включённом списке.</td>
+</tr>
+<tr>
+<td><code>MB_LOG_LEVEL_MAX</code></td>
+<td>Подробность журнала</td>
+<td><code>1..6</code> при включённом журнале.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_LEVEL_MAX</code></td>
+<td>Максимальный обычный уровень</td>
+<td><code>1..14</code>; <code>15</code> означает запрет записи.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_LEVEL_TIMEOUT_COUNTERS</code></td>
+<td>Число длительностей для уровней</td>
+<td>От <code>1</code> до <code>MB_ACCESS_LEVEL_MAX + 1</code>; старшие уровни могут использовать последнюю длительность.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_READ_EXC_CODE</code></td>
+<td>Отказ доступа на чтение</td>
+<td><code>0x02</code> или <code>0x03</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_WRITE_EXC_CODE</code></td>
+<td>Отказ доступа на запись</td>
+<td><code>0x02</code> или <code>0x03</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_READ_CONST_WORD</code></td>
+<td>Подставляемое слово при запрете чтения</td>
+<td>Если не определён, возвращается исключение.</td>
+</tr>
+<tr>
+<td><code>MB_HOLES_READ_FILL_WORD</code></td>
+<td>Слово для чтения разрыва карты</td>
+<td>Используется с <code>MB_FEATURE_HOLES</code>.</td>
+</tr>
+<tr>
+<td><code>MB_SETTER_VALIDATION_ERROR_CODE</code></td>
+<td>Неуточнённая ошибка записи или проверки</td>
+<td><code>0x03</code> или <code>0x04</code>; по умолчанию <code>0x03</code>.</td>
+</tr>
+<tr>
+<td><code>MB_GETTER_ERROR_EXC_CODE</code></td>
+<td>Ошибка чтения</td>
+<td><code>0x03</code> или <code>0x04</code>; по умолчанию <code>0x04</code>.</td>
+</tr>
+<tr>
+<td><code>MB_POST_HANDLERS_MAX</code></td>
+<td>Число обработчиков завершения записи</td>
+<td><code>1..64</code>; по умолчанию <code>8u</code>.</td>
+</tr>
+<tr>
+<td><code>MB_STRING_PAD_CHAR</code></td>
+<td>Заполнение остатка строки при чтении</td>
+<td>Байт; по умолчанию <code>0x00</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MB_ACCESS_TIMEOUT_INFINITE</code> — публичная константа <code>0u</code>, а не настройка профиля.
+Её нельзя переопределять.</p>
+<h3 id="псевдонимы-порядка-байтов">Псевдонимы порядка байтов</h3>
+<p>Явные имена с суффиксом не меняются. Короткие имена можно переопределить в общем
+заголовке только в пределах соответствующего исходного типа.</p>
+<div aria-labelledby="параметры-со-значениями" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Настройка</th>
+<th scope="col">По умолчанию</th>
+<th scope="col">Допустимые значения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_TYPE_UINT32</code></td>
+<td><code>MB_TYPE_UINT32_ABCD</code></td>
+<td><code>MB_TYPE_UINT32_ABCD</code>, <code>MB_TYPE_UINT32_BADC</code>, <code>MB_TYPE_UINT32_CDAB</code>, <code>MB_TYPE_UINT32_DCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_INT32</code></td>
+<td><code>MB_TYPE_INT32_ABCD</code></td>
+<td><code>MB_TYPE_INT32_ABCD</code>, <code>MB_TYPE_INT32_BADC</code>, <code>MB_TYPE_INT32_CDAB</code>, <code>MB_TYPE_INT32_DCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_FLOAT</code></td>
+<td><code>MB_TYPE_FLOAT_ABCD</code></td>
+<td><code>MB_TYPE_FLOAT_ABCD</code>, <code>MB_TYPE_FLOAT_BADC</code>, <code>MB_TYPE_FLOAT_CDAB</code>, <code>MB_TYPE_FLOAT_DCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT64</code></td>
+<td><code>MB_TYPE_UINT64_ABCDEFGH</code></td>
+<td><code>MB_TYPE_UINT64_ABCDEFGH</code>, <code>MB_TYPE_UINT64_BADCFEHG</code>, <code>MB_TYPE_UINT64_GHEFCDAB</code>, <code>MB_TYPE_UINT64_HGFEDCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_INT64</code></td>
+<td><code>MB_TYPE_INT64_ABCDEFGH</code></td>
+<td><code>MB_TYPE_INT64_ABCDEFGH</code>, <code>MB_TYPE_INT64_BADCFEHG</code>, <code>MB_TYPE_INT64_GHEFCDAB</code>, <code>MB_TYPE_INT64_HGFEDCBA</code></td>
+</tr>
+</tbody>
+</table></div>
+<!-- YAMBEX_CONFIG_OPTIONS_END -->
+<h2 id="ведущая-сторона-и-исполнитель">Ведущая сторона и исполнитель</h2>
+<p>В общей конфигурации <code>MB_FEATURE_EXECUTOR</code> включает исполнитель очереди. <code>MB_FEATURE_EXECUTOR_FREERTOS</code> включает адаптер статической очереди FreeRTOS и требует исполнитель. Оба переключателя по умолчанию выключены. <a href="master-executor.html">Подключение очереди</a>.</p>
+<p>Параметры <code>YAMBEX_MASTER_CONFIG_HEADER</code>, <code>MB_FEATURE_MASTER</code>, <code>MB_MASTER_TABLE_IN_RAM</code> и дополнительных модулей приведены в <a href="master-configuration.html">конфигурации Master</a>.</p>
+<h2 id="выбор-политики-записи">Выбор политики записи</h2>
+<p><code>MB_WRITE_POLICY</code> задаёт порядок обработки одного запроса. Для <code>MB_WRITE_POLICY_BUFFERED</code> параметр <code>MB_WRITE_TRANSACTION_COIL_WINDOW_BYTES</code> задаёт ёмкость окна для Coils в байтах (246…65535). Расчёт ёмкости, значение по умолчанию и состояние данных при отказе приведены в <a href="write-policies.html">главе о политиках записи</a>.</p>
+<h2 id="размеры-и-размещение">Размеры и размещение</h2>
+<p>Для массива скаляров рабочий размер определяется одним элементом. Строка или
+прикладное значение должны целиком помещаться в <code>MB_LONGEST_TYPE_BYTES</code>, включая
+нужное представление в памяти. Слишком широкий тип отвергается при проверке карты.
+Отключение проверки не делает такой тип допустимым.</p>
+<p><code>MB_TABLE_IN_RAM</code> управляет описаниями таблиц, а не данными за указателями.
+По умолчанию описания slave-таблиц постоянные; на AVR применяются <code>PROGMEM</code> и <code>MB_TABLE_READ</code>.
+Записываемые значения должны находиться в изменяемой памяти.
+<code>MB_USE_PACKED_TABLE</code> уплотняет поля описаний; точный выигрыш зависит от
+выравнивания и целевой сборки.</p>
+<p>Буфер ответа в <code>mbInit(...)</code> должен вмещать ответы изделия: до 256 байт для RTU,
+до 260 для TCP. Минимум, принимаемый инициализацией, — 12 байт. Один массив
+приёма и ответа допускается только с <code>MB_SHARED_FRAME_BUFFER</code>, без обеих настроек
+очистки. Частичное перекрытие запрещено всегда.</p>
+<h2 id="адреса-широковещательные-записи-и-служебное-состояние">Адреса, широковещательные записи и служебное состояние</h2>
+<p>Адрес RTU задаётся через <code>mbInit(...)</code> / <code>mbSetAddress(...)</code> и лежит в <code>1..247</code>.
+В списке дополнительных адресов нулевой слот означает отсутствие адреса;
+дубликаты отклоняются. TCP Unit Identifier принимается без этого фильтра.</p>
+<p>При <code>MB_FEATURE_BROADCAST_RANGES</code> широковещательная запись должна полностью
+попадать в разрешённые диапазоны <code>MbBroadcastRegRule</code> / <code>MbBroadcastBitRule</code>.
+Без таблицы для области её широковещательная запись запрещена. Ответ на RTU-адрес
+<code>0</code> не отправляется, включая ошибки.</p>
+<p><code>MB_FEATURE_SERVICE_STATE</code> добавляет <code>MB_SERVICE_STATE_NORMAL</code>,
+<code>MB_SERVICE_STATE_BUSY</code>, <code>MB_SERVICE_STATE_ACKNOWLEDGE</code>. Состояние задаётся
+через <code>mbSetServiceState(...)</code>. Проверка идёт после допуска к записи и
+предварительной функции запроса, до доступа к данным.</p>
+<h2 id="проверки-таблиц-и-значений">Проверки таблиц и значений</h2>
+<p><code>MB_DISABLE_TABLE_VALIDATION</code> отключает семантическую проверку карты при
+построении. Проверки значений при записи управляются другими настройками.
+Отключённый вид правила нельзя оставлять в активной карте. При включённой
+проверке таблиц карта отклоняется; без неё встреченное неподдержанное правило
+отклоняет запись. При <code>MB_DISABLE_VALUE_VALIDATION</code> таблицы значений не задаются.</p>
+<p>Если выключены функции чтения и записи регистров или битов, соответствующие
+формы описателей с функциями не компилируются. Прямые указатели остаются доступны.
+Отключённая категория убирает свои команды, а макросы описания сохраняются
+для общих исходников карты нескольких профилей.</p>
+<h2 id="проверка-выбранного-профиля">Проверка выбранного профиля</h2>
+<p>Проверьте единые настройки всех модулей, размеры типов и допустимость карты.
+После этого измеряйте размер полного приложения на целевой платформе.
+Проверьте параметры проекта и компоновку на выбранной платформе. <a href="../../examples/profiles/index.html">Примеры профилей</a>.</p>
+</main></div></body></html>

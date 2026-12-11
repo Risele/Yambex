@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Примеры Yambex · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="примеры-yambex">Примеры Yambex</h1>
+<p><a href="index.en.html">English</a></p>
+<p>Для первого обмена без платы пройдите <a href="../docs/ru/01-quick-start.html">инструкцию Slave</a> или <a href="../docs/ru/01-master-quick-start.html">инструкцию Master</a>. Команды сборки в примерах рассчитаны на Bash.</p>
+<div aria-labelledby="примеры-yambex" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Пример</th>
+<th scope="col">Что подключить</th>
+<th scope="col">Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01_minimal_registers/index.html">01. Минимальная карта</a></td>
+<td>Два поля температуры</td>
+<td>FC06 изменяет регистр 0, FC03 возвращает 250.</td>
+</tr>
+<tr>
+<td><a href="02_datatypes/index.html">02. Типы данных</a></td>
+<td>Встроенные типы, строку и прикладную структуру</td>
+<td>Сопоставьте байты ответов с представлением каждого поля.</td>
+</tr>
+<tr>
+<td><a href="03_access_control/index.html">03. Доступ</a></td>
+<td>Уровни чтения и записи</td>
+<td>Сравните ответ для разрешённого и запрещённого доступа.</td>
+</tr>
+<tr>
+<td><a href="04_callbacks/index.html">04. Функции приложения</a></td>
+<td>Вычисляемое чтение и запись с проверкой</td>
+<td>Проверьте переданный контекст и состояние после записи.</td>
+</tr>
+<tr>
+<td><a href="05_strings/index.html">05. Строки</a></td>
+<td>Строку в окне регистров</td>
+<td>Проверьте заполнение свободных байтов и результат записи.</td>
+</tr>
+<tr>
+<td><a href="06_coils_bits/index.html">06. Биты</a></td>
+<td>Coils и Discrete Inputs</td>
+<td>Сравните биты ответа с логическими полями приложения.</td>
+</tr>
+<tr>
+<td><a href="07_struct_array_callbacks/index.html">07. Массив структур</a></td>
+<td>Адресацию полей через функции</td>
+<td>По адресу запроса определите изменённый элемент.</td>
+</tr>
+<tr>
+<td><a href="08_rx_buffer_pipeline/index.html">08. Приём RTU</a></td>
+<td>Линейный или кольцевой буфер</td>
+<td>Сравните обработку одного кадра при двух способах хранения.</td>
+</tr>
+<tr>
+<td><a href="09_custom_function_codes/index.html">09. Прикладная команда</a></td>
+<td>Таблицу команд изделия</td>
+<td>Проверьте ответ функции и отказ при недопустимом запросе.</td>
+</tr>
+<tr>
+<td><a href="11_master_integration/index.html">11. Две линии Master</a></td>
+<td>Общий профиль и два экземпляра</td>
+<td>При чтении значения двух устройств равны 41 и 42. Сравните публикацию по частям и после всей группы.</td>
+</tr>
+<tr>
+<td><a href="12_static_map/index.html">12. Постоянная карта</a></td>
+<td>Описание таблиц и привязку карты</td>
+<td>Проверьте чтение поля после подключения карты.</td>
+</tr>
+<tr>
+<td><a href="13_master_fields/index.html">13. Поля одного ответа</a></td>
+<td>Публикацию 15 полей под защитой</td>
+<td>Пока защита занята, данные ожидают публикации. После освобождения приходит одно уведомление.</td>
+</tr>
+<tr>
+<td><a href="14_xmacro/index.html">14. Поле и правила</a></td>
+<td>Единое описание карты и проверок</td>
+<td>Проверьте запись по адресу 65535 и отказ при недопустимом значении.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Для примеров 01–07 доступны варианты <code>PC</code>, <code>Arduino_AVR</code>, <code>Arduino_STM32</code> и <code>STM32_bare_metal</code>. На компьютере кадры передаются в памяти. Для платы укажите выводы, настройте последовательный порт и подключите драйверы изделия.</p>
+<p><a href="reference/index.html">Синхронизация и сборка кадров TCP</a> · <a href="profiles/index.html">Профили сборки</a> · <a href="pc/index.html">Примеры для компьютера</a> · <a href="arduino/index.html">Arduino</a> · <a href="mcu/mcu_example.c">Каркас для микроконтроллера</a></p>
+</main></div></body></html>

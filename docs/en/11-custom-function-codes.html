@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom function codes · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="custom-function-codes">Custom function codes</h1><details><summary>In this chapter</summary><ul><li><a href="#setup">Setup</a></li><li><a href="#simple-fc65-example">Simple FC65 example</a></li><li><a href="#limits-of-the-fc20-example">Limits of the FC20 example</a></li><li><a href="#reading-the-request-and-building-the-reply">Reading the request and building the reply</a></li><li><a href="#data-change-flag">Data-change flag</a></li><li><a href="#broadcast-function">Broadcast function</a></li><li><a href="#codes-and-results">Codes and results</a></li></ul></details>
+<p><a href="../ru/11-custom-function-codes.html">Русский</a></p>
+<p><code>MB_FEATURE_CUSTOM_FUNCTIONS</code> lets the application add functions outside the core’s built-in set. The
+core checks the frame, formats the reply and sends it. The application validates function data,
+permissions and resources and performs the operation.</p>
+<p>Define the custom function table in C or C++. For a template, see the
+<a href="../../examples/09_custom_function_codes/template/custom_functions.c">handlers</a> and
+<a href="../../examples/09_custom_function_codes/template/custom_functions.h">header</a>.</p>
+<h2 id="setup">Setup</h2>
+<p>Define this empty macro in the common header used by all translation units:</p>
+<pre><code class="language-c">#define MB_FEATURE_CUSTOM_FUNCTIONS
+</code></pre>
+<p>Add <code>custom_functions.c</code> to the build and include <code>custom_functions.h</code>. After <code>mbInit(...)</code> succeeds,
+call <code>exampleCustomFunctionsBind(...)</code>. If binding fails, stop initializing the port. Each binding
+belongs to one <code>MbBase</code>. Bind the table separately for each port that uses it.</p>
+<p>Example table:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbCustomFunctionItem custom_functions[] MB_TABLE_POST = {
+    MB_CUSTOM_FUNCTION(MB_FC_READ_FILE_RECORD,
+                       8u,
+                       8u,
+                       read_file_record,
+                       NULL),
+    MB_CUSTOM_FUNCTION(65u, 2u, 2u, vendor_command, NULL),
+};
+</code></pre>
+<p>Supply the function code, minimum and maximum data lengths after the function code, handler and handler
+context. Sort the table by strictly increasing FC. There is no end-of-table sentinel.
+<code>MB_TABLE_ARRAY(...)</code> passes the pointer and count. The core searches the table directly using binary
+search.</p>
+<h2 id="simple-fc65-example">Simple FC65 example</h2>
+<p>This function accepts one 16-bit value and echoes it unchanged:</p>
+<pre><code class="language-c">static uint8_t vendor_command(MbCustomFunctionContext* request, void* ctx)
+{
+    uint16_t command;
+
+    (void)ctx;
+    if (mbCustomRequestReadU16(request, 0u, &amp;command) != 0 ||
+        mbCustomResponseBegin(request) != 0 ||
+        mbCustomResponseWriteU16(request, command) != 0) {
+        return MB_STATUS_SLAVE_DEVICE_FAILURE;
+    }
+    return MB_STATUS_OK;
+}
+</code></pre>
+<p>The RTU request without CRC is <code>01 41 12 34</code>. The reply without CRC is identical. A complete wire frame
+requires the CRC. The core supplies the device address, function code, CRC and MBAP. The handler writes
+only function data.</p>
+<h2 id="limits-of-the-fc20-example">Limits of the FC20 example</h2>
+<p>The FC20 Read File Record template implements one nested subrequest. It supports only that subset of
+FC20. It accepts exactly eight data bytes:</p>
+<div aria-labelledby="limits-of-the-fc20-example" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Protocol field</th>
+<th scope="col" style="text-align:right">Size</th>
+<th scope="col">Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Byte Count</td>
+<td style="text-align:right">1 byte</td>
+<td><code>07</code></td>
+</tr>
+<tr>
+<td>Reference Type</td>
+<td style="text-align:right">1 byte</td>
+<td><code>06</code></td>
+</tr>
+<tr>
+<td>File Number</td>
+<td style="text-align:right">2 bytes</td>
+<td>File number.</td>
+</tr>
+<tr>
+<td>Record Number</td>
+<td style="text-align:right">2 bytes</td>
+<td>Record number.</td>
+</tr>
+<tr>
+<td>Record Length</td>
+<td style="text-align:right">2 bytes</td>
+<td>Length in 16-bit words.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The handler saves the fields in local variables before starting the reply. It reads data words through
+an application callback:</p>
+<pre><code class="language-c">uint8_t exampleReadFileWord(uint16_t file_number,
+                            uint16_t record_number,
+                            uint16_t word_offset,
+                            uint16_t* value);
+</code></pre>
+<p>The template reads a demonstration array. For a device, implement the callback against the required
+storage. Return <code>MB_STATUS_OK</code> on success, <code>MB_STATUS_ILLEGAL_DATA_ADDRESS</code> for a missing record, or
+another valid exception code for the corresponding failure.</p>
+<p>To support several subrequests, define a maximum group count and allocate descriptor storage in advance.
+Finish reading the request before starting the reply. The core does not allocate this storage.</p>
+<h2 id="reading-the-request-and-building-the-reply">Reading the request and building the reply</h2>
+<p>Before <code>mbCustomResponseBegin(...)</code>, the following are available:</p>
+<pre><code class="language-c">mbCustomRequestLength(request);
+mbCustomRequestReadU8(request, offset, &amp;value8);
+mbCustomRequestReadU16(request, offset, &amp;value16);
+mbCustomRequestReadSpan(request, offset, data, length);
+</code></pre>
+<p>This call closes access to request data. Afterward, only append reply data:</p>
+<pre><code class="language-c">mbCustomResponseWriteU8(request, value8);
+mbCustomResponseWriteU16(request, value16);
+mbCustomResponseWriteSpan(request, data, length);
+</code></pre>
+<p>This order permits shared request and reply storage with <code>MB_SHARED_FRAME_BUFFER</code>. Combining it with
+<code>MB_CLEAR_INPUT_AFTER_PROCESS</code> or <code>MB_CLEAR_OUTPUT_AFTER_SEND</code> causes a compile-time error. Without
+explicit permission, identical buffers produce <code>MB_PROCESS_INVALID_ARGUMENT</code>. Partial overlap is always
+invalid. An external frame read callback requires a separate stable source.</p>
+<p>Reading after reply construction starts or exceeding reply capacity produces
+<code>MB_STATUS_SLAVE_DEVICE_FAILURE</code> even if the handler ignores the access function’s result. Return errors
+immediately to prevent further application actions. After FC, the reply can contain at most 252 data
+bytes. A complete PDU is limited to 253 bytes, an RTU frame to 256 and an TCP frame to 260. A larger
+output buffer does not increase these limits. The limit applies to all reply writes combined. The core
+checks capacity before copying each chunk.</p>
+<h2 id="data-change-flag">Data-change flag</h2>
+<p>For a function that modifies data, set <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>:</p>
+<pre><code class="language-c">{65u, 2u, 2u, MB_CUSTOM_FUNCTION_WRITES_DATA, app_write_command, &amp;app_state}
+</code></pre>
+<p>With <code>MB_FEATURE_WRITE_GUARD</code> enabled, this request acquires the shared write guard just like
+FC5/6/15/16. If the guard is held, a unicast request receives <code>0x06</code>. An RTU broadcast request is
+rejected without a reply. A function without the flag does not request the guard. The application
+developer must classify each function.</p>
+<p>The flag does not automatically apply table access rules, write policies or range-based post-write
+handlers to a custom function. The application implements the required behavior in its handler.</p>
+<h2 id="broadcast-function">Broadcast function</h2>
+<p>By default, a custom function does not execute at RTU address <code>0</code>. Grant permission with
+<code>MB_CUSTOM_FUNCTION_ALLOW_BROADCAST</code> or this macro:</p>
+<pre><code class="language-c">MB_CUSTOM_FUNCTION_BROADCAST(65u, 2u, 2u, vendor_command, NULL)
+</code></pre>
+<p>Broadcast permission and write classification are independent. For a function that modifies data,
+combine the flags with <code>|</code> in <code>MbCustomFunctionItem.flags</code>. A broadcast handler sends no reply,
+including on failure.</p>
+<h2 id="codes-and-results">Codes and results</h2>
+<p>Binding accepts FC <code>1..127</code> except built-in FC1–6/15/16, even when their address spaces are disabled.
+<code>MB_FC_IS_REQUEST(fc)</code> and <code>MB_FC_REQUEST_MIN/MAX</code> define this technical range.</p>
+<p><code>65..72</code> and <code>100..110</code> are the designated user-function ranges. <code>MB_FC_IS_USER_DEFINED(fc)</code> recognizes
+them. Use the same API to implement another standard function, following its specified semantics. A
+number that can be registered is not necessarily available for private use.</p>
+<p>The handler returns <code>MB_STATUS_OK</code> or a valid <code>MB_STATUS_*</code>. The core replaces an unknown result with
+<code>MB_STATUS_SLAVE_DEVICE_FAILURE</code>. Returning success without explicitly starting the reply produces an
+empty reply payload. A unicast reply is still sent.</p>
+<p>The core still checks RTU CRC / TCP MBAP and the RTU address and copies the TCP Unit Identifier. Request
+hooks, service state, write admission, exception formatting, logging, counters and <code>MbProcessResult</code>
+still apply. For full requirements, see <a href="02-integration-model.html">integration model</a>.</p>
+</main></div></body></html>

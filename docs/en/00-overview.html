@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Yambex connects device data to Modbus · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="how-yambex-connects-device-data-to-modbus">How Yambex connects device data to Modbus</h1><details><summary>In this chapter</summary><ul><li><a href="#one-fc03-read-request">One FC03 read request</a></li><li><a href="#four-modbus-address-spaces">Four Modbus address spaces</a></li><li><a href="#what-the-firmware-supplies">What the firmware supplies</a></li></ul></details>
+<p><a href="../ru/00-overview.html">Русский</a></p>
+<p>The Master starts the exchange. The Slave accepts the request and exposes device data through a Modbus
+map. Choose Slave if a supervisory controller needs to read your measurements or change settings. Choose
+Master if your firmware polls another device. A device can use both roles.</p>
+<h2 id="one-fc03-read-request">One FC03 read request</h2>
+<p>FC stands for Modbus function code. Suppose device 1 stores a temperature in a <code>uint16_t</code> field in
+tenths of a degree. A field value of 235 represents 23.5 °C.</p>
+<ol>
+<li>The Master requests one Holding Register at address 0. The device address selects the device. The
+register address selects the data within that device.</li>
+<li>The Slave adapter passes the complete frame to the core. The core checks the request and finds the
+entry for Holding Registers at address 0 with type <code>MB_TYPE_UINT16</code>.</li>
+<li>The core reads the field bound to that entry. In the FC03 reply, the core writes the byte count <code>02</code>
+followed by the value bytes <code>00 EB</code>. The application’s send callback receives the complete frame.</li>
+<li>The Master adapter receives the reply. The core matches it to the request. The application receives
+the value or the reason the operation ended.</li>
+</ol>
+<p>Register addresses in requests start at zero. The function code selects the address space. Address 0 in
+Coils and address 0 in Holding Registers refer to different data.</p>
+<h2 id="four-modbus-address-spaces">Four Modbus address spaces</h2>
+<div aria-labelledby="four-modbus-address-spaces" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address space</th>
+<th scope="col">Data</th>
+<th scope="col">Function codes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td>16-bit registers with read and write access</td>
+<td>FC03, FC06, FC16</td>
+</tr>
+<tr>
+<td>Input Registers</td>
+<td>Read-only 16-bit registers</td>
+<td>FC04</td>
+</tr>
+<tr>
+<td>Coils</td>
+<td>Bits with read and write access</td>
+<td>FC01, FC05, FC15</td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td>Read-only bits</td>
+<td>FC02</td>
+</tr>
+</tbody>
+</table></div>
+<p>Table addresses range from <code>0</code> to <code>65535</code>. Device manuals can use register numbers such as <code>40001</code>. The
+frame carries the register address. The device map specifies how to convert these numbers to addresses.</p>
+<h2 id="what-the-firmware-supplies">What the firmware supplies</h2>
+<p>For RTU, the firmware controls the serial line, detects the end of each frame and reports when
+transmission completes. For TCP, it manages the connection and extracts frames from the byte stream
+using the length in the Modbus Application Protocol (MBAP) header. For both roles, the application
+provides buffers and coordinates access to shared data. The core processes protocol functions without
+dynamic memory allocation.</p>
+<p>Start with <a href="01-quick-start.html">First Slave reply</a> or <a href="01-master-quick-start.html">First Master request</a>.
+See the <a href="../SPECIFICATION.en.html">specification</a> for supported functions and request limits.</p>
+<p><a href="../UML_DIAGRAMS.en.html#slave-components">Slave component diagram</a>.</p>
+</main></div></body></html>

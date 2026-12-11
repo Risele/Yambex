@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика обмена · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="диагностика-обмена">Диагностика обмена</h1>
+<p><a href="../../en/practice/09-testing-and-diagnostics.html">English</a></p>
+<p>Определите роль и транспорт. Сохраните адрес устройства, код функции, начальный адрес, количество, кадр и время события. Для Slave запишите результат <code>mbProcessFrame</code>. Для Master заберите <code>MbMasterResult</code> до освобождения его буфера.</p>
+<div aria-labelledby="диагностика-обмена" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Наблюдаемый признак</th>
+<th scope="col">Что проверить</th>
+<th scope="col">Как понять результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>На RTU нет ответа</td>
+<td>Проверьте адрес, границы кадра и контрольную сумму. Сравните с кадром из <a href="../01-quick-start.html">первого обмена</a>.</td>
+<td>Чужой адрес и повреждённый кадр могут дать <code>MB_PROCESS_IGNORED</code>. При адресе 0 результат широковещательной записи виден только локально.</td>
+</tr>
+<tr>
+<td>TCP-соединение приняло байты, но обработка не началась</td>
+<td>Сравните накопленную длину с <code>6 + length</code> заголовка MBAP. Проверьте <code>consumed</code>.</td>
+<td>Нулевой результат <code>mbTcpFramerFeed</code> означает неполный кадр. Отрицательный результат требует восстановления потока.</td>
+</tr>
+<tr>
+<td>Клиент получил исключение <code>0x02</code></td>
+<td>Сверьте область, начальный адрес, ширину значения и весь диапазон с картой. Затем проверьте настроенный код отказа доступа.</td>
+<td>Соседние адреса могут относиться к другому полю или пропуску. Наличие первого адреса не подтверждает доступ ко всему диапазону.</td>
+</tr>
+<tr>
+<td>Второй порт получил <code>0x06</code> при записи</td>
+<td>Определите, у кого допуск <code>MbWriteGuard</code>, в какой момент вызывается <code>leave</code> и не включено ли служебное или внешнее состояние занятости.</td>
+<td>При отказе захвата ядро отклоняет запись до обращения к данным. Длительная отправка первым портом продлевает удержание допуска. <a href="../02-integration-model.html">Синхронизация портов</a>.</td>
+</tr>
+<tr>
+<td>После исключения часть значений изменилась</td>
+<td>Проверьте <code>MB_WRITE_POLICY</code>, фазу вызова функции записи и первый отклонённый элемент. Выполните разрешённое контрольное чтение.</td>
+<td>Ранее применённые значения и действия функций определяются <a href="../write-policies.html">политикой записи</a>.</td>
+</tr>
+<tr>
+<td>Slave изменил поле, но клиент не получил подтверждение</td>
+<td>Сравните <code>application_success</code> с <code>send_attempted</code> и <code>send_status</code>.</td>
+<td><code>MB_SEND_FAILED</code> сообщает об отказе передачи. Перед повтором определите состояние данных и допустимость повторного действия.</td>
+</tr>
+<tr>
+<td>Master не выдаёт результат после передачи</td>
+<td>Сопоставьте номер операции, фактическое время событий и оба признака <code>MB_MASTER_TX_SENT</code> и <code>MB_MASTER_TX_RELEASED</code>. Вызывайте <code>mbMasterPoll</code> при отсутствии данных.</td>
+<td>Когда драйвер удерживает TX, ядро ждёт освобождения. После истечения срока проверьте <code>needs_recovery</code> перед следующей операцией.</td>
+</tr>
+<tr>
+<td>Master получил ответ, но приложение ещё читает прежние данные</td>
+<td>Проверьте результат <code>mbMasterFieldsPoll</code> и доступность защиты данных.</td>
+<td><code>MB_FIELDS_WAITING</code> допускает ожидание публикации при уже освобождённом RX. Продолжайте обслуживать ту же операцию полей. <a href="../../../examples/13_master_fields/index.html">Пример публикации</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../error_codes.html">Коды исключений и результаты функций</a> · <a href="../../../examples/index.html">Примеры по задачам</a></p>
+</main></div></body></html>

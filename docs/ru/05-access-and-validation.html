@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доступ и проверка допустимых значений · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="доступ-и-проверка-допустимых-значений">Доступ и проверка допустимых значений</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D1%83%D1%80%D0%BE%D0%B2%D0%BD%D0%B8-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B0">Уровни доступа</a></li><li><a href="#%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B0">Правила доступа</a></li><li><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81%D1%82%D1%80%D0%BE%D0%BA-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB">Повторение строк правил</a></li><li><a href="#%D0%BF%D0%BE%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%80%D0%B8-%D0%BE%D1%82%D0%BA%D0%B0%D0%B7%D0%B5">Поведение при отказе</a></li><li><a href="#%D1%82%D0%B0%D0%B9%D0%BC%D0%B5%D1%80%D1%8B-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B0">Таймеры доступа</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8-holding-registers">Проверки Holding Registers</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8-coils">Проверки Coils</a></li><li><a href="#%D0%BF%D0%BE%D1%80%D1%8F%D0%B4%D0%BE%D0%BA-%D0%B8-%D0%BA%D0%BE%D0%B4%D1%8B-%D0%BE%D1%88%D0%B8%D0%B1%D0%BE%D0%BA">Порядок и коды ошибок</a></li><li><a href="#%D1%81%D0%BB%D1%83%D0%B6%D0%B5%D0%B1%D0%BD%D0%BE%D0%B5-%D1%81%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5-%D0%B8-%D0%BE%D1%82%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BE%D0%BA">Служебное состояние и отключение проверок</a></li><li><a href="#%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2-%D0%B8-%D0%BA%D0%BE%D0%BD%D0%BA%D1%83%D1%80%D0%B5%D0%BD%D1%82%D0%BD%D0%BE%D0%B3%D0%BE-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B0">Границы запросов и конкурентного доступа</a></li><li><a href="#%D0%BF%D0%BE%D1%80%D1%8F%D0%B4%D0%BE%D0%BA-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BE%D0%BA-%D0%BE%D0%B4%D0%BD%D0%BE%D0%B3%D0%BE-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8F">Порядок проверок одного значения</a></li></ul></details>
+<p><a href="../en/05-access-and-validation.html">English</a></p>
+<p>Контроль доступа отвечает, разрешено ли читать или записывать адресный диапазон.
+Проверка значения отвечает, можно ли применить конкретные данные.
+Аутентификация устанавливает, кто обращается к изделию; её выполняет приложение.
+Yambex не добавляет собственный обмен аутентификации в протокол Modbus.</p>
+<h2 id="уровни-доступа">Уровни доступа</h2>
+<p>Текущие уровни чтения и записи независимы и лежат в <code>0..MB_ACCESS_LEVEL_MAX</code>.
+Без правила диапазон доступен на уровне <code>0</code>. Приложение назначает уровни:</p>
+<pre><code class="language-c">mbSetReadAccessLevel(&amp;g_mb, 1);
+mbSetWriteAccessLevel(&amp;g_mb, 2);
+</code></pre>
+<p>Код назначения уровня должен выполняться владельцем <code>MbBase</code> либо под общей
+защитой всех обращений к экземпляру. Не меняйте условия доступа посреди групповой
+записи, уже прошедшей предварительную проверку.</p>
+<p><code>RO</code> и <code>ReadOnly</code> обозначают <code>MB_ACCESS_LEVEL_READ_ONLY</code>, а не обычный уровень.
+Они запрещают запись при любом текущем уровне и допустимы только в аргументе
+записи. Значение <code>15</code> зарезервировано для этого признака, поэтому обычный
+максимальный уровень ограничен <code>14</code>.</p>
+<pre><code class="language-c">AREG(10, 2, 1, RO)
+ABIT(20, 4, 0, ReadOnly)
+</code></pre>
+<h2 id="правила-доступа">Правила доступа</h2>
+<p>Для Holding Registers и Input Registers используется <code>MbRegAccessRule</code>:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbRegAccessRule g_holding_access[] MB_TABLE_POST = {
+    AREG(10, 2, 1, 2),
+};
+</code></pre>
+<p><code>AREG(first_addr, reg_count, read_level, write_level)</code> задаёт начало,
+число регистров и минимальные уровни чтения и записи. Для Input Registers
+сторона записи не используется.</p>
+<p>Для Coils и Discrete Inputs используется <code>MbBitAccessRule</code>:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbBitAccessRule g_coil_access[] MB_TABLE_POST = {
+    ABIT(0, 8, 0, 1),
+};
+</code></pre>
+<p><code>ABIT(...)</code> имеет те же поля, но длина измеряется в битах.
+Правила отсортированы, не пересекаются и полностью покрываются таблицей данных.
+Подключение отдельной таблицы доступа:</p>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+
+mbTableRefsSetHoldingRegs(&amp;refs, MB_TABLE_ARRAY(g_holdings), NULL, 0u, NULL, 0u);
+mbTableRefsSetHoldingRegAccess(&amp;refs, g_holding_access);
+</code></pre>
+<p>Последняя пара <code>NULL, 0u</code> означает отсутствие правил значений.
+Можно передать все таблицы сразу функции подключения категории; пример ниже.</p>
+<h2 id="повторение-строк-правил">Повторение строк правил</h2>
+<p>Если одинаковое правило повторяется с постоянным шагом, используйте:</p>
+<pre><code class="language-c">MB_RULE_REPEAT(count, rule_macro, addr, width, step, ...)
+</code></pre>
+<p>Макрос выпускает <code>count</code> обычных строк. Начало строки с индексом <code>i</code> равно
+<code>addr + i * step</code>, длина каждой строки — <code>width</code>. Остальные аргументы
+передаются исходному макросу правила без изменения смысла.
+<code>width</code> и <code>step</code> измеряются в адресах выбранной области Modbus, не в байтах
+и не в числе структур. Например:</p>
+<pre><code class="language-c">/* Доступ к диапазонам 100..101, 104..105, ..., 120..121. */
+MB_RULE_REPEAT(6, AREG, 100, 2, 4, 0, 1),
+
+/* Проверка шести float по адресам 50, 52, ..., 60. */
+MB_RULE_REPEAT(6, VREG_RANGE_F, 50, 2, 2, 0.0f, 100.0f),
+
+/* Три двухбитовых диапазона Coils по адресам 0, 4 и 8. */
+MB_RULE_REPEAT(3, ABIT, 0, 2, 4, 0, 1),
+MB_RULE_REPEAT(3, VCOIL_MASK, 0, 2, 4, 3u),
+</code></pre>
+<p>Каждый фрагмент помещается в таблицу соответствующего типа. Если одно правило
+уже описывает весь нужный непрерывный диапазон, оставьте одну строку: например,
+<code>AREG(38, 6, 0, 1)</code> достаточно для шести соседних регистров с одинаковым доступом.
+Повторение сокращает исходный текст, но не уменьшает число описателей в памяти.</p>
+<div aria-labelledby="повторение-строк-правил" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Таблица</th>
+<th scope="col">Макрос строки</th>
+<th scope="col">Способ повторения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Доступ</td>
+<td><code>AREG</code>, <code>ABIT</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Проверки регистров</td>
+<td><code>VREG</code>, все <code>VREG_RANGE_*</code>, <code>VREG_LIST_REF*</code>, <code>VREG_MASK*</code>, <code>VREG_USER</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Проверки Coils</td>
+<td><code>VCOIL</code>, <code>VCOIL_USER</code>, <code>VCOIL_MASK</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Завершение записи</td>
+<td><code>MB_REG_POST_WRITE</code>, <code>MB_COIL_POST_WRITE</code></td>
+<td><code>MB_RULE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Широковещательные разрешения</td>
+<td><code>MB_BROADCAST_REG</code>, <code>MB_BROADCAST_COIL</code></td>
+<td><code>MB_RANGE_REPEAT</code></td>
+</tr>
+<tr>
+<td>Функции с разными контекстами и другие строки</td>
+<td>Макрос приложения с первым аргументом <code>index</code></td>
+<td><code>MB_TABLE_REPEAT</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Для макросов, принимающих только начало и длину диапазона, предусмотрена форма
+без дополнительных аргументов:</p>
+<pre><code class="language-c">MB_RANGE_REPEAT(count, rule_macro, addr, width, step)
+
+/* Разрешены адреса 100, 102 и 104; промежутки не включаются. */
+MB_RANGE_REPEAT(3, MB_BROADCAST_REG, 100, 1, 2),
+MB_RANGE_REPEAT(3, MB_BROADCAST_COIL, 0, 1, 2),
+</code></pre>
+<p>Правила завершения записи повторяются аналогично:</p>
+<pre><code class="language-c">MB_RULE_REPEAT(6, MB_REG_POST_WRITE, 100, 2, 4, MB_POST_MASK(0)),
+MB_RULE_REPEAT(3, MB_COIL_POST_WRITE, 0, 2, 4, MB_POST_MASK(1)),
+</code></pre>
+<p>Повторённая маска не добавляет новые позиции таблицы функций. Один обработчик,
+накопленный несколькими правилами запроса, по-прежнему вызывается один раз.
+Для разных контекстов или масок используйте индексированное повторение:</p>
+<pre><code class="language-c">#define DEVICE_HANDLER(index, states) \
+    MB_POST_HANDLER(save_device, &amp;(states)[index])
+static MB_TABLE_PRE MbPostWriteHandlerItem handlers[] MB_TABLE_POST = {
+    MB_TABLE_REPEAT(6, DEVICE_HANDLER, deviceStates),
+};
+#undef DEVICE_HANDLER
+
+#define DEVICE_POST(index, base) \
+    MB_REG_POST_WRITE((base) + 2u * (index), 2, MB_POST_MASK(index))
+static MB_TABLE_PRE MbRegPostWriteRule post_rules[] MB_TABLE_POST = {
+    MB_TABLE_REPEAT(6, DEVICE_POST, 100),
+};
+#undef DEVICE_POST
+</code></pre>
+<p>Здесь <code>save_device</code> имеет сигнатуру <code>MbPostWriteHandler</code>, а <code>deviceStates</code> —
+массив из не менее шести контекстов приложения. <code>MB_TABLE_REPEAT(count, row, ...)</code>
+вызывает <code>row(index, ...)</code> для индексов <code>0</code>…<code>count - 1</code>. Передавайте хотя бы
+один дополнительный аргумент; если он не нужен, передайте <code>0u</code>. Строка может
+содержать прямой указатель или несколько обычных описателей.</p>
+<p>Условия для всех трёх форм:</p>
+<ul>
+<li><code>count</code> — число <code>1</code>…<code>256</code> без суффикса или макрос, раскрывающийся в такое
+число. Выражения, <code>sizeof</code>, скобки и константы перечисления не подходят.</li>
+<li>После вызова ставится запятая, как после одной строки. Вложенные вызовы
+повторения, включая <code>*_FIELD_A</code> внутри <code>MB_TABLE_REPEAT</code>, не поддерживаются.</li>
+<li>Для <code>MB_RULE_REPEAT</code> и <code>MB_RANGE_REPEAT</code> параметры <code>addr</code>, <code>width</code>, <code>step</code>
+должны быть целочисленными константными выражениями. При компиляции проверяются
+<code>addr</code> в пределах <code>0</code>…<code>65535</code>, <code>width</code> и <code>step</code> в пределах <code>1</code>…<code>65535</code>,
+а также конец каждой строки не выше <code>65535</code> до сужения чисел до <code>uint16_t</code>.</li>
+<li><code>MB_TABLE_REPEAT</code> только повторяет макрос приложения. Границы его массивов,
+адресную арифметику и содержимое строк проверяет программист. В частности,
+индексы <code>MB_POST_MASK</code> должны соответствовать существующим обработчикам и
+<code>MB_POST_HANDLERS_MAX</code>; предел повторения <code>256</code> не увеличивает число обработчиков.</li>
+<li>Порядок, допустимость пересечений, покрытие данными и число строк проверяются
+обычными средствами карты. Повторение не сортирует строки и не исправляет их.
+Пересечения проверок значений допустимы; правила доступа и завершения записи
+не должны пересекаться.</li>
+<li>Настройки возможностей остаются обязательными: например,
+<code>MB_FEATURE_POST_WRITE_HOOKS</code> и <code>MB_FEATURE_BROADCAST_RANGES</code>.
+Согласованность данных и синхронизацию обеспечивает приложение.</li>
+</ul>
+<h2 id="поведение-при-отказе">Поведение при отказе</h2>
+<p>При недостаточном уровне ядро по умолчанию возвращает исключение Modbus.
+Коды задают <code>MB_ACCESS_DENY_READ_EXC_CODE</code> и <code>MB_ACCESS_DENY_WRITE_EXC_CODE</code>.
+При <code>MB_ACCESS_DENY_READ_CONST_WORD</code> запрещённое чтение возвращает заданное слово.
+При <code>MB_ACCESS_DENY_WRITE_IGNORE</code> запрещённый участок записи пропускается
+без изменения данных. Тогда обычный ответ не подтверждает применение каждого
+адреса запроса. Это условие нужно явно описать в карте протокола изделия.</p>
+<p>В примерах встречается назначение уровня через регистр с условным кодом.
+Это демонстрация API, а не готовая аутентификация изделия. Правила выдачи
+и прекращения доступа определяет приложение.</p>
+<h2 id="таймеры-доступа">Таймеры доступа</h2>
+<p>При <code>MB_FEATURE_ACCESS_TIMEOUT</code> длительность задаётся для каждого уровня:</p>
+<pre><code class="language-c">mbSetReadAccessTimeoutForLevel(&amp;g_mb, 1, 100);
+mbSetWriteAccessTimeoutForLevel(&amp;g_mb, 1, 100);
+</code></pre>
+<p>Число <code>100</code> означает 100 вызовов <code>mbAccessTimeoutTick(...)</code>, а не обязательно
+100 миллисекунд. Период выбирает приложение. <code>MB_ACCESS_TIMEOUT_INFINITE</code>
+равен <code>0u</code> и означает отсутствие истечения.</p>
+<p>Текущие таймеры чтения и записи независимы. При смене уровня его таймер загружается
+из таблицы длительностей. Старшие уровни могут использовать последнюю доступную
+ячейку при меньшем <code>MB_ACCESS_LEVEL_TIMEOUT_COUNTERS</code>.</p>
+<p>По умолчанию истечение сбрасывает сторону до уровня <code>0</code>.
+<code>MB_ACCESS_TIMEOUT_EXPIRE_STEP_DOWN</code> снижает уровень на одну ступень:
+<code>3 → 2 → 1 → 0</code>. Это не восстановление прежнего уровня.
+<code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ</code> и
+<code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE</code> обновляют соответствующий таймер
+после успешного запроса. Синхронизируйте вызов таймера с обработкой кадров.</p>
+<h2 id="проверки-holding-registers">Проверки Holding Registers</h2>
+<p>Правила задаются таблицей <code>MbRegValidationRule</code>:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbRegValidationRule g_holding_checks[] MB_TABLE_POST = {
+    VREG_RANGE_U(0, 1, 0u, 3000u),
+    VREG_MASK(1, 1, 0x000Fu),
+};
+</code></pre>
+<div aria-labelledby="проверки-holding-registers" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Макрос</th>
+<th scope="col">Проверка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VREG_RANGE_U(...)</code></td>
+<td>Диапазон беззнакового значения.</td>
+</tr>
+<tr>
+<td><code>VREG_RANGE_S(...)</code></td>
+<td>Диапазон знакового значения.</td>
+</tr>
+<tr>
+<td><code>VREG_RANGE_F(...)</code></td>
+<td>Диапазон <code>float</code>. Значение NaN отклоняется с кодом исключения правила. NaN в любой границе означает ошибку описателя и даёт исключение 04 при записи.</td>
+</tr>
+<tr>
+<td><code>VREG_MASK(...)</code></td>
+<td>Отсутствие битов вне разрешённой маски.</td>
+</tr>
+<tr>
+<td><code>VREG_LIST_REF(...)</code></td>
+<td>Наличие значения в списке.</td>
+</tr>
+<tr>
+<td><code>VREG_USER(...)</code></td>
+<td>Функция приложения с <code>MbRegValidationContext</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Варианты диапазона <code>_CC</code>, <code>_CO</code>, <code>_OC</code>, <code>_OO</code> задают включённые (<code>C</code>)
+или исключённые (<code>O</code>) нижнюю и верхнюю границы. Короткие формы используют <code>_CC</code>.
+Например, <code>VREG_RANGE_U_CO(...)</code> допускает минимум и исключает максимум.</p>
+<p>Подключение данных, доступа и проверок:</p>
+<pre><code class="language-c">mbTableRefsSetHoldingRegs(&amp;refs,
+                               MB_TABLE_ARRAY(g_holdings),
+                               MB_TABLE_ARRAY(g_holding_access),
+                               MB_TABLE_ARRAY(g_holding_checks));
+</code></pre>
+<p>Правила значений отсортированы по <code>first_addr</code> в неубывающем порядке.
+В отличие от правил доступа, они могут пересекаться: все подходящие правила
+выполняются в порядке таблицы до первой ошибки. Для массива проверяется
+конкретный элемент. Отсутствие правила означает отсутствие этой проверки.</p>
+<h2 id="проверки-coils">Проверки Coils</h2>
+<p>Простая функция получает адрес, контекст и новое значение <code>0/1</code>:</p>
+<pre><code class="language-c">static int check_relay(uint16_t addr, void* ctx, uint8_t value)
+{
+    AppState* app = (AppState*)ctx;
+
+    if (!app) {
+        return MB_SETTER_EXC_SLAVE_DEVICE_FAILURE;
+    }
+
+    if (addr == 0 &amp;&amp; value != 0 &amp;&amp; !app-&gt;relay_allowed) {
+        return MB_SETTER_EXC_ILLEGAL_DATA_VALUE;
+    }
+
+    return 0;
+}
+
+static MB_TABLE_PRE MbCoilValidationRule g_coil_checks[] MB_TABLE_POST = {
+    VCOIL(0, 1, check_relay),
+};
+</code></pre>
+<p><code>VCOIL_USER(...)</code> передаёт <code>MbCoilValidationContext</code> с полями
+<code>descriptor_addr</code>, <code>item_addr</code>, <code>offset</code>, <code>type</code>, <code>bit_count</code>, <code>value</code>, <code>user_ctx</code>.
+<code>VCOIL_MASK(...)</code> разрешает единицы только в заданных битах; ноль разрешён всегда.
+Ширина правила маски не больше 64 бит.</p>
+<p>Правила также сортируются по <code>first_addr</code>; пересечения объединяют проверки.
+Подключение:</p>
+<pre><code class="language-c">mbTableRefsSetCoils(&amp;refs,
+                        MB_TABLE_ARRAY(g_coils),
+                        MB_TABLE_ARRAY(g_coil_access),
+                        MB_TABLE_ARRAY(g_coil_checks));
+</code></pre>
+<h2 id="порядок-и-коды-ошибок">Порядок и коды ошибок</h2>
+<p>Сначала проверяются кадр и команда, затем общий допуск к записи,
+предварительная функция запроса и служебное состояние. Структурные ограничения,
+адреса и доступ проверяются до применения. Момент проверки значений зависит
+от политики записи. В <code>PREVALIDATE</code> все проверки проходят без побочных эффектов
+до применения. Поздняя ошибка применения не отменяет предыдущие действия.</p>
+<p><code>MB_SETTER_SHOULD_VALIDATE(...)</code> выделяет проверку,
+<code>MB_SETTER_SHOULD_APPLY(...)</code> — изменение состояния. В <code>DIRECT</code> и <code>BUFFERED</code>
+обе части выполняются за один вызов. Полный шаблон:
+<a href="04-data-types-and-callbacks.html">типы и функции</a>.</p>
+<p>Ноль означает успех. <code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> выбирает <code>0x03</code>,
+<code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> — <code>0x04</code>. Остальные ненулевые ошибки
+отображаются через <code>MB_SETTER_VALIDATION_ERROR_CODE</code>.</p>
+<h2 id="служебное-состояние-и-отключение-проверок">Служебное состояние и отключение проверок</h2>
+<p><code>MB_FEATURE_SERVICE_STATE</code> временно останавливает порт до обращения к данным.
+<code>MB_SERVICE_STATE_BUSY</code> даёт <code>0x06</code>, <code>MB_SERVICE_STATE_ACKNOWLEDGE</code> — <code>0x05</code>.
+Широковещательный RTU-запрос не получает ответа и не меняет данные.
+Этот механизм не назначает уровень доступа и не заменяет общий <code>MbWriteGuard</code>.</p>
+<p><code>MB_DISABLE_VALUE_VALIDATION</code> исключает проверки значений. Отдельные
+<code>MB_DISABLE_REG_VALIDATION_*</code> / <code>MB_DISABLE_COIL_VALIDATION_*</code> исключают виды
+правил. Нельзя оставлять отключённые виды в активной карте.
+<code>MB_DISABLE_TABLE_VALIDATION</code> отключает другую проверку — допустимость самой карты.
+Точные сочетания и ограничения: <a href="06-configuration.html">конфигурация</a>.</p>
+<p>Далее: <a href="08-post-write-handlers.html">обработчики завершения записи</a>,
+<a href="../../examples/03_access_control/index.html">пример контроля доступа</a>.</p>
+<h2 id="границы-запросов-и-конкурентного-доступа">Границы запросов и конкурентного доступа</h2>
+<p>Разделение записи клиентом на несколько FC16 не создаёт одну транзакцию.
+<code>PREVALIDATE</code> — два прохода внутри одного запроса, а не команды Prepare/Commit.
+Условия работы с мьютексом FreeRTOS, маской отложенных действий и построителем
+собраны в <a href="technical/integration-boundaries.html">подробном разборе интеграции</a>.</p>
+<h2 id="порядок-проверок-одного-значения">Порядок проверок одного значения</h2>
+<p>Для общего диапазона и частного ограничения могут действовать несколько строк проверки значений. Сохраняйте установленный порядок, в том числе при одинаковом начальном адресе. Ядро останавливается на первом отказе. Для записи части многорегистрового значения учитывайте ширину всего затронутого скаляра. Состояние других полей после отказа определяется <a href="write-policies.html">политикой записи</a>.</p>
+</main></div></body></html>

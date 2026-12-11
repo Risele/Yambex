@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Additional desktop examples · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="additional-desktop-examples">Additional desktop examples</h1>
+<p><a href="index.html">Русский</a></p>
+<p><code>pc_master_side.c/.h</code> builds RTU requests, adds the CRC and checks the replies from a local <code>MbBase</code>.
+The <code>.cpp</code> files contain the map and callbacks.</p>
+<div aria-labelledby="additional-desktop-examples" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">File</th>
+<th scope="col">Scenario</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>minimal_datatypes_pc.cpp</code></td>
+<td>Built-in types, direct values, callbacks, a string and changes to access levels.</td>
+</tr>
+<tr>
+<td><code>multi_instance_pc.cpp</code></td>
+<td>Two independent <code>MbBase</code> instances share a map and have separate contexts.</td>
+</tr>
+<tr>
+<td><code>structure_array_callbacks_pc.cpp</code></td>
+<td>Array of structures, element selection by <code>offset</code> and partial writes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the access demonstration, characters written to register <code>44</code> select the read and write levels. This
+demonstrates level assignment. The device must provide authentication. Check addresses and limits
+against the tables in the selected source.</p>
+<p>For a first manual build, follow <a href="../01_minimal_registers/index.en.html">example 01</a>. Pass the
+application type catalog to all modules. Do not reuse object files from a different profile.</p>
+<p><code>multi_instance_pc.cpp</code> demonstrates instance ownership. It does not by itself establish concurrency
+safety. See the <a href="../../docs/en/02-integration-model.html">integration model</a> for locking of shared fields.</p>
+</main></div></body></html>

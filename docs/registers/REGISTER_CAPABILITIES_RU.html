@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Справочник таблиц Modbus · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="справочник-таблиц-modbus">Справочник таблиц Modbus</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Данные</a></li><li><a href="#%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0">Правила</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Привязка</a></li><li><a href="#%D0%BF%D0%BE%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Поведение записи</a></li></ul></details>
+<p><a href="REGISTER_CAPABILITIES_EN.html">English</a></p>
+<p>Это краткий указатель API. Подробные формы макросов и примеры:
+<a href="../ru/03-register-model.html">модель регистров</a>,
+<a href="../ru/04-data-types-and-callbacks.html">типы</a>,
+<a href="../ru/05-access-and-validation.html">правила доступа и значений</a>.</p>
+<h2 id="данные">Данные</h2>
+<div aria-labelledby="данные" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Область</th>
+<th scope="col">Строка</th>
+<th scope="col">Прямой доступ</th>
+<th scope="col">Функции приложения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td><code>MbHoldingRegItem</code></td>
+<td>Чтение и запись</td>
+<td><code>MbGetter</code>, <code>MbSetter</code></td>
+</tr>
+<tr>
+<td>Input Registers</td>
+<td><code>MbInputRegItem</code></td>
+<td>Чтение</td>
+<td><code>MbGetter</code></td>
+</tr>
+<tr>
+<td>Coils</td>
+<td><code>MbCoilItem</code></td>
+<td>Чтение и запись</td>
+<td><code>MbBitGetter</code>, <code>MbBitSetter</code></td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td><code>MbDiscreteInputItem</code></td>
+<td>Чтение</td>
+<td><code>MbBitGetter</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>HREG</code>, <code>IREG</code>, <code>COIL</code>, <code>DI</code> создают описатели. Суффикс <code>_F</code> добавляет
+явное требование полной записи. <code>_A</code> открывает скалярный массив,
+<code>_FROM</code> — его окно. <code>count</code> массива означает число элементов, а не байтов.
+Для <code>BOOL</code> элемент соответствует одному биту, для <code>BITFIELD*</code> — ширине скаляра.</p>
+<p><code>HREG_FIELD_A</code> / <code>IREG_FIELD_A</code> открывают одноимённое поле массива
+структур через прямые указатели. Один вызов создаёт <code>count</code> обычных описателей;
+<code>count</code> — число <code>1</code>…<code>256</code> без суффикса или макрос, раскрывающийся в такое число.
+Есть варианты <code>_FROM</code>, а для записи — <code>_F</code> и <code>_F_FROM</code>. Подробные ограничения
+и пример сокращения карты — в <a href="../ru/03-register-model.html#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">модели регистров</a>.
+Допустимы встроенные скаляры и составные типы из <code>YAMBEX_USER_TYPES</code>.
+Длина Modbus берётся из каталога, размер объекта — из зарегистрированного
+типа C/C++. Передавайте символ <code>MB_TYPE_*</code>, не числовой ID.</p>
+<p>Для Coils и Discrete Inputs аналогичны <code>COIL_FIELD_A</code> / <code>DI_FIELD_A</code> с теми
+же вариантами. <code>BOOL</code> выбирает поле <code>bool</code>/<code>uint8_t</code>; <code>BITFIELD*</code> — целую
+беззнаковую маску соответствующей ширины, не один её бит.
+См. <a href="../ru/03-register-model.html#%D0%B1%D0%B8%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">битовые поля массива структур</a>.</p>
+<p>Описатели сортируются и не пересекаются. Компактная длина — до <code>127</code>,
+с <code>MB_EXTENDED_DESCRIPTOR_ROWS</code> — до <code>32767</code>. Диапазон в любом случае
+должен заканчиваться не позже <code>65535</code>. Используйте штатные макросы, чтобы
+ошибка длины не была скрыта усечением ручного инициализатора.</p>
+<h2 id="правила">Правила</h2>
+<div aria-labelledby="правила" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Задача</th>
+<th scope="col">Таблица</th>
+<th scope="col">Основные макросы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Доступ к регистрам</td>
+<td><code>MbRegAccessRule</code></td>
+<td><code>AREG</code></td>
+</tr>
+<tr>
+<td>Доступ к битам</td>
+<td><code>MbBitAccessRule</code></td>
+<td><code>ABIT</code></td>
+</tr>
+<tr>
+<td>Значения Holding Registers</td>
+<td><code>MbRegValidationRule</code></td>
+<td><code>VREG_RANGE_U/S/F</code>, <code>VREG_LIST_REF</code>, <code>VREG_MASK</code>, <code>VREG_USER</code></td>
+</tr>
+<tr>
+<td>Значения Coils</td>
+<td><code>MbCoilValidationRule</code></td>
+<td><code>VCOIL</code>, <code>VCOIL_USER</code>, <code>VCOIL_MASK</code></td>
+</tr>
+<tr>
+<td>Широковещательная запись регистров</td>
+<td><code>MbBroadcastRegRule</code></td>
+<td><code>MB_BROADCAST_REG</code></td>
+</tr>
+<tr>
+<td>Широковещательная запись битов</td>
+<td><code>MbBroadcastBitRule</code></td>
+<td><code>MB_BROADCAST_COIL</code></td>
+</tr>
+<tr>
+<td>Функции завершения записи</td>
+<td><code>MbPostWriteHandlerItem</code></td>
+<td><code>MB_POST_HANDLER</code>, <code>MB_POST_MASK</code></td>
+</tr>
+<tr>
+<td>Диапазоны завершения записи регистров</td>
+<td><code>MbRegPostWriteRule</code></td>
+<td><code>MB_REG_POST_WRITE</code></td>
+</tr>
+<tr>
+<td>Диапазоны завершения записи битов</td>
+<td><code>MbCoilPostWriteRule</code></td>
+<td><code>MB_COIL_POST_WRITE</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Правила используют адреса Modbus, а не индексы описателей. Правила значений
+могут пересекаться и выполняются последовательно; это исключение из обычного
+требования непересечения данных и правил доступа.</p>
+<p><code>MB_RULE_REPEAT(count, rule, addr, width, step, ...)</code> повторяет <code>AREG</code>, <code>ABIT</code>,
+все <code>VREG_*</code>, <code>VCOIL_*</code> и правила завершения записи с постоянным шагом адресов.
+<code>MB_RANGE_REPEAT(count, rule, addr, width, step)</code> служит для двухаргументных
+<code>MB_BROADCAST_REG</code> / <code>MB_BROADCAST_COIL</code>. <code>MB_TABLE_REPEAT(count, row, ...)</code>
+передаёт индекс макросу приложения: так можно задать разные контексты
+<code>MB_POST_HANDLER</code>, маски или другие строки. Все формы допускают <code>1</code>…<code>256</code>
+повторений; вложенные повторения не поддерживаются.
+<a href="../ru/05-access-and-validation.html#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81%D1%82%D1%80%D0%BE%D0%BA-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB">Подробные ограничения</a>.</p>
+<h2 id="привязка">Привязка</h2>
+<p><code>MbTableRefs</code> содержит указатели и точные числа строк. <code>MB_TABLE_ARRAY(array)</code>
+раскрывает эти два аргумента для настоящего массива. Для указателя размер
+передаётся явно. Отсутствующая таблица — <code>NULL, 0u</code>; служебной строки конца нет.</p>
+<p><code>mbBuildMap(...)</code> проверяет карту, <code>mbBindMap(...)</code> привязывает её.
+<code>mbBuildAndBindMap(...)</code> объединяет операции. В статическом профиле построитель
+исключён и карта должна быть проверена заранее.
+<a href="../ru/technical/table-ref-macros.html">Точные функции подключения</a>.</p>
+<h2 id="поведение-записи">Поведение записи</h2>
+<p><code>MB_WRITE_POLICY</code> выбирает <code>DIRECT</code>, <code>PREVALIDATE</code> или <code>BUFFERED</code>.
+Политики не дают автоматического отката произвольных действий функций.
+Обработчики завершения получают <code>bool success</code> записи независимо от доставки
+ответа. Для двух интерфейсов нужен общий <code>MbWriteGuard</code>; второй запрос записи
+получает <code>0x06</code> при занятом допуске.</p>
+<p>Настройки пропуска отсутствующих, запрещённых или частично записываемых участков
+могут давать обычный ответ при применении только части запроса.
+Полный контракт: <a href="../SPECIFICATION.html">спецификация</a>.</p>
+</main></div></body></html>

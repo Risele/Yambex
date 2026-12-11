@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write, synchronization and map-building boundaries · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="write-synchronization-and-map-building-boundaries">Write, synchronization and map-building boundaries</h1><details><summary>In this chapter</summary><ul><li><a href="#one-request-and-multiple-client-packets">One request and multiple client packets</a></li><li><a href="#freertos-mutexes-and-priorities">FreeRTOS mutexes and priorities</a></li><li><a href="#shared-deferred-actions">Shared deferred actions</a></li><li><a href="#remaining-checks-with-mb_disable_table_validation">Remaining checks with MB_DISABLE_TABLE_VALIDATION</a></li><li><a href="#sending-while-holding-a-mutex">Sending while holding a mutex</a></li><li><a href="#request-bytes-in-a-shared-buffer">Request bytes in a shared buffer</a></li><li><a href="#address-65535-and-repeat-counts">Address 65535 and repeat counts</a></li></ul></details>
+<p><a href="../../ru/technical/integration-boundaries.html">Русский</a></p>
+<p><code>PREVALIDATE</code> validates and applies values within one request. A mutex protects data access. It cannot
+combine separate client requests. Disabling table validation does not move map construction to compile
+time.</p>
+<h2 id="one-request-and-multiple-client-packets">One request and multiple client packets</h2>
+<p><code>PREVALIDATE</code> makes two passes in one request-processing call, first validating and then applying
+values. The protocol has no separate Prepare and Commit commands for this policy. The library does not
+leave the map busy waiting for the next packet. <code>MbWriteGuard</code> holds the guard only while the current
+request is being processed.</p>
+<p>If SCADA splits a 20-register write into two FC16 requests of 10 registers each, Yambex processes two
+independent requests. If the second fails, the first write remains in effect. The core has no way to
+know that the client treats both requests as a single operation. The boundary is one complete Modbus
+ADU. A single TCP frame arriving in several socket reads is still one request.</p>
+<p>Even within one ADU, guarantees depend on the policy:</p>
+<ul>
+<li><code>DIRECT</code> can leave earlier values applied after a later failure.</li>
+<li><code>PREVALIDATE</code> validates all values before applying any. Validation callbacks must leave state
+unchanged. To apply the complete update consistently, make application infallible after validation and
+use a common lock.</li>
+<li><code>BUFFERED</code> delays changes to direct storage but cannot undo arbitrary callback actions.</li>
+</ul>
+<p>A rule such as “registers 5 and 15 must sum to 100” requires the complete proposed values. Do not
+compare one new field with another field’s old value. An individual validation callback does not
+automatically receive every proposed field in the request. Use a compound type with a common check or
+validate the complete request in the application. If a command must arrive in one piece, check FC,
+address and quantity before modifying data. <code>_F</code> prohibits partial writes to one descriptor. Several
+descriptors do not thereby form one transaction.</p>
+<p>If the client cannot guarantee a single request, the device can define a staging area and a separate
+register to apply the command. The device must then define completeness, version, owner, timeout,
+validation and reset rules. This is an application protocol built on ordinary registers. Ordinary
+measurements do not require such a staging area.</p>
+<h2 id="freertos-mutexes-and-priorities">FreeRTOS mutexes and priorities</h2>
+<p>For task mutual exclusion, use <code>xSemaphoreCreateMutexStatic</code> or <code>xSemaphoreCreateMutex</code> instead of a
+binary semaphore. The static form requires no dynamic allocation. The task that acquired the mutex must
+release it. Do not use this mutex from an interrupt.</p>
+<p>If the mutex is held, <code>xSemaphoreTake(mutex, 0)</code> fails immediately. The task does not enter the mutex
+wait state. This call alone does not trigger priority inheritance. Replacing a binary semaphore with a
+mutex therefore does not bound busy time in a nonblocking Yambex integration. This follows from the
+sequence of <code>xQueueSemaphoreTake</code> checks in
+<a href="https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.2.0/queue.c">FreeRTOS-Kernel</a>.</p>
+<p>During integration:</p>
+<ol>
+<li>Receive the complete RTU frame and poll external devices outside the data mutex. Receiving at 9600
+baud should not keep the data lock held for the duration of a frame.</li>
+<li>On the Slave, pre-request and post-request locking also covers sending and completion handlers. Hand
+the reply to the transport promptly and respect buffer ownership. Do not wait for a slow transmission
+while holding the mutex.</li>
+<li>On the Master, hold the lock only while building a frame or publishing data.</li>
+<li>Do not spin on acquisition in a high-priority task. Limit the retry rate and choose priorities that
+let the owner run. If necessary, delegate the work to one owning task.</li>
+<li>An adapter can deliberately use a bounded mutex wait outside the core’s nonblocking functions.
+Include this wait in its time budget.</li>
+</ol>
+<p><a href="../../../examples/reference/mb_freertos_mutex.c">Static mutex example</a> demonstrates creation and
+nonblocking acquisition. Measure latency on the target device.</p>
+<h2 id="shared-deferred-actions">Shared deferred actions</h2>
+<p>The internal handler mask belongs to one <code>MbBase</code> with one owner. A shared application mask for pending
+saves needs separate synchronization. Protect both setting bits and taking and clearing them. Reading
+the mask, performing a long action and then clearing the mask can discard a new request. Take and clear
+pending bits under a short lock before starting long work. Newly set bits remain for the next pass. The
+device defines retry behavior on failure. <code>volatile</code> does not provide this protection. Use a queue if
+every event and its parameters must be retained. A bit mask merges repeated events.</p>
+<h2 id="remaining-checks-with-mb_disable_table_validation">Remaining checks with MB_DISABLE_TABLE_VALIDATION</h2>
+<p>A <code>static MB_TABLE(MbHoldingRegItem, holdings) = { ... };</code> declaration creates an ordinary descriptor
+array at compile time. Initializers contain addresses, types and pointers. The compiler evaluates
+<code>sizeof</code>, <code>offsetof</code> and structure-array field macros. This does not validate the full semantics of an
+arbitrary map.</p>
+<p><code>MB_DISABLE_TABLE_VALIDATION</code> skips table checks in <code>mbBuildMap</code>, including ordering, overlaps and
+calculation of the required working size from the table. <code>mbBuildMap</code> still constructs <code>MbTableMap</code> from
+the pointers and counts in <code>MbTableRefs</code>, accounts for disabled features and performs basic argument
+checks. <code>mbMake*TableInfo</code> still traverses data tables to calculate <code>min_addr</code> and <code>max_addr</code>. Disabling
+validation does not remove this traversal. Register values are not copied and entries are not sorted.</p>
+<p><code>mbBindMap</code> stores a pointer to the prepared <code>MbTableMap</code> and, if logging is enabled, reports the entry
+count. This step takes place at run time. Keep the map and all referenced objects valid.</p>
+<p>This setting does not disable incoming request, access or value checks. These checks do not establish
+that the map itself is valid. Before releasing a build with table validation disabled, verify the same
+map and configuration. <code>NDEBUG</code> and <code>MB_DISABLE_TABLE_VALIDATION</code> are separate settings.</p>
+<p>For a static map without a builder, use the separate
+<a href="static-map-profile.html">MB_STATIC_MAP_ONLY profile</a>. It still cannot enforce every application
+constraint at compile time. In C++11, <code>MB_DEFINE_MAP</code> checks the structure of an immutable directly
+addressable map at compile time. In C99, with RAM tables or on AVR, <code>MB_BIND_MAP</code> uses the ordinary
+builder. Use one table definition for both paths. Master plan preparation with <code>mbMasterGroupPrepare</code> is
+a separate operation. <code>MB_DISABLE_TABLE_VALIDATION</code> does not disable it.</p>
+<h2 id="sending-while-holding-a-mutex">Sending while holding a mutex</h2>
+<p>Keep <code>send_func</code> short. Avoid waiting for a network window or physical transmission completion. While
+the shared data mutex is held, time spent in this callback delays everyone using that lock. Independent
+instances that do not use the resource can still run. Whether a caller receives <code>DEVICE_BUSY</code> depends on
+the application’s acquisition policy.</p>
+<p>Prefer copying the complete reply into transport-owned queue storage with zero wait time. If there is no
+space, return <code>MB_SEND_FAILED</code>. Queue the bytes or an object that already owns the complete frame. A
+pointer to a mutable output buffer is insufficient. Success confirms acceptance of the full reply. It
+does not confirm delivery to the client. A send error does not undo a write. Determine whether it can
+already have taken effect before retrying.</p>
+<p>In lwIP, <code>NETCONN_COPY</code> requests a memory copy. It does not prohibit blocking. <code>NETCONN_DONTBLOCK</code> is a
+separate option. Check restrictions and permitted partial results for API and the stack version used in
+the device. See <a href="https://www.nongnu.org/lwip/2_1_x/group__netconn__tcp.html">lwIP documentation</a>. Even a
+nonblocking network call does not establish a worst-case adapter latency. Verify timing during hardware
+acceptance.</p>
+<p>Zero-copy transmission requires explicit ownership. Until UART/DMA/socket transmission finishes, nothing
+can modify the output, including the next request, buffer clearing or completion handlers. Track this
+state in the application. The Slave core has no separate TX release event like that of the Master. The
+data mutex and ownership of the prepared reply are separate resources. Storing a pointer in an
+asynchronous driver alone does not establish ownership.</p>
+<h2 id="request-bytes-in-a-shared-buffer">Request bytes in a shared buffer</h2>
+<p><code>MB_SHARED_FRAME_BUFFER</code> permits the core to overwrite the request while preparing a reply, including an
+exception reply. Once reply construction starts, the original bytes can change. The core need not erase
+the entire frame at once. The position of its first write is outside the API contract.</p>
+<p>Application checks use the supplied value and context. Completion callbacks must not parse the original
+request again through a retained pointer. If later processing needs an address, Unit Identifier or
+another parameter, save its value in the pre-request hook. For the range, use
+<a href="request-access.html"><code>mbDescribeRequestAccess</code></a>. Do not retain the pre-request hook’s
+<code>MbValidationResult</code> pointer beyond the call. Copy the required fields into the port context.</p>
+<p>For FC05/06/15/16, the core reads the request data it needs before overwriting them. Shared-buffer reads
+and writes have been checked with DIRECT, PREVALIDATE and BUFFERED. Buffer clearing options are
+incompatible with shared-buffer mode at compile time.</p>
+<h2 id="address-65535-and-repeat-counts">Address 65535 and repeat counts</h2>
+<p><code>mb_u16_range_end</code> checks the final address. For a nonzero count, it computes <code>count-1</code> and compares it
+with <code>UINT16_MAX-first</code> before addition. The check also works with a 16-bit <code>int</code>. Address <code>65535</code> with
+count <code>1</code> is valid. Count <code>2</code> at that address is rejected. Do not replace the check with unchecked
+addition of <code>first+count</code>.</p>
+<p>The <code>1..256</code> limit applies to <strong>one call</strong> of <code>HREG_FIELD_A*</code>, <code>IREG_FIELD_A*</code>, the bit variants and
+rule repetition macros. A Slave map can contain more entries than this. Eight calls of 40 fields produce
+320 descriptors within the per-call limit. Split a larger array across several <code>_FROM</code> calls, specifying
+the first index and remote address of each part. The ordering and overlap requirements still apply. The
+Master group planner has separate limits.</p>
+<p>An unknown numeric count token such as <code>257</code> or <code>1024</code> produces
+<code>MB_ERROR_TABLE_REPEAT_COUNT_MUST_BE_1_TO_256</code> before entries expand. The same C99-compatible mechanism
+applies to data and rules. <code>static_assert</code> cannot execute before preprocessing. Parenthesized
+expressions can produce ordinary syntax diagnostics. Supply an unsuffixed decimal token or a macro
+expanding to one. Invalid input does not require the preprocessor to expand indefinitely.</p>
+</main></div></body></html>

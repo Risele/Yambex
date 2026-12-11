@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A field and its rules · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="a-field-and-its-rules">A field and its rules</h1>
+<p><a href="index.html">Русский</a></p>
+<p><code>main.c</code> defines Holding Registers and Coils in a shared description. Each list entry specifies the
+binding, access, validation and optional post-write actions. An empty cell or <code>NULL</code> omits the
+corresponding rule. The data table also includes an ordinary <code>HREG</code> entry.</p>
+<p>The example reads fields in an array of structures and writes to address <code>65535</code>. It rejects an invalid
+value, writes one Coil and rejects a write to the measurement area. <code>saveConfiguration</code> increments the
+count of successful writes. On the device, this callback could schedule a save. The example performs no
+flash write.</p>
+<p>Build from the library root:</p>
+<pre><code class="language-sh">gcc -std=c99 -O2 -Wall -Wextra -Werror -Isrc -Iexamples/14_xmacro \
+  -DYAMBEX_PROJECT_CONFIG_HEADER=xmacro_config.h \
+  examples/14_xmacro/main.c src/yambex.c src/mb_crc.c src/mb_frame.c \
+  src/mb_map.c src/mb_register_pipeline.c src/mb_bit_pipeline.c src/mb_access.c \
+  -o example14
+</code></pre>
+<p>In PowerShell, quote the definition containing a period as follows:
+<code>'-DYAMBEX_PROJECT_CONFIG_HEADER=xmacro_config.h'</code>. Exit code <code>0</code> indicates that all example checks
+passed.</p>
+<p>Compile the same <code>main.c</code> as C11 or C++11. Keep the core in C99 and pass one common configuration to all
+translation units. For static, directly addressable C++11 tables, compile-time map preparation is
+selected automatically.</p>
+<p>When porting, keep the named fields and establish a common data-locking protocol with producer tasks.
+Replace the simulated transport with the device adapter.</p>
+<p>For the full contract, see <a href="../../docs/en/technical/x-macro.html">shared field definition</a>.</p>
+</main></div></body></html>

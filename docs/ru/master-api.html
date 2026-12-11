@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Справочник интерфейса Master · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="справочник-интерфейса-master">Справочник интерфейса Master</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D1%8F%D0%B4%D1%80%D0%BE-%D0%BE%D0%B4%D0%BD%D0%BE%D0%B9-%D0%BE%D0%BF%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D0%B8">Ядро одной операции</a></li><li><a href="#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BE%D1%82%D0%B2%D0%B5%D1%82%D0%B0">Поля ответа</a></li><li><a href="#%D0%B3%D1%80%D1%83%D0%BF%D0%BF%D1%8B-%D0%B8-%D0%BF%D0%BB%D0%B0%D0%BD%D1%8B">Группы и планы</a></li><li><a href="#%D0%BE%D1%87%D0%B5%D1%80%D0%B5%D0%B4%D1%8C">Очередь</a></li><li><a href="#%D1%81%D1%82%D0%B0%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F-%D0%BE%D1%87%D0%B5%D1%80%D0%B5%D0%B4%D1%8C-freertos">Статическая очередь FreeRTOS</a></li><li><a href="#%D0%BF%D0%B5%D1%80%D0%B8%D0%BE%D0%B4%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9-%D0%BE%D0%BF%D1%80%D0%BE%D1%81">Периодический опрос</a></li><li><a href="#%D0%BF%D0%BE%D0%B8%D1%81%D0%BA-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2">Поиск устройств</a></li></ul></details>
+<p><a href="../en/master-api.html">English</a></p>
+<p>Семейства перечислены по задаче приложения. Имена типов и функции можно найти поиском по странице. <a href="master-configuration.html">Условия компиляции</a>.</p>
+<h2 id="ядро-одной-операции">Ядро одной операции</h2>
+<p><code>MB_FEATURE_MASTER</code> открывает <code>MbMaster</code>, <code>MbMasterEndpoint</code>, <code>MbMasterRequest</code> и <code>MbMasterResult</code>. Поле <code>path</code> идентифицирует выбранный путь в приложении. Интервалы ядра задаются в микросекундах.</p>
+<div aria-labelledby="ядро-одной-операции" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Вызов</th>
+<th scope="col">Условия и результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mbMasterInit</code></td>
+<td>Выделите экземпляр и непересекающиеся буферы на весь срок его использования. Ёмкость TX должна быть не менее 8 байт. Для RTU нужен RX как минимум на 5 байт и на весь ожидаемый ответ. Для TCP можно передать <code>NULL, 0</code> вместо отдельного RX. Проверьте код возврата.</td>
+</tr>
+<tr>
+<td><code>mbMasterStart</code>, <code>mbMasterStartPdu</code></td>
+<td>Начните операцию на свободном экземпляре. <code>quantity</code> задаётся в битах или регистрах. Данные записи имеют порядок байтов протокола. После принятия обычного запроса ядро хранит кадр в TX.</td>
+</tr>
+<tr>
+<td><code>mbMasterStartCustom</code></td>
+<td>Нужен <code>MB_FEATURE_MASTER_CUSTOM_FUNCTIONS</code>. Описание и контекст команды остаются действительными до освобождения результата и завершения восстановления.</td>
+</tr>
+<tr>
+<td><code>mbMasterGetTx</code>, <code>mbMasterOnTx</code></td>
+<td>Ненулевой указатель закрепляет TX. Сохраните номер операции. Передайте накопленное количество принятых байтов и раздельные признаки отправки и освобождения.</td>
+</tr>
+<tr>
+<td><code>mbMasterOnRtuRx</code>, <code>mbMasterOnTcpFrame</code></td>
+<td>Передайте номер операции, фактическое время и целый TCP-кадр либо часть RTU-кадра с признаками границ. Для TCP дополнительно проверьте поколение соединения. При удержании кадра дождитесь освобождения, проверяя <code>mbMasterRetainsTcpFrame</code>.</td>
+</tr>
+<tr>
+<td><code>mbMasterPoll</code>, <code>mbMasterCancel</code></td>
+<td>Обслуживайте сроки и инициируйте отмену в контексте владельца. Отмена сохраняет обязательство драйвера освободить TX.</td>
+</tr>
+<tr>
+<td><code>mbMasterTakeResult</code>, <code>mbMasterReleaseResult</code></td>
+<td>Успешный <code>TakeResult</code> выдаёт результат один раз. Прочитайте <code>pdu</code> и <code>pdu_size</code> до <code>ReleaseResult</code>. Проверьте <code>outcome</code>, <code>exception</code>, <code>uncertain_write</code> и <code>needs_recovery</code>.</td>
+</tr>
+<tr>
+<td><code>mbMasterOnTransportReady</code></td>
+<td>После восстановления транспорта передайте номер завершённой операции. Только затем используйте линию повторно, если результат требовал восстановления.</td>
+</tr>
+<tr>
+<td><code>mbMasterFunctionEnabled</code></td>
+<td>Проверяет доступность стандартного кода функции в выбранной сборке.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MB_MASTER_BUSY</code> при запуске означает занятый экземпляр, <code>MB_MASTER_ARGUMENT</code> — недопустимый аргумент, <code>MB_MASTER_CAPACITY</code> — недостаточную ёмкость, <code>MB_MASTER_UNSUPPORTED</code> — недоступную операцию. Для <code>MB_MASTER_RECONNECT</code> требуется новое соединение. Исход принятой операции читают отдельно. <a href="../MASTER_GUIDE_RU.html">Цикл операции</a> · <a href="../error_codes.html">Исключения и результаты</a>.</p>
+<p><a href="../../src/yambex_master.h">Объявления в yambex_master.h</a></p>
+<pre><code class="language-c">int mbMasterInit(MbMaster *, uint8_t *tx, uint16_t tx_capacity, uint8_t *rx, uint16_t rx_capacity);
+int mbMasterStart(MbMaster *, const MbMasterEndpoint *, const MbMasterRequest *, uint32_t now_us);
+int mbMasterStartPdu(MbMaster *, const MbMasterEndpoint *, const uint8_t *, uint16_t, uint32_t now_us);
+int mbMasterStartCustom(MbMaster *, const MbMasterEndpoint *, const MbMasterCustomFunction *, const uint8_t *pdu, uint16_t size, uint32_t now_us);
+const uint8_t *mbMasterGetTx(MbMaster *, uint16_t *size, MbMasterToken *token);
+void mbMasterOnTx(MbMaster *, MbMasterToken, uint16_t cumulative_accepted, unsigned flags, int error, uint32_t event_us);
+int mbMasterOnRtuRx(MbMaster *, MbMasterToken, const uint8_t *, uint16_t, unsigned flags, uint32_t event_us);
+int mbMasterOnTcpFrame(MbMaster *, MbMasterToken, uint32_t generation, const uint8_t *, uint16_t, uint32_t event_us);
+bool mbMasterRetainsTcpFrame(const MbMaster *);
+void mbMasterPoll(MbMaster *, uint32_t now_us);
+void mbMasterCancel(MbMaster *, uint32_t now_us);
+void mbMasterOnTransportReady(MbMaster *, MbMasterToken);
+bool mbMasterTakeResult(MbMaster *, MbMasterResult *);
+int mbMasterReleaseResult(MbMaster *);
+bool mbMasterFunctionEnabled(uint8_t function);
+</code></pre>
+<h2 id="поля-ответа">Поля ответа</h2>
+<p>Для чтения включите <code>MB_FEATURE_MASTER_FIELDS</code> или группы. <code>mbMasterFieldsCheck</code> проверяет описание и возвращает требуемый размер рабочей области через <code>required</code>. Обнулите <code>MbMasterFieldRun</code> перед первым использованием. После принятия запроса вызовите <code>mbMasterFieldsBegin</code>. Удерживайте таблицу и рабочую область до завершения публикации. При <code>MB_FIELDS_WAITING</code> повторите <code>mbMasterFieldsPoll</code>. <code>mbMasterFieldsCancel</code> отменяет публикацию. Цикл транспорта завершает владелец. <a href="../MASTER_FIELDS_RU.html">Сроки и защита данных</a>.</p>
+<p><a href="../../src/yambex_master_fields.h">Объявления в yambex_master_fields.h</a></p>
+<pre><code class="language-c">int mbMasterFieldsCheck(const MbMasterField *,uint16_t count,uint8_t function, uint16_t address,uint16_t quantity,MbMasterDevice *,size_t *required);
+int mbMasterFieldsBegin(MbMasterFieldRun *,MbMaster *,MbMasterDevice *, const MbMasterField *,uint16_t count,void *workspace,size_t capacity,uint32_t expected_version);
+MbMasterFieldsStatus mbMasterFieldsPoll(MbMasterFieldRun *);
+void mbMasterFieldsCancel(MbMasterFieldRun *);
+</code></pre>
+<h2 id="группы-и-планы">Группы и планы</h2>
+<p>Нужен <code>MB_FEATURE_MASTER_GROUPS</code>. <code>mbMasterProfileGroup</code> возвращает адрес описателя либо <code>NULL</code> при ошибке индекса. Для <code>mbMasterGroupPrepare</code> предоставьте массив частей. Ёмкости по числу полей достаточно. План и части сохраняются до завершения всех пользователей. Перед первым <code>Begin</code> обнулите <code>MbMasterGroupRun</code>. У каждого одновременного выполнения своя рабочая область. <code>mbMasterGroupBeginStatic</code> выбирает хранение постоянного плана при <code>MB_FEATURE_MASTER_STATIC_PLANS</code>. После <code>mbMasterGroupStartNext</code> обслуживайте <code>mbMasterGroupPoll</code>. При <code>MB_GROUP_MORE</code> запланируйте следующую часть. Отмену передайте в <code>mbMasterGroupCancel</code>. <a href="master-groups.html">Публикация результатов и ошибки</a>.</p>
+<p><a href="../../src/yambex_master_groups.h">Объявления в yambex_master_groups.h</a></p>
+<pre><code class="language-c">const MbMasterGroup *mbMasterProfileGroup(const MbMasterProfile *,uint16_t index);
+int mbMasterGroupPrepare(MbMasterGroupPlan *,const MbMasterGroup *,MbMasterGroupPart *,uint16_t capacity);
+int mbMasterGroupBegin(MbMasterGroupRun *,const MbMasterGroupPlan *,MbMasterDevice *, const MbMasterEndpoint *,void *workspace,size_t capacity, uint32_t expected_version,uint32_t now_us,uint32_t timeout_us);
+int mbMasterGroupBeginStatic(MbMasterGroupRun *,const MbMasterGroupPlan *,MbMasterDevice *, const MbMasterEndpoint *,void *workspace,size_t capacity, uint32_t expected_version,uint32_t now_us,uint32_t timeout_us);
+MbMasterGroupStatus mbMasterGroupStartNext(MbMasterGroupRun *,uint32_t now_us);
+MbMasterGroupStatus mbMasterGroupPoll(MbMasterGroupRun *,uint32_t now_us);
+void mbMasterGroupCancel(MbMasterGroupRun *,uint32_t now_us);
+</code></pre>
+<h2 id="очередь">Очередь</h2>
+<p>Для работы исполнителя включите <code>MB_FEATURE_EXECUTOR</code>. Передайте очередь с функциями приложения в <code>mbExecutorInit</code>. <code>mbExecutorSubmit</code> возвращает признак принятия задания. Сохраняйте его контекст до завершения. <code>mbExecutorEvent</code> получает идентификатор задания. Владелец вызывает <code>mbExecutorPoll</code>, управляет отменой активного задания и освобождением очереди. <a href="master-executor.html">Договор владельца очереди</a>.</p>
+<p><a href="../../src/yambex_executor.h">Объявления в yambex_executor.h</a></p>
+<pre><code class="language-c">int mbExecutorInit(MbExecutor *,MbExecutorQueue);
+bool mbExecutorSubmit(const MbExecutorQueue *,const MbExecutorJob *);
+void mbExecutorPoll(MbExecutor *,uint32_t now_us);
+void mbExecutorEvent(MbExecutor *,uint64_t job_id,const void *);
+void mbExecutorCancelActive(MbExecutor *,uint32_t now_us);
+void mbExecutorDrain(MbExecutor *,uint32_t now_us);
+</code></pre>
+<h2 id="статическая-очередь-freertos">Статическая очередь FreeRTOS</h2>
+<p>При <code>MB_FEATURE_EXECUTOR_FREERTOS</code> передайте структуру управления, память очереди, её ёмкость в байтах и глубину. Храните их всё время работы. Операции выполняются из задачи с нулевым ожиданием. Для обслуживания части группы используйте <code>mbMasterGroupProtocol</code> из <a href="../../src/yambex_master_executor.h">адаптера Master</a>.</p>
+<p><a href="../../src/yambex_executor_freertos.h">Объявления в yambex_executor_freertos.h</a></p>
+<pre><code class="language-c">int mbExecutorFreeRtosQueue(MbExecutorQueue *out,StaticQueue_t *control, uint8_t *storage,size_t storage_size,UBaseType_t depth);
+</code></pre>
+<h2 id="периодический-опрос">Периодический опрос</h2>
+<p>При <code>MB_FEATURE_MASTER_POLL</code> сохраните массив задач на весь срок службы планировщика. <code>mbMasterPollerStep</code> возвращает число принятых заданий. Сообщите об окончании каждого принятого задания, в том числе отменённого. Время задаётся в миллисекундах. <a href="master-poll.html">Расчёт следующего периода и повторный запрос</a>.</p>
+<p><a href="../../src/yambex_master_poll.h">Объявления в yambex_master_poll.h</a></p>
+<pre><code class="language-c">int mbMasterPollerInit(MbMasterPoller *,MbPollTask *,uint16_t,MbPollOffer,void *);
+uint16_t mbMasterPollerStep(MbMasterPoller *,uint64_t now_ms,uint16_t max_offers);
+void mbMasterPollerComplete(MbPollTask *,bool success,uint64_t now_ms);
+int mbMasterPollerRequest(MbPollTask *,uint64_t now_ms);
+</code></pre>
+<h2 id="поиск-устройств">Поиск устройств</h2>
+<p>При <code>MB_FEATURE_MASTER_DISCOVERY</code> передайте массив профилей и внешний массив состояний по числу профилей. Функция приёма результата использует ответ, пока он доступен. При остановке дождитесь результата уже принятой пробы. <a href="master-discovery.html">Условия проб и значения статусов</a>.</p>
+<p><a href="../../src/yambex_master_discovery.h">Объявления в yambex_master_discovery.h</a></p>
+<pre><code class="language-c">int mbMasterDiscoveryInit(MbMasterDiscovery *,const MbDiscoveryProfile *,uint16_t, MbDiscoveryCandidate *,const uint8_t *known,uint16_t known_count,uint8_t first,uint8_t last, uint64_t deadline_ms,uint32_t probe_cost_ms,uint32_t minimum_gap_ms, bool (*offer)(void *,uint8_t,const MbMasterRequest *),void (*found)(void *,const MbDiscoveryResult *),void *);
+void mbMasterDiscoveryStep(MbMasterDiscovery *,uint64_t now_ms);
+void mbMasterDiscoveryResult(MbMasterDiscovery *,const MbMasterResult *,uint64_t now_ms);
+void mbMasterDiscoveryPause(MbMasterDiscovery *,bool pause);
+void mbMasterDiscoveryStop(MbMasterDiscovery *);
+</code></pre>
+</main></div></body></html>

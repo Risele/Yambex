@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device discovery with profiles · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="device-discovery-with-profiles">Device discovery with profiles</h1>
+<p><a href="../ru/master-discovery.html">Русский</a></p>
+<p>Enable <code>MB_FEATURE_MASTER_DISCOVERY</code>, <code>MB_FEATURE_MASTER_POLL</code> and the required read functions. Pass the
+profiles, a separate array for candidate states, addresses, time budget and the <code>offer</code> and <code>found</code>
+callbacks to <code>mbMasterDiscoveryInit</code>. Keep the descriptors and arrays available throughout discovery.
+Each profile uses <code>matches</code> to check one reply against its model.</p>
+<p>Discovery uses an external candidate array, immutable profiles of safe read requests, a list of known
+addresses and the range 1–247. It leaves the UART, device addresses and Slave map unchanged. If several
+candidates need the same probe at this step, discovery sends it once. A model is confirmed only after
+all its checks pass. An exception establishes that a node replied. Its model remains unknown. More than
+one profile can match.</p>
+<p>Set <code>probe_cost_ms</code> to cover the queue delay, exchange and recovery times allowed by the application.
+Use <code>gap_ms</code> to limit how often probes are offered. Discovery checks the remaining time budget before
+transmission. This budget does not measure actual UART utilization. <code>mbMasterDiscoveryPause</code> pauses new
+probes. After <code>mbMasterDiscoveryStop</code>, deliver the result of any previously accepted probe. Stopping
+discovery must preserve an accepted request. An address conflict or the absence of a reply is
+insufficient to identify a device.</p>
+<p>Call <code>mbMasterDiscoveryStep</code> with a monotonic time in milliseconds. When the operation finishes, pass
+its result to <code>mbMasterDiscoveryResult</code> before releasing the reply data. The next service call can
+report the final result immediately. For example, a 1000 ms interval delays the next probe. It does not
+delay reporting a completed check of a single address.</p>
+<div aria-labelledby="device-discovery-with-profiles" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Status</th>
+<th scope="col">Result for the application</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_DISCOVERY_NO_REPLY</code></td>
+<td>No reply.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_UNKNOWN</code></td>
+<td>A node replied. No profile matched.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_UNIQUE</code></td>
+<td>One model matched. Its identifier is in <code>model_id</code>.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_AMBIGUOUS</code></td>
+<td>Several profiles matched.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_LINE_ERROR</code></td>
+<td>The check ended with a line error.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../src/yambex_master_discovery.h">Profile and result definitions</a></p>
+</main></div></body></html>

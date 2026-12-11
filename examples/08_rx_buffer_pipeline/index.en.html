@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08. Receive buffer · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="08-receive-buffer">08. Receive buffer</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#modbus-map">Modbus map</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#what-the-example-demonstrates">What the example demonstrates</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#ring-buffer">Ring buffer</a></li><li><a href="#building-on-a-desktop-computer">Building on a desktop computer</a></li><li><a href="#expected-result">Expected result</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>This example implements the receive layer before Yambex:</p>
+<ul>
+<li>a frame can lie inside a larger contiguous buffer</li>
+<li>a frame in a ring buffer can wrap around the end of the array</li>
+<li>the application tracks the first byte of the Modbus frame and its length</li>
+<li>as bytes arrive, the application updates <code>MbRtuStreamCheck</code></li>
+<li>after detecting the boundary, the application passes the frame to <code>mbProcessFrame(...)</code>.</li>
+</ul>
+<h2 id="modbus-map">Modbus map</h2>
+<div aria-labelledby="modbus-map" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address space</th>
+<th scope="col">Addresses</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td><code>0</code></td>
+<td>Temperature in tenths of a degree</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="platforms">Platforms</h2>
+<div aria-labelledby="platforms" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Directory</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Self-checking receive-buffer example</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-the-example-demonstrates">What the example demonstrates</h2>
+<p>The desktop version checks:</p>
+<ul>
+<li>a complete valid frame</li>
+<li>a 4-byte prefix of a supported function that is still too short for a complete RTU request</li>
+<li>a frame addressed to another device</li>
+<li>a frame with an invalid CRC</li>
+<li>a valid frame wrapped around the end of a ring buffer.</li>
+</ul>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><a href="../../docs/en/02-integration-model.html">../../docs/ru/02-integration-model.md</a></li>
+<li><a href="../../docs/en/09-rtu-stream-check.html">../../docs/ru/09-rtu-stream-check.md</a></li>
+<li><a href="../../docs/en/practice/09-testing-and-diagnostics.html">../../docs/ru/practice/09-testing-and-diagnostics.md</a></li>
+</ul>
+<h2 id="ring-buffer">Ring buffer</h2>
+<p>The example uses one function for both cases. If the frame is contiguous within the ring, the function
+returns a direct pointer into the buffer. If the frame wraps, the configuration determines how it is
+processed.</p>
+<p>Without <code>MB_FEATURE_FRAME_READER</code>, the transport makes a temporary contiguous copy and calls
+<code>mbProcessFrame(...)</code>. With <code>MB_FEATURE_FRAME_READER</code>, the transport passes a read callback to
+<code>mbProcessFrameFromReader(...)</code> and processes the wrapped frame without copying it.</p>
+<h2 id="building-on-a-desktop-computer">Building on a desktop computer</h2>
+<p>Run these Bash commands from the package root.</p>
+<pre><code class="language-sh">gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c -o build/yambex_08.o
+
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c -o build/mb_frame_08.o
+
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c -o build/mb_map_08.o
+
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c -o build/mb_bit_pipeline_08.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c -o build/mb_register_pipeline_08.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c -o build/mb_access_08.o
+
+gcc -Wall -Wextra -std=c11 -Iexamples/08_rx_buffer_pipeline/PC -Isrc \
+  -c examples/08_rx_buffer_pipeline/PC/pc_example_transport.c \
+  -o build/pc_example_transport_08.o
+
+gcc -Wall -Wextra -std=c11 -Iexamples/08_rx_buffer_pipeline/PC -Isrc \
+  -c examples/08_rx_buffer_pipeline/PC/rx_buffer_transport.c \
+  -o build/rx_buffer_transport_08.o
+
+g++ -Wall -Wextra -std=c++11 -Iexamples/08_rx_buffer_pipeline/PC -Isrc \
+  examples/08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp \
+  build/yambex_08.o build/mb_frame_08.o build/mb_map_08.o \
+  build/mb_bit_pipeline_08.o build/mb_register_pipeline_08.o build/mb_access_08.o build/pc_example_transport_08.o \
+  build/rx_buffer_transport_08.o -o build/08_rx_buffer_pipeline_pc
+
+./build/08_rx_buffer_pipeline_pc
+</code></pre>
+<p>The final line should read <code>OK</code>.</p>
+<h2 id="expected-result">Expected result</h2>
+<p>The desktop program should process only valid frames for its own address. For the 4-byte prefix, expect
+the output line <code>stream=NOT_READY</code>. For the wrapped frame, expect <code>copied=1</code> in the default build and
+<code>copied=0</code> with <code>MB_FEATURE_FRAME_READER</code> enabled.</p>
+</main></div></body></html>

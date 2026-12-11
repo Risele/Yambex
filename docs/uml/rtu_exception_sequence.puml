@@ -1,0 +1,25 @@
+@startuml
+title Отказ обработки RTU
+participant "Транспорт" as transport
+participant "Ядро" as core
+participant "Приложение" as app
+transport -> core : полный кадр
+alt повреждённый кадр или чужой адрес
+  core --> transport : без ответа
+else неподдержанная команда
+  core -> core : исключение 0x01
+  core -> transport : ответ только для адресного запроса
+else запись при занятом MbWriteGuard
+  core -> core : исключение 0x06
+  core -> transport : ответ только для адресного запроса
+  note right of core : Ядро пропускает обработчики запроса и данных.
+else запрос допущен
+  core -> app : предварительная функция
+  core -> core : служебное состояние и обработчик
+  core -> core : исключение при отказе
+  core -> transport : попытка ответа, кроме широковещательного
+  core -> app : накопленные обработчики записи
+  core -> app : завершающая функция запроса
+  core -> core : освобождение захваченного допуска
+end
+@enduml

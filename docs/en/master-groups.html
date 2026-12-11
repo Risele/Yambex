@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master request groups · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="master-request-groups">Master request groups</h1><details><summary>In this chapter</summary><ul><li><a href="#readable-groups-and-one-profile-on-several-lines">Readable groups and one profile on several lines</a></li><li><a href="#writes-through-pointers-and-data-protection">Writes through pointers and data protection</a></li><li><a href="#reads-callbacks-and-group-results">Reads, callbacks and group results</a></li><li><a href="#static-group-plan">Static group plan</a></li></ul></details>
+<p><a href="../ru/master-groups.html">Русский</a></p>
+<h2 id="readable-groups-and-one-profile-on-several-lines">Readable groups and one profile on several lines</h2>
+<pre><code class="language-c">typedef struct { uint16_t value, status; } SensorData;
+static MB_MASTER_TABLE(MbMasterField, fields) = {
+    MREG_MEMBER(0, MB_TYPE_UINT16, SensorData, value),
+    MREG_MEMBER(1, MB_TYPE_UINT16, SensorData, status)
+};
+static MB_MASTER_TABLE(MbMasterGroup, groups) = {
+    { fields, 2, 3, 125, MB_GROUP_PUBLISH_RESPONSE }
+};
+static MB_MASTER_TABLE_PRE MbMasterProfile profile MB_MASTER_TABLE_POST = { groups, 1 };
+</code></pre>
+<p>The addresses are examples. <code>MbMasterDevice.data</code> points to the device’s <code>SensorData</code>. <code>data_size</code>
+specifies the object size. <code>MREG_MEMBER</code> computes the offset of a named field at compile time. All
+instances can share one immutable profile, including its code and remote address table.</p>
+<p>Use <code>MREG(address, type, pointer)</code> for direct binding. Use <code>MREG_SOURCE</code> for an immutable write source.
+This entry is invalid for a read group. <code>MREG_F</code> adds flags, such as <code>MB_FIELD_BREAK</code> to start a
+separate request. <code>MREG_HANDLER</code> specifies a source callback, a check and an apply callback.
+<code>MREG_FIELD_A</code> and <code>_FROM</code> expand array fields into direct pointers. <code>MBIT</code>, <code>MBIT_MEMBER</code>,
+<code>MBIT_FIELD_A</code> and <code>_FROM</code> operate on individual one-byte <code>bool</code>/<code>uint8_t</code> values. For a mask stored in
+a wider word, use a handler of type <code>MB_TYPE_UINT8</code> and protect the entire application word.</p>
+<p><code>MREG_BYTES</code> describes raw bytes with an explicit capacity and two bytes per register. No conversion
+takes place. It adds no terminating zero and does not change the text encoding. The pointer refers to a
+writable one-byte element. For constant write sources, use <code>MREG_MEMBER_SOURCE</code>, <code>MBIT_SOURCE</code>,
+<code>MBIT_MEMBER_SOURCE</code> or <code>MREG_BYTES_SOURCE</code>. Like <code>MREG_SOURCE</code>, these are rejected when preparing a
+read group. Ordinary destinations must allow assignment. Bit fields are checked for <code>bool</code>/<code>uint8_t</code>
+type. Exact type checking is available in C++11, C11 and GCC C99. On other C99 compilers without this
+facility, the macros check size and writability. Verify the native type in the application. <code>MREG_SKIP</code>
+explicitly permits reading and discarding a range. Writes cannot use this entry. Use <code>MB_TABLE_REPEAT</code>
+for custom repeated descriptors.</p>
+<p>First call <code>mbMasterGroupPrepare</code>. It checks up to 256 ordered entries, writes the plan into the
+external <code>MbMasterGroupPart</code> array and reports <code>workspace_size</code>. An array of <code>field_count</code> parts always
+has enough slots. The catalog supplies the native size of a custom type separately from its Modbus
+width. A request boundary cannot split a typed field. Preparation rejects a field that is too wide. For
+large skipped or byte ranges, supply several entries of permitted size.</p>
+<p><code>max_quantity=0</code> selects the protocol limit. A nonzero value can lower it. The builder combines adjacent
+fields up to this limit. A gap starts a separate request. Reduce <code>max_quantity</code> further if necessary to
+fit the available TX/RX buffers. Startup checks actual buffer capacity and rejects an oversized plan
+before transmission. It does not silently rebuild the plan. Preparation rejects overlaps, out-of-order
+entries and ranges extending beyond <code>65535</code>. For writes, <code>function=5/6</code> selects a single or multiple
+function according to the part size. <code>15/16</code> forces the multiple form even for one element.</p>
+<p>Zero-initialize <code>MbMasterGroupRun</code> before first use. <code>mbMasterGroupBegin</code> binds the plan, device,
+selected path, workspace and expected version. <code>mbMasterGroupStartNext</code> starts one part.
+<code>mbMasterGroupPoll</code> handles the result and publication. <code>MB_GROUP_MORE</code> means the next part is ready.
+More work remains in the group. <code>MB_GROUP_DONE</code> indicates completion of the whole group.</p>
+<h2 id="writes-through-pointers-and-data-protection">Writes through pointers and data protection</h2>
+<p>The application supplies <code>try_lock</code> and <code>unlock</code>. Provide both callbacks or omit both. Without them, the
+application must serialize access. All producers and readers of the protected fields must use the same
+mutex.</p>
+<p>Before each request, the group tries to acquire the lock without waiting. It checks the version, reads
+the fields or callbacks, builds the current TX and releases the lock. It releases an acquired lock on
+every failure path. Transmission and the wait for a reply take place outside the lock. If the mutex is
+busy, preparation resumes on a later service call. The group deadline bounds this wait. Slave Busy and
+WriteGuard mechanisms do not replace this lock.</p>
+<p>A group write needs zero bytes of group workspace. It uses the active operation’s TX and one <code>MbValue</code>
+for the current conversion. The library does not capture an immutable snapshot of all fields. The second
+request can therefore use a new value even if the first request transmitted the old one. Once built, TX
+is unaffected by subsequent source field changes.</p>
+<p>Source and check callbacks run under the lock. Keep them short and do not reacquire the same
+nonrecursive mutex. A check can reject a part before its frame is transmitted. Completed parts are not
+rolled back. The first failure stops the group. For immutable commands, the application can point to its
+own command object. The library does not require such an object.</p>
+<h2 id="reads-callbacks-and-group-results">Reads, callbacks and group results</h2>
+<p><code>MB_GROUP_PUBLISH_RESPONSE</code> requires an external buffer large enough for the largest portion published
+at once. <code>MB_GROUP_PUBLISH_COMPLETE</code> requires a buffer for the entire group. The workspace holds native
+values temporarily. Plan preparation reports its size. Keep the buffer separate from TX/RX, destinations
+and workspaces used by other active runs.</p>
+<p>The core checks and converts the complete reply before publication. <code>check</code> callbacks must leave
+published data unchanged. The run then acquires the lock, checks the selected binding’s version (default
+<code>device.version</code>), applies the data and releases the lock. With <code>MB_FEATURE_MASTER_PUBLISH_HOOK</code>
+enabled, it calls <code>publish_hook</code> before unlocking so that metadata can be updated consistently. A
+version mismatch produces <code>MB_GROUP_STALE</code>. Update the version together with its settings under the same
+lock. Keep the objects, pointers and plan valid and unchanged until accepted work finishes. During
+reads, <code>check</code> runs outside the publication lock. Keep settings read by this callback immutable or
+access them under appropriate synchronization. Checking the version after conversion cannot prevent a
+settings read race. During writes, <code>get</code> and <code>check</code> already run under the data lock. A callback shared
+by reads and writes must not reacquire that nonrecursive mutex.</p>
+<p><code>apply</code> callbacks run under the lock and cannot report failure. Do not start blocking operations or
+re-enter the same context from these callbacks. The <code>published</code> and <code>completed</code> notifications run
+outside the lock. A notification pointer is valid only during the call. Copy any information you need
+afterward.</p>
+<p>If the second reply fails, per-reply publication retains the first published part. Whole-group
+publication keeps all previous data intact in that case. Consistency applies to readers using the same
+locking protocol. Remote measurements can have been taken at different times.</p>
+<p><code>MbMasterGroupResult</code> reports the path, version, completed parts, published entries, failed part, unsent
+remainder and last operation result. <code>published</code> counts only applied fields and excludes <code>MREG_SKIP</code>
+entries. If the core rejects the start of a part, the group returns <code>MB_GROUP_INVALID</code>. <code>start_status</code>
+retains the core’s failure code and is available in the completion notification. <code>MB_MASTER_RECONNECT</code>
+means that the next start needs a new TCP connection with a new generation. The owner decides whether to
+continue, taking completed parts into account. Retrying the entire write group resends those parts. If
+no start was rejected, this field is <code>MB_MASTER_OK</code>. The saved group result has <code>operation.pdu=NULL</code>. It
+does not expose a pointer to a released reply. For a broadcast, the last result has
+<code>MB_MASTER_UNCONFIRMED</code>. It cannot confirm execution by every device.</p>
+<h2 id="static-group-plan">Static group plan</h2>
+<p>Enable <code>MB_FEATURE_MASTER_STATIC_PLANS</code> to use a static plan. <code>MB_MASTER_DISABLE_PLAN_BUILDER</code>
+separately removes the ordinary builder. The latter option requires static plans. Both options require
+groups.</p>
+<pre><code class="language-c">static MB_MASTER_TABLE(MbMasterField, fields) = {
+    MREG_MEMBER(999, MB_TYPE_INT16, DeviceData, measurement),
+    MREG_MEMBER(1000, MB_TYPE_INT16, DeviceData, status)
+};
+MB_MASTER_DEFINE_GROUP_PLAN(measurements, fields, 3, 0, MB_GROUP_PUBLISH_RESPONSE);
+
+/* At setup, before the first run: */
+MB_MASTER_PREPARE_PLAN(measurements);
+/* External workspace size: MB_MASTER_PLAN_WORKSPACE(measurements). */
+/* Start: MB_MASTER_BEGIN_PLAN(measurements, &amp;run, &amp;device, &amp;endpoint,
+ *                              workspace, capacity, version, now_us, timeout_us). */
+</code></pre>
+<p>The named fields are examples rather than a RID device map. Check the return codes from preparation and
+startup. For an existing group descriptor, use <code>MB_MASTER_DEFINE_PLAN(name, group, capacity)</code>, where
+<code>capacity</code> is the number of part slots available to the ordinary builder. One slot per table entry is
+normally sufficient.</p>
+<p>With C++11 and static tables, the macro computes the parts and workspace size at compile time. Use the
+same addresses and field list for both paths. The checks cover order, overlap, function and device
+limits, the upper address bound of 65535, type sizes, skips and gaps. The parts and plan remain
+constant. No C++ startup initialization is needed. In this configuration, <code>MB_MASTER_TABLE</code> selects
+<code>constexpr</code> automatically. Manually created tables require <code>constexpr</code>.</p>
+<p>With C99 or <code>MB_MASTER_TABLE_IN_RAM</code>, the same definition uses the ordinary builder and an external
+static part array with one slot per field. Preparation occurs on an explicit <code>MB_MASTER_PREPARE_PLAN</code>
+call. If the builder is disabled, this form produces a compilation error. The core remains C99. Define a
+static plan in a C++11 file and call it from C through <code>MB_MASTER_DECLARE_PLAN(name)</code> and the same call
+macros.</p>
+<p>Startup still checks the actual TX/RX capacities, workspace size and instance structure bounds.
+Disabling the builder does not remove these checks. A static plan cannot validate every application
+pointer.</p>
+<p>On AVR, the Master table access mechanism reads the static plan and parts from PROGMEM. The ordinary
+<code>mbMasterGroupBegin</code> expects its plan and parts in RAM. <code>mbMasterGroupBeginStatic</code> accepts them in the
+configured Master table storage. The macros select the appropriate call. Do not pass a flash-resident
+plan to the ordinary <code>Begin</code>. Keep the tables, plan, binding and profile unchanged while a group is
+active.</p>
+<p>Whole-group publication still requires workspace for the entire group. The static plan contains
+descriptors, not copies of values. A pointer-based write still reads the current values when building
+each subsequent frame.</p>
+</main></div></body></html>

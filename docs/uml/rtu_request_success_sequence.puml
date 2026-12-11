@@ -1,0 +1,32 @@
+@startuml
+title Успешное адресное чтение RTU
+actor "Клиент" as client
+participant "Транспорт" as transport
+participant "Ядро" as core
+participant "Приложение" as app
+client -> transport : полный запрос FC03
+transport -> core : mbProcessFrame(...)
+core -> core : длина, RTU-адрес, CRC, команда
+opt привязана предварительная функция запроса
+  core -> app : предварительная функция запроса
+end
+core -> core : служебное состояние, форма, карта, доступ
+alt прямая строка карты
+  core -> core : прочитать поле по указателю
+else строка с функцией чтения
+  core -> app : запросить значение
+  app --> core : значение
+end
+core -> core : данные ответа и CRC
+core -> transport : send_func(data, length, send_ctx)
+transport --> core : MB_SEND_OK
+opt привязана завершающая функция запроса
+  core -> app : завершающая функция запроса
+end
+core --> transport : MbProcessResult
+transport --> client : ответ
+note over transport
+MB_SEND_OK означает принятие ответа.
+Физическая передача может завершиться позже.
+end note
+@enduml

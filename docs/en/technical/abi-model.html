@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build and binary compatibility · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="build-and-binary-compatibility">Build and binary compatibility</h1><details><summary>In this chapter</summary><ul><li><a href="#common-settings">Common settings</a></li><li><a href="#how-configuration-affects-sizes">How configuration affects sizes</a></li><li><a href="#practical-checks">Practical checks</a></li></ul></details>
+<p><a href="../../ru/technical/abi-model.html">Русский</a></p>
+<p>Yambex is distributed as source code. The application binary interface (ABI) depends on the compiler,
+target, configuration and application-defined types. Do not link object files built with different
+configurations into one program.</p>
+<h2 id="common-settings">Common settings</h2>
+<p>All core and application translation units must use the same:</p>
+<ul>
+<li>target and type representation settings</li>
+<li><code>YAMBEX_PROJECT_CONFIG_HEADER</code>;</li>
+<li><code>YAMBEX_USER_TYPES_HEADER</code>;</li>
+<li>feature switches and numeric limits.</li>
+</ul>
+<p>Rebuild dependent modules when these inputs change. Perform a full rebuild if the build system does not
+track headers and settings. No manual <code>YAMBEX_PROJECT_CONFIG_ID</code> or <code>YAMBEX_ABI_VERSION</code> is used.
+Changing a map entry does not require a separate identifier.</p>
+<h2 id="how-configuration-affects-sizes">How configuration affects sizes</h2>
+<p>Structures omit members for disabled features. For example, a descriptor without application callbacks
+has no callback pointers, and <code>MbBase</code> in <code>DIRECT</code> mode has no <code>BUFFERED</code> buffer. Keeping all fields at
+a fixed size would waste memory in minimal configurations.</p>
+<p>Do not assume fixed <code>sizeof(MbBase)</code>, <code>sizeof(MbValue)</code> or table sizes. Check them in the target build.
+The size of <code>MbValue</code> can exceed the capacity of its <code>bytes</code> array because of alignment.</p>
+<h2 id="practical-checks">Practical checks</h2>
+<p>For Arduino, pass header paths and settings to the whole C and C++ build. A definition in the sketch
+alone does not affect library modules. Treat a <code>lto-type-mismatch</code> diagnostic as a type mismatch even if
+the command exits with zero.</p>
+<p>With <code>MB_MAP_USE_CONSTEXPR</code>, the C++11 <code>MB_DEFINE_MAP</code> declaration prepares the static map at compile
+time. Binding through <code>MB_BIND_MAP</code> needs no runtime builder. For this map, the <code>MB_STATIC_MAP_ONLY</code>
+profile can omit the runtime builder. In C99, with <code>MB_TABLE_IN_RAM</code> or on AVR, an ordinary
+<code>MB_DEFINE_MAP</code> definition calls <code>mbBuildMap</code> at binding. A separately prepared static map must refer to
+symbols in the current program. Do not reuse pointer values saved from another build.</p>
+<p>See also <a href="static-map-profile.html">static map</a> and <a href="memory-and-flash.html">measurement procedure</a>.</p>
+</main></div></body></html>

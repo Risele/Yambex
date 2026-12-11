@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yambex error codes · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="yambex-error-codes">Yambex error codes</h1>
+<p><a href="error_codes.html">Русский</a></p>
+<p>The table describes how the core uses each code. The <code>MbProcessResult.outcome</code> field and <code>MB_SEND_*</code>
+codes are separate API results. They are distinct from Modbus exceptions.</p>
+<div aria-labelledby="yambex-error-codes" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Code</th>
+<th scope="col">Identifier</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x01</code></td>
+<td><code>MB_STATUS_ILLEGAL_FUNCTION</code></td>
+<td>The function is unsupported or its address space is disabled.</td>
+</tr>
+<tr>
+<td><code>0x02</code></td>
+<td><code>MB_STATUS_ILLEGAL_DATA_ADDRESS</code></td>
+<td>The address or range is unmapped, or access control is configured to return this code.</td>
+</tr>
+<tr>
+<td><code>0x03</code></td>
+<td><code>MB_STATUS_ILLEGAL_DATA_VALUE</code></td>
+<td>The request format or value is invalid. The configured setter or access denial can also return this code.</td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td><code>MB_STATUS_SLAVE_DEVICE_FAILURE</code></td>
+<td>An operation or an application callback failed.</td>
+</tr>
+<tr>
+<td><code>0x05</code></td>
+<td><code>MB_STATUS_ACKNOWLEDGE</code></td>
+<td>Service state indicating acknowledgment.</td>
+</tr>
+<tr>
+<td><code>0x06</code></td>
+<td><code>MB_STATUS_SLAVE_DEVICE_BUSY</code></td>
+<td>The shared write guard is held or the port is in the busy service state.</td>
+</tr>
+<tr>
+<td><code>0x0A</code></td>
+<td><code>MB_STATUS_GATEWAY_PATH_UNAVAILABLE</code></td>
+<td>The gateway cannot provide a path to the target device.</td>
+</tr>
+<tr>
+<td><code>0x0B</code></td>
+<td><code>MB_STATUS_GATEWAY_TARGET_DEVICE_FAILED</code></td>
+<td>The gateway received no reply from the target device.</td>
+</tr>
+</tbody>
+</table></div>
+<p>In an exception reply, the Slave sets the high bit of the function code. The next byte contains the
+exception code from the table. For example, <code>83 02</code> means that the Slave rejected the read range for
+FC03. For Master outcome <code>result.outcome == MB_MASTER_EXCEPTION</code>, read the device’s original exception
+code from <code>result.exception</code>.</p>
+<p><code>MB_GETTER_ERROR_EXC_CODE</code> and <code>MB_SETTER_VALIDATION_ERROR_CODE</code> select <code>0x03</code> or <code>0x04</code> for their
+respective unspecified errors. Explicit <code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> and
+<code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> select the code independently of the configuration.</p>
+<p>An invalid RTU CRC or a frame addressed to another device usually receives no reply. A broadcast RTU
+request receives no reply, including on failure. Custom handlers use the permitted codes defined in the
+public headers. For the full contract, see <a href="SPECIFICATION.en.html">specification</a>.</p>
+<h2 id="distinguishing-outcomes">Distinguishing outcomes</h2>
+<div aria-labelledby="distinguishing-outcomes" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Where to look</th>
+<th scope="col">How to interpret the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MbProcessResult.outcome</code> on the Slave</td>
+<td>Indicates whether the core processed the request and attempted to send a reply. A broadcast write produces no reply on the line.</td>
+</tr>
+<tr>
+<td><code>MbProcessResult.send_status</code></td>
+<td><code>MB_SEND_OK</code> indicates that the transport accepted the reply bytes. <code>MB_SEND_FAILED</code> reports a transport failure. With <code>MB_SEND_NOT_ATTEMPTED</code>, the send callback was not called.</td>
+</tr>
+<tr>
+<td><code>MbMasterResult.outcome</code></td>
+<td><code>MB_MASTER_TIMEOUT</code> indicates that the deadline expired. For <code>MB_MASTER_TRANSPORT_ERROR</code>, check <code>transport_error</code>. For <code>MB_MASTER_EXCEPTION</code>, the device returned an exception reply.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If a write returns exception <code>0x06</code> when two ports are in use, check the shared write guard and the
+port’s service state. For the order of checks, see <a href="en/02-integration-model.html">integration model</a>.</p>
+<p><a href="UML_DIAGRAMS.en.html#causes-of-rtu-rejection">Diagram of RTU failure conditions</a>.</p>
+</main></div></body></html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08. Приёмный буфер · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="08-приёмный-буфер">08. Приёмный буфер</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BD%D0%B0%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Назначение</a></li><li><a href="#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-modbus">Карта Modbus</a></li><li><a href="#%D0%BF%D0%BB%D0%B0%D1%82%D1%84%D0%BE%D1%80%D0%BC%D1%8B">Платформы</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D1%83%D0%B6%D0%B5-%D0%BF%D0%BE%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%BE">Что Уже Показано</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C-%D0%B4%D0%BE-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D0%B0">Что Читать До Примера</a></li><li><a href="#%D0%BA%D0%BE%D0%BB%D1%8C%D1%86%D0%B5%D0%B2%D0%BE%D0%B9-%D0%B1%D1%83%D1%84%D0%B5%D1%80">Кольцевой Буфер</a></li><li><a href="#%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B0-%D0%BD%D0%B0-%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80%D0%B5">Сборка на компьютере</a></li><li><a href="#%D0%BE%D0%B6%D0%B8%D0%B4%D0%B0%D0%B5%D0%BC%D1%8B%D0%B9-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Ожидаемый Результат</a></li></ul></details>
+<p><a href="index.en.html">English</a></p>
+<h2 id="назначение">Назначение</h2>
+<p>Пример показывает приемный слой перед Yambex:</p>
+<ul>
+<li>кадр лежит внутри большого линейного буфера;</li>
+<li>кадр лежит внутри кольцевого буфера и может разрываться концом массива;</li>
+<li>приложение само знает указатель на первый байт Modbus-кадра и длину кадра;</li>
+<li>по мере приема байтов приложение ведет <code>MbRtuStreamCheck</code>;</li>
+<li>после границы кадра приложение передает найденный участок в
+<code>mbProcessFrame(...)</code>.</li>
+</ul>
+<h2 id="карта-modbus">Карта Modbus</h2>
+<div aria-labelledby="карта-modbus" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Область</th>
+<th scope="col">Адреса</th>
+<th scope="col">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td><code>0</code></td>
+<td>Температура в десятых долях градуса</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="платформы">Платформы</h2>
+<div aria-labelledby="платформы" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Папка</th>
+<th scope="col">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Самопроверяемый сценарий приемного буфера</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="что-уже-показано">Что Уже Показано</h2>
+<p>Вариант на компьютере проверяет:</p>
+<ul>
+<li>полный корректный кадр;</li>
+<li>4-байтный префикс поддержанной команды, который еще не является полным RTU-запросом;</li>
+<li>кадр для чужого адреса;</li>
+<li>кадр с поврежденным CRC;</li>
+<li>корректный кадр в кольцевом буфере, разорванный концом массива.</li>
+</ul>
+<h2 id="что-читать-до-примера">Что Читать До Примера</h2>
+<ul>
+<li><a href="../../docs/ru/02-integration-model.html">../../docs/ru/02-integration-model.md</a></li>
+<li><a href="../../docs/ru/09-rtu-stream-check.html">../../docs/ru/09-rtu-stream-check.md</a></li>
+<li><a href="../../docs/ru/practice/09-testing-and-diagnostics.html">../../docs/ru/practice/09-testing-and-diagnostics.md</a></li>
+</ul>
+<h2 id="кольцевой-буфер">Кольцевой Буфер</h2>
+<p>В примере используется одна универсальная функция. Если кадр лежит в кольце
+непрерывно, она возвращает прямой указатель внутрь кольцевого буфера. Если кадр
+разорван концом массива, поведение зависит от конфигурации.</p>
+<p>Без <code>MB_FEATURE_FRAME_READER</code> транспортный код собирает временную линейную копию
+и вызывает <code>mbProcessFrame(...)</code>. С <code>MB_FEATURE_FRAME_READER</code> транспортный код
+передаёт функцию чтения в <code>mbProcessFrameFromReader(...)</code>, и разорванный кадр
+обрабатывается без копии.</p>
+<h2 id="сборка-на-компьютере">Сборка на компьютере</h2>
+<p>Команды предназначены для Bash и выполняются из корня комплекта.</p>
+<pre><code class="language-sh">gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c -o build/yambex_08.o
+
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c -o build/mb_frame_08.o
+
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c -o build/mb_map_08.o
+
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c -o build/mb_bit_pipeline_08.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c -o build/mb_register_pipeline_08.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c -o build/mb_access_08.o
+
+gcc -Wall -Wextra -std=c11 -Iexamples/08_rx_buffer_pipeline/PC -Isrc \
+  -c examples/08_rx_buffer_pipeline/PC/pc_example_transport.c \
+  -o build/pc_example_transport_08.o
+
+gcc -Wall -Wextra -std=c11 -Iexamples/08_rx_buffer_pipeline/PC -Isrc \
+  -c examples/08_rx_buffer_pipeline/PC/rx_buffer_transport.c \
+  -o build/rx_buffer_transport_08.o
+
+g++ -Wall -Wextra -std=c++11 -Iexamples/08_rx_buffer_pipeline/PC -Isrc \
+  examples/08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp \
+  build/yambex_08.o build/mb_frame_08.o build/mb_map_08.o \
+  build/mb_bit_pipeline_08.o build/mb_register_pipeline_08.o build/mb_access_08.o build/pc_example_transport_08.o \
+  build/rx_buffer_transport_08.o -o build/08_rx_buffer_pipeline_pc
+
+./build/08_rx_buffer_pipeline_pc
+</code></pre>
+<p>Ожидаемый итог: последняя строка <code>OK</code>.</p>
+<h2 id="ожидаемый-результат">Ожидаемый Результат</h2>
+<p>Пример на компьютере должен обработать только корректные кадры для своего адреса. Для
+4-байтного префикса поддержанной команды в выводе должна быть строка <code>stream=NOT_READY</code>.
+Для разорванного кольцевого буфера в обычной сборке должна быть строка
+<code>copied=1</code>; в сборке с <code>MB_FEATURE_FRAME_READER</code> - <code>copied=0</code>.</p>
+</main></div></body></html>

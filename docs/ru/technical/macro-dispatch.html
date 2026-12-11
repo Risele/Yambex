@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диспетчеризация Макросов Таблиц · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="диспетчеризация-макросов-таблиц">Диспетчеризация Макросов Таблиц</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BD%D0%B0%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Назначение</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D1%8F%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%D1%81%D1%8F-api">Что Является API</a></li><li><a href="#%D0%B7%D0%B0%D1%87%D0%B5%D0%BC-%D0%BD%D1%83%D0%B6%D0%BD%D0%B0-%D0%B4%D0%B8%D1%81%D0%BF%D0%B5%D1%82%D1%87%D0%B5%D1%80%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F">Зачем Нужна Диспетчеризация</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BD%D1%86%D0%B8%D0%BF-%D0%BF%D0%BE%D0%B4%D1%81%D1%87%D0%B5%D1%82%D0%B0-%D0%B0%D1%80%D0%B3%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%BE%D0%B2">Принцип Подсчета Аргументов</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-coil">Пример COIL(...)</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8-%D1%87%D0%B8%D1%81%D0%BB%D0%B0-%D0%B0%D1%80%D0%B3%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%BE%D0%B2">Пример Ошибки Числа Аргументов</a></li><li><a href="#%D0%BC%D0%B0%D0%BA%D1%80%D0%BE%D1%81%D1%8B-%D1%80%D0%B5%D0%B3%D0%B8%D1%81%D1%82%D1%80%D0%BE%D0%B2">Макросы регистров</a></li><li><a href="#%D0%BC%D0%B0%D0%BA%D1%80%D0%BE%D1%81%D1%8B-%D0%B1%D0%B8%D1%82%D0%BE%D0%B2%D1%8B%D1%85-%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D0%B5%D0%B9">Макросы битовых областей</a></li><li><a href="#%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D0%BA%D1%80%D0%BE%D1%81%D1%8B">Массивные Макросы</a></li><li><a href="#%D1%80%D0%B0%D0%B7%D0%B2%D1%91%D1%80%D1%82%D0%BA%D0%B0-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0">Развёртка полей массива</a></li><li><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B4%D1%80%D1%83%D0%B3%D0%B8%D1%85-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86">Повторение других таблиц</a></li><li><a href="#%D0%BF%D0%BE%D0%BB%D1%8F-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B9-%D0%B8-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%80%D1%8B-%D1%81%D1%82%D1%80%D0%BE%D0%BA">Поля функций и размеры строк</a></li><li><a href="#c-%D0%B8-c">C И C++</a></li><li><a href="#%D0%BF%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%BE">Практическое Правило</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C-%D0%B4%D0%B0%D0%BB%D1%8C%D1%88%D0%B5">Что Читать Дальше</a></li></ul></details>
+<p><a href="../../en/technical/macro-dispatch.html">English</a></p>
+<h2 id="назначение">Назначение</h2>
+<p>Этот документ объясняет внутреннее устройство публичных макросов таблиц:
+<code>HREG(...)</code>, <code>IREG(...)</code>, <code>COIL(...)</code>, <code>DI(...)</code> и их вариантов. Он нужен тем,
+кто читает заголовки библиотеки или разбирает ошибку препроцессора.</p>
+<p>Перед чтением полезно пройти:</p>
+<ul>
+<li><a href="../03-register-model.html">../03-register-model.md</a></li>
+<li><a href="../04-data-types-and-callbacks.html">../04-data-types-and-callbacks.md</a></li>
+</ul>
+<p>Исходная основа:</p>
+<ul>
+<li><a href="../../technical/MACRO_DISPATCH.html">../../technical/MACRO_DISPATCH.md</a></li>
+<li><a href="../../../src/yambex/mb_register_item.h">../../../src/yambex/mb_register_item.h</a></li>
+<li><a href="../../../src/yambex/mb_register_field.h">../../../src/yambex/mb_register_field.h</a></li>
+<li><a href="../../../src/yambex/mb_field_types.h">../../../src/yambex/mb_field_types.h</a></li>
+<li><a href="../../../src/yambex/mb_bit_field.h">../../../src/yambex/mb_bit_field.h</a></li>
+<li><a href="../../../src/yambex/mb_table_repeat.h">../../../src/yambex/mb_table_repeat.h</a></li>
+<li><a href="../../../src/yambex/mb_pp_repeat.h">../../../src/yambex/mb_pp_repeat.h</a></li>
+<li><a href="../../../src/yambex/mb_bit_item.h">../../../src/yambex/mb_bit_item.h</a></li>
+</ul>
+<h2 id="что-является-api">Что Является API</h2>
+<p>Пользовательский код должен использовать короткие публичные макросы:</p>
+<ul>
+<li><code>HREG(...)</code>, <code>HREG_F(...)</code>, <code>IREG(...)</code>;</li>
+<li><code>HREG_A(...)</code>, <code>HREG_A_FROM(...)</code>, <code>HREG_A_F(...)</code>,
+<code>HREG_A_F_FROM(...)</code>;</li>
+<li><code>IREG_A(...)</code>, <code>IREG_A_FROM(...)</code>;</li>
+<li><code>HREG_FIELD_A(...)</code>, <code>HREG_FIELD_A_FROM(...)</code>, <code>HREG_FIELD_A_F(...)</code>,
+<code>HREG_FIELD_A_F_FROM(...)</code>, <code>IREG_FIELD_A(...)</code>, <code>IREG_FIELD_A_FROM(...)</code>;</li>
+<li><code>COIL(...)</code>, <code>COIL_F(...)</code>, <code>DI(...)</code>;</li>
+<li><code>COIL_A(...)</code>, <code>COIL_A_FROM(...)</code>, <code>COIL_A_F(...)</code>,
+<code>COIL_A_F_FROM(...)</code>;</li>
+<li><code>DI_A(...)</code>, <code>DI_A_FROM(...)</code>;</li>
+<li><code>COIL_FIELD_A(...)</code>, <code>COIL_FIELD_A_FROM(...)</code>, <code>COIL_FIELD_A_F(...)</code>,
+<code>COIL_FIELD_A_F_FROM(...)</code>, <code>DI_FIELD_A(...)</code>, <code>DI_FIELD_A_FROM(...)</code>;</li>
+<li><code>MB_TABLE_REPEAT(...)</code>, <code>MB_RULE_REPEAT(...)</code>, <code>MB_RANGE_REPEAT(...)</code>;</li>
+<li><code>AREG(...)</code>, <code>ABIT(...)</code>, <code>VREG_*</code>, <code>VCOIL(...)</code>.</li>
+</ul>
+<p>Служебные имена вида <code>MB_HREG_4</code>, <code>MB_HREG_6</code>, <code>MB_COIL_4</code>,
+<code>MB_COIL_INIT</code>, <code>MB_REG_PP_NARG</code> и похожие не являются публичным API. Они
+нужны только для того, чтобы препроцессор C выбрал правильную форму
+инициализации строки таблицы.</p>
+<h2 id="зачем-нужна-диспетчеризация">Зачем Нужна Диспетчеризация</h2>
+<p>Один публичный макрос может иметь несколько форм.</p>
+<p>Например, <code>HREG(...)</code>:</p>
+<pre><code class="language-c">HREG(addr, len, type, pointer)
+HREG(addr, len, type, pointer, getter, setter)
+</code></pre>
+<p>А <code>HREG_F(...)</code>:</p>
+<pre><code class="language-c">HREG_F(addr, len, type, pointer, write_full)
+HREG_F(addr, len, type, pointer, getter, setter, write_full)
+</code></pre>
+<p>В C нет перегрузки функций, поэтому заголовки используют препроцессор:</p>
+<ol>
+<li>считают количество аргументов;</li>
+<li>склеивают имя служебного макроса;</li>
+<li>вызывают нужный служебный макрос;</li>
+<li>все формы сводятся к одному макросу инициализации.</li>
+</ol>
+<h2 id="принцип-подсчета-аргументов">Принцип Подсчета Аргументов</h2>
+<p>Препроцессор не считает аргументы как обычная программа. Используется
+позиционный прием: после реальных аргументов добавляется хвост чисел.</p>
+<p>Упрощенная схема:</p>
+<pre><code class="language-c">#define NARG_(a, b, c, d, n, ...) n
+#define NARG(...) NARG_(__VA_ARGS__, 4, 3, 2, 1, 0)
+</code></pre>
+<p>Для вызова:</p>
+<pre><code class="language-c">NARG(x, y)
+</code></pre>
+<p>после подстановки получается:</p>
+<pre><code class="language-c">NARG_(x, y, 4, 3, 2, 1, 0)
+</code></pre>
+<p>Параметр <code>n</code> оказывается равен <code>2</code>. Так препроцессор получает число аргументов
+без вычислений.</p>
+<h2 id="пример-coil">Пример <code>COIL(...)</code></h2>
+<p><code>COIL(...)</code> имеет две формы:</p>
+<pre><code class="language-c">COIL(addr, bit_count, bit_type, pointer)
+COIL(addr, bit_count, bit_type, pointer, getter, setter)
+</code></pre>
+<p>Внутренне это работает так:</p>
+<pre><code class="language-c">#define COIL(...) \
+    MB_BIT_PP_CAT(MB_COIL_, MB_BIT_PP_NARG(__VA_ARGS__))(__VA_ARGS__)
+</code></pre>
+<p>Если аргументов четыре:</p>
+<pre><code class="language-c">COIL(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag)
+</code></pre>
+<p>выбирается служебная форма:</p>
+<pre><code class="language-c">MB_COIL_4(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag)
+</code></pre>
+<p>Она сводится к общему макросу инициализации:</p>
+<pre><code class="language-c">MB_COIL_INIT(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag, NULL, NULL, 0u)
+</code></pre>
+<p>Если аргументов шесть:</p>
+<pre><code class="language-c">COIL(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag, read_flag, write_flag)
+</code></pre>
+<p>выбирается <code>MB_COIL_6(...)</code>, и функции чтения и записи попадают в ту же общую
+инициализацию.</p>
+<h2 id="пример-ошибки-числа-аргументов">Пример Ошибки Числа Аргументов</h2>
+<p>Если написать:</p>
+<pre><code class="language-c">COIL(0, 1, MB_BIT_TYPE_BOOL, &amp;g_flag, read_flag)
+</code></pre>
+<p>аргументов будет пять. Препроцессор попробует собрать имя <code>MB_COIL_5(...)</code>.
+Такой формы нет, потому что Coil может быть либо без функций, либо с двумя аргументами функций чтения и
+записи (любой из них может быть <code>NULL</code>). Компилятор сообщит ошибку в месте объявления таблицы.</p>
+<p>Это не отдельная ошибка во время выполнения Yambex. Это ошибка формы макроса на этапе
+компиляции.</p>
+<h2 id="макросы-регистров">Макросы регистров</h2>
+<p>Для Holding Registers:</p>
+<div aria-labelledby="макросы-регистров" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Публичный макрос</th>
+<th scope="col">Служебные формы</th>
+<th scope="col">Что выбирается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HREG(...)</code></td>
+<td><code>MB_HREG_4</code>, <code>MB_HREG_6</code></td>
+<td>указатель или указатель + функции чтения и записи</td>
+</tr>
+<tr>
+<td><code>HREG_F(...)</code></td>
+<td><code>MB_HREG_F_5</code>, <code>MB_HREG_F_7</code></td>
+<td>то же, но с <code>write_full</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Для Inputs:</p>
+<div aria-labelledby="макросы-регистров" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Публичный макрос</th>
+<th scope="col">Служебные формы</th>
+<th scope="col">Что выбирается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IREG(...)</code></td>
+<td><code>MB_IREG_4</code>, <code>MB_IREG_5</code></td>
+<td>указатель или указатель + функция чтения</td>
+</tr>
+</tbody>
+</table></div>
+<p>Все эти формы сходятся к <code>MB_HREG_INIT(...)</code> или <code>MB_IREG_INIT(...)</code>.</p>
+<h2 id="макросы-битовых-областей">Макросы битовых областей</h2>
+<p>Для Coils:</p>
+<div aria-labelledby="макросы-битовых-областей" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Публичный макрос</th>
+<th scope="col">Служебные формы</th>
+<th scope="col">Что выбирается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COIL(...)</code></td>
+<td><code>MB_COIL_4</code>, <code>MB_COIL_6</code></td>
+<td>указатель или указатель + функции чтения и записи</td>
+</tr>
+<tr>
+<td><code>COIL_F(...)</code></td>
+<td><code>MB_COIL_F_5</code>, <code>MB_COIL_F_7</code></td>
+<td>то же, но с <code>write_full</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Для Discrete Inputs:</p>
+<div aria-labelledby="макросы-битовых-областей" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Публичный макрос</th>
+<th scope="col">Служебные формы</th>
+<th scope="col">Что выбирается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DI(...)</code></td>
+<td><code>MB_DI_4</code>, <code>MB_DI_5</code></td>
+<td>указатель или указатель + функция чтения</td>
+</tr>
+</tbody>
+</table></div>
+<p>Все эти формы сходятся к <code>MB_COIL_INIT(...)</code> или <code>MB_DI_INIT(...)</code>.</p>
+<h2 id="массивные-макросы">Массивные Макросы</h2>
+<p>Массивные макросы сейчас имеют фиксированное число аргументов:</p>
+<pre><code class="language-c">HREG_A(addr, type, array, count)
+HREG_A_FROM(addr, type, array, first, count)
+HREG_A_F(addr, type, array, count, write_full)
+HREG_A_F_FROM(addr, type, array, first, count, write_full)
+</code></pre>
+<p>Они не используют диспетчеризацию по числу аргументов. Их задача другая:</p>
+<ul>
+<li>вычислить длину диапазона в Modbus-регистрах или Modbus-битах;</li>
+<li>проверить окно массива там, где это возможно на этапе компиляции;</li>
+<li>передать указатель на первый элемент выбранного окна;</li>
+<li>вызвать общий макрос инициализации.</li>
+</ul>
+<p><code>HREG_A(...)</code> и похожие формы рассчитаны на скалярные массивы. Для отдельных
+полей массива структур есть семейство <code>HREG_FIELD_A</code> / <code>IREG_FIELD_A</code>.
+Для массива целых прикладных структур используются функции обратного вызова.</p>
+<p>Суффикс <code>_F</code> в <code>HREG_F(...)</code>, <code>HREG_A_F(...)</code>, <code>COIL_F(...)</code> и
+<code>COIL_A_F(...)</code> не включает отдельную форму хранения и не меняет выбор формы:
+макрос только передает последний аргумент <code>write_full</code> в поля описателя.
+Поведение флага при выполнении описано в модели регистров. Для массивов регистров фиксированного размера
+<code>HREG_A_F(..., 1)</code> требует полной записи каждого затронутого элемента массива,
+а не всей строки таблицы целиком.</p>
+<h2 id="развёртка-полей-массива">Развёртка полей массива</h2>
+<p>Семейство <code>HREG_FIELD_A</code> / <code>IREG_FIELD_A</code> принимает фиксированный набор
+аргументов, но выпускает переменное число описателей. Это повторение по
+<code>count</code>, а не выбор формы по числу переданных аргументов.</p>
+<p><code>MB_PP_REPEAT(count, macro, ...)</code> сначала раскрывает <code>count</code>, затем соединяет
+его с именем <code>MB_PP_REPEAT_</code>. Заголовок <code>mb_pp_repeat.h</code> содержит формы для
+<code>1</code>…<code>256</code>. Каждая форма делит диапазон примерно пополам и передаёт смещение
+следующей форме; <code>MB_PP_REPEAT_1</code> выпускает один описатель. Для <code>256</code> элементов
+нужно восемь уровней деления, поэтому глубина не растёт линейно с числом строк.
+Ветви соединяются запятыми. Например, развёртка из шести элементов передаёт
+построителю индексы <code>0</code>…<code>5</code>.</p>
+<p>Построитель вычисляет адрес <code>addr + index * MB_FIELD_TYPE_WORDS(type)</code> и указатель
+<code>&amp;array[first + index].field</code>, затем вызывает обычный <code>MB_HREG_INIT</code> или
+<code>MB_IREG_INIT</code>. Длина одного описателя равна ширине одного поля. Размещение
+структуры в памяти обрабатывает компилятор C/C++; вычислять шаг в байтах не нужно.
+Формат описателя, поиск таблицы и обработка запроса остаются прежними.</p>
+<p><code>mb_field_types.h</code> объявляет константы длины Modbus и псевдонимы типов C/C++
+для встроенных скаляров и каждой строки <code>YAMBEX_USER_TYPES</code>.
+Имя <code>MB_TYPE_*</code> выбирает эти метаданные через соединение токенов; числовой ID
+или выражение вместо имени не поддерживается. Для составного поля ширина
+Modbus берётся из <code>words</code>, а размер в памяти — через <code>sizeof(native_type)</code>.
+Проверка совместимости сравнивает само поле с зарегистрированным типом.
+Несколько записей каталога могут использовать один тип C/C++ с разными
+преобразованиями и длинами. <code>MB_REG_TYPE_WORDS</code> сохраняет прежнее назначение
+для скалярных массивов; расширение не меняет <code>HREG_A</code> / <code>IREG_A</code>.</p>
+<p>Предел <code>256</code> явный. Это не неограниченная рекурсия препроцессора; <code>count</code>
+должен раскрыться в десятичное число без суффикса, скобок или выражения.
+Для <code>0</code> предусмотрена диагностическая метка
+<code>MB_ERROR_TABLE_REPEAT_COUNT_MUST_BE_1_TO_256</code>. Остальные неподдержанные формы
+вызывают ошибку раскрытия или компиляции; её текст зависит от компилятора.
+Развёртка использует возможности C99/C++11 и не требует <code>__VA_OPT__</code>.
+Служебные имена <code>MB_PP_*</code> и <code>MB_FIELD_*</code> не являются публичным API.</p>
+<p>Правила типов, границ, времени жизни и примеры приведены в
+<a href="../03-register-model.html#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">модели регистров</a>.</p>
+<p>Битовые формы <code>COIL_FIELD_A*</code> / <code>DI_FIELD_A*</code> используют ту же развёртку.
+Построитель из <code>mb_bit_field.h</code> вычисляет шаг через <code>MB_BIT_TYPE_SCALAR_BITS</code>
+и передаёт прямой указатель в <code>MB_COIL_INIT</code> / <code>MB_DI_INIT</code>. Тип <code>BOOL</code>
+занимает один адрес, маска — <code>8</code>, <code>16</code>, <code>32</code> или <code>64</code>. Проверка поля использует
+общие средства распознавания типов из <code>mb_register_field.h</code>.</p>
+<h2 id="повторение-других-таблиц">Повторение других таблиц</h2>
+<p><code>MB_TABLE_REPEAT</code> открывает тот же механизм для макроса приложения с первым
+аргументом <code>index</code>. Он не знает тип создаваемой строки и не добавляет проверок
+её содержимого. Например, можно повторить <code>MB_POST_HANDLER</code> с разными
+указателями контекстов или создать несколько соседних строк данных на устройство.</p>
+<p><code>MB_RULE_REPEAT</code> и <code>MB_RANGE_REPEAT</code> добавляют вычисление начала диапазона
+<code>addr + index * step</code> и проверку его конца до сужения чисел. Первая форма
+вызывает существующий макрос правила с началом, длиной и дополнительными
+аргументами; вторая — только с началом и длиной. Поэтому новые формы
+<code>VREG_RANGE_*</code>, включая режим границ и код отказа, не требуют отдельной
+реализации повторения. Никаких изменений формата таблиц или обработки правил нет.</p>
+<p>Развёртка допускает до <code>256</code> строк за вызов, но не вложенные повторения.
+В частности, макрос приложения для <code>MB_TABLE_REPEAT</code> должен выпускать обычные
+строки, а не вызывать <code>*_FIELD_A</code> или другое повторение. Требование связано
+с правилами повторного раскрытия активного макроса препроцессором.
+Вложенная запятая в аргументе должна быть защищена скобками, как у обычных
+макросов C. Публичные <code>VCHECK_*</code> уже дают подходящее выражение.</p>
+<p><a href="../05-access-and-validation.html#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81%D1%82%D1%80%D0%BE%D0%BA-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB">Договор и примеры для всех таблиц</a>.</p>
+<h2 id="поля-функций-и-размеры-строк">Поля функций и размеры строк</h2>
+<p>Указатели функций добавляются в строки таблиц только при включенных настройках:</p>
+<ul>
+<li><code>MB_FEATURE_REG_CALLBACKS</code>;</li>
+<li><code>MB_FEATURE_BIT_CALLBACKS</code>.</li>
+</ul>
+<p>Если настройка выключена, соответствующие поля и элементы инициализации
+исчезают из структуры. Поэтому размер <code>MbHoldingRegItem</code>, <code>MbInputRegItem</code>,
+<code>MbCoilItem</code> и <code>MbDiscreteInputItem</code> зависит от конфигурации.</p>
+<p>Формы с прямыми указателями остаются доступны. Формы с функциями при
+отключённой возможности намеренно не компилируются: указатель функции
+не должен молча игнорироваться.</p>
+<h2 id="c-и-c">C И C++</h2>
+<p>Часть макросов проверки допустимых значений должна работать и в C, и в C++.
+В C можно использовать составные литералы и инициализацию по именам полей. В C++ для
+части таких форм используются короткие встроенные функции.</p>
+<p>Идея та же: публичная форма остается короткой, а различия C/C++ спрятаны в
+заголовках.</p>
+<h2 id="практическое-правило">Практическое Правило</h2>
+<p>Если код приложения описывает карту, используйте только публичные макросы. Если
+ошибка компиляции указывает на <code>MB_HREG_5</code>, <code>MB_COIL_5</code> или похожее имя, чаще
+всего причина в неверном числе аргументов у публичного макроса.</p>
+<h2 id="что-читать-дальше">Что Читать Дальше</h2>
+<ul>
+<li><a href="table-ref-macros.html">table-ref-macros.md</a> - как таблицы подключаются к
+<code>MbTableRefs</code>.</li>
+<li><a href="../03-register-model.html">../03-register-model.md</a> - пользовательская модель
+таблиц.</li>
+</ul>
+</main></div></body></html>

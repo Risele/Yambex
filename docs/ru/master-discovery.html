@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обнаружение устройств по профилям · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="обнаружение-устройств-по-профилям">Обнаружение устройств по профилям</h1>
+<p><a href="../en/master-discovery.html">English</a></p>
+<p>Включите <code>MB_FEATURE_MASTER_DISCOVERY</code>, <code>MB_FEATURE_MASTER_POLL</code> и нужные функции чтения. Передайте в <code>mbMasterDiscoveryInit</code> профили, отдельный массив состояний кандидатов, адреса, предельное время и функции <code>offer</code> и <code>found</code>. Пока поиск активен, описания и массивы должны быть доступны. Поле <code>matches</code> проверяет содержимое одного ответа для своей модели.</p>
+<p>Поиск использует внешний массив кандидатов, неизменяемые профили безопасных чтений,
+список известных адресов и диапазон 1…247. Он не меняет UART, адреса или slave-карту.
+Одинаковая текущая проба нескольких кандидатов отправляется один раз.
+Модель подтверждается только после всех её проверок. Исключение подтверждает
+наличие отвечающего узла, но не модель. Результат может быть неоднозначным.</p>
+<p><code>probe_cost_ms</code> должен покрывать срок очереди, обмен и восстановление, заданные
+приложением; <code>gap_ms</code> ограничивает частоту предложения проб. Перед отправкой
+проверяется остаток общего бюджета. Это не измерение фактической загрузки UART.
+<code>mbMasterDiscoveryPause</code> приостанавливает выдачу проб. После <code>mbMasterDiscoveryStop</code> передайте результат уже принятой пробы.
+Принятый запрос нельзя терять при остановке. Единственный адресный конфликт
+или отсутствие ответа не дают универсального вывода об устройстве.</p>
+<p>Вызывайте <code>mbMasterDiscoveryStep</code> с монотонным временем в миллисекундах. Когда операция закончится, передайте её результат в <code>mbMasterDiscoveryResult</code> до освобождения данных ответа. При следующем обслуживании готовый итог можно выдать сразу. Например, интервал в 1000 мс ограничивает выдачу следующей пробы, но не задерживает сообщение о завершённой проверке единственного адреса.</p>
+<div aria-labelledby="обнаружение-устройств-по-профилям" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Статус</th>
+<th scope="col">Что получает приложение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_DISCOVERY_NO_REPLY</code></td>
+<td>Ответа нет.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_UNKNOWN</code></td>
+<td>Узел ответил, подходящий профиль не найден.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_UNIQUE</code></td>
+<td>Подтверждена одна модель. Её идентификатор находится в <code>model_id</code>.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_AMBIGUOUS</code></td>
+<td>Подходят несколько профилей.</td>
+</tr>
+<tr>
+<td><code>MB_DISCOVERY_LINE_ERROR</code></td>
+<td>Проверка закончилась ошибкой линии.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../src/yambex_master_discovery.h">Описание профилей и результатов</a></p>
+</main></div></body></html>

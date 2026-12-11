@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periodic Master polling · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="periodic-master-polling">Periodic Master polling</h1>
+<p><a href="../ru/master-poll.html">Русский</a></p>
+<p>Enable <code>MB_FEATURE_MASTER_POLL</code>. Create an array of <code>MbPollTask</code> entries with stable nonzero identifiers
+and positive periods. Pass the array and job submission callback to <code>mbMasterPollerInit</code>. Keep the tasks
+and their contexts valid for the lifetime of the scheduler.</p>
+<p><code>MbMasterPoller</code> takes application-owned tasks and <code>uint64_t</code> time in milliseconds. It visits ready
+tasks in round-robin order and offers at most the configured number per call. Each task has at most one
+outstanding copy. The scheduler skips missed periods and preserves the original phase. The <code>offer</code>
+callback only submits a job. It must not call <code>mbMasterPollerComplete</code> synchronously. The application
+must call <code>mbMasterPollerComplete</code> for each accepted job, including cancelled jobs. Configure device
+availability separately in <code>MbPollDevice</code>. After the failure threshold, a single request probes the
+device at the configured interval.</p>
+<p>For example, with <code>next_ms=100</code> and <code>period_ms=20</code>, a call to <code>mbMasterPollerStep</code> at 145 ms offers one
+task. If the queue accepts it, the next start time is 160 ms and <code>skipped</code> increases by 2. If the queue
+rejects it, the task remains eligible on the next call. Pass the actual outcome of the accepted job to
+<code>mbMasterPollerComplete</code>. To request an extra poll, use <code>mbMasterPollerRequest</code>. It returns 1 if the
+task is already running.</p>
+<p><a href="../../src/yambex_master_poll.h">Task fields and function declarations</a> ·
+<a href="master-executor.html">Line queue</a></p>
+</main></div></body></html>

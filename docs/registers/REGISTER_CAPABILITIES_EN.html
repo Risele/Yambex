@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modbus table reference · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="modbus-table-reference">Modbus table reference</h1><details><summary>In this chapter</summary><ul><li><a href="#data">Data</a></li><li><a href="#rules">Rules</a></li><li><a href="#binding">Binding</a></li><li><a href="#write-behavior">Write behavior</a></li></ul></details>
+<p><a href="REGISTER_CAPABILITIES_RU.html">Русский</a></p>
+<p>Use this index to find API. For macro forms and examples, see
+<a href="../en/03-register-model.html">register model</a>, <a href="../en/04-data-types-and-callbacks.html">data types</a> and
+<a href="../en/05-access-and-validation.html">access and value rules</a>.</p>
+<h2 id="data">Data</h2>
+<div aria-labelledby="data" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address space</th>
+<th scope="col">Entry</th>
+<th scope="col">Direct access</th>
+<th scope="col">Application callbacks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding Registers</td>
+<td><code>MbHoldingRegItem</code></td>
+<td>Read and write</td>
+<td><code>MbGetter</code>, <code>MbSetter</code></td>
+</tr>
+<tr>
+<td>Input Registers</td>
+<td><code>MbInputRegItem</code></td>
+<td>Read</td>
+<td><code>MbGetter</code></td>
+</tr>
+<tr>
+<td>Coils</td>
+<td><code>MbCoilItem</code></td>
+<td>Read and write</td>
+<td><code>MbBitGetter</code>, <code>MbBitSetter</code></td>
+</tr>
+<tr>
+<td>Discrete Inputs</td>
+<td><code>MbDiscreteInputItem</code></td>
+<td>Read</td>
+<td><code>MbBitGetter</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>HREG</code>, <code>IREG</code>, <code>COIL</code> and <code>DI</code> create descriptors. The <code>_F</code> suffix explicitly requires a full write.
+<code>_A</code> exposes a scalar array. <code>_FROM</code> exposes a window within it. Array <code>count</code> is the element count,
+independent of byte length. For <code>BOOL</code>, one element represents one bit. For <code>BITFIELD*</code>, each element
+spans one scalar.</p>
+<p><code>HREG_FIELD_A</code> and <code>IREG_FIELD_A</code> expose the same named field in each element of a structure array
+through direct pointers. One call creates <code>count</code> ordinary descriptors. Set <code>count</code> to an unsuffixed
+integer from <code>1</code> to <code>256</code> or a macro that expands to one. The <code>_FROM</code> forms are available. For writes,
+<code>_F</code> and <code>_F_FROM</code> are also available. See the
+<a href="../en/03-register-model.html#fields-in-an-array-of-structures">register model guide</a> for detailed limits
+and an example of a shorter map. Built-in scalars and compound types from <code>YAMBEX_USER_TYPES</code> are
+supported. The catalog determines the Modbus width. The registered C/C++ type determines the size in
+memory. Pass an <code>MB_TYPE_*</code> identifier. A numeric ID is invalid here.</p>
+<p>Use <code>COIL_FIELD_A</code> and <code>DI_FIELD_A</code> with the same variants for Coils and Discrete Inputs. <code>BOOL</code> selects
+a <code>bool</code>/<code>uint8_t</code> field. <code>BITFIELD*</code> selects the complete unsigned mask of the specified width. See
+<a href="../en/03-register-model.html#bit-fields-in-an-array-of-structures">bit fields in an array of structures</a>.</p>
+<p>Sort descriptors by address and keep their ranges disjoint. The compact length limit is <code>127</code>. With
+<code>MB_EXTENDED_DESCRIPTOR_ROWS</code>, the limit is <code>32767</code>. In either case, the last address must not exceed
+<code>65535</code>. Use the supplied macros to catch invalid lengths. A manual initializer can silently truncate
+the value.</p>
+<h2 id="rules">Rules</h2>
+<div aria-labelledby="rules" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Task</th>
+<th scope="col">Table</th>
+<th scope="col">Main macros</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register access</td>
+<td><code>MbRegAccessRule</code></td>
+<td><code>AREG</code></td>
+</tr>
+<tr>
+<td>Bit access</td>
+<td><code>MbBitAccessRule</code></td>
+<td><code>ABIT</code></td>
+</tr>
+<tr>
+<td>Holding Registers values</td>
+<td><code>MbRegValidationRule</code></td>
+<td><code>VREG_RANGE_U/S/F</code>, <code>VREG_LIST_REF</code>, <code>VREG_MASK</code>, <code>VREG_USER</code></td>
+</tr>
+<tr>
+<td>Coil values</td>
+<td><code>MbCoilValidationRule</code></td>
+<td><code>VCOIL</code>, <code>VCOIL_USER</code>, <code>VCOIL_MASK</code></td>
+</tr>
+<tr>
+<td>Broadcast register writes</td>
+<td><code>MbBroadcastRegRule</code></td>
+<td><code>MB_BROADCAST_REG</code></td>
+</tr>
+<tr>
+<td>Broadcast bit writes</td>
+<td><code>MbBroadcastBitRule</code></td>
+<td><code>MB_BROADCAST_COIL</code></td>
+</tr>
+<tr>
+<td>Post-write handlers</td>
+<td><code>MbPostWriteHandlerItem</code></td>
+<td><code>MB_POST_HANDLER</code>, <code>MB_POST_MASK</code></td>
+</tr>
+<tr>
+<td>Post-write ranges for registers</td>
+<td><code>MbRegPostWriteRule</code></td>
+<td><code>MB_REG_POST_WRITE</code></td>
+</tr>
+<tr>
+<td>Post-write ranges for bits</td>
+<td><code>MbCoilPostWriteRule</code></td>
+<td><code>MB_COIL_POST_WRITE</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules refer to Modbus addresses rather than descriptor indices. Value rules can overlap and are
+evaluated in order. Data entries and access rules must have disjoint ranges within their respective
+tables.</p>
+<p><code>MB_RULE_REPEAT(count, rule, addr, width, step, ...)</code> repeats <code>AREG</code>, <code>ABIT</code>, all <code>VREG_*</code>, <code>VCOIL_*</code>
+and post-write rules at a constant address stride. Use <code>MB_RANGE_REPEAT(count, rule, addr, width, step)</code>
+for the two-argument <code>MB_BROADCAST_REG</code> and <code>MB_BROADCAST_COIL</code> forms.
+<code>MB_TABLE_REPEAT(count, row, ...)</code> passes the index to an application macro so you can select different
+<code>MB_POST_HANDLER</code> contexts, masks or other entries. Each form supports <code>1</code>–<code>256</code> repetitions per call.
+Nesting is unsupported. <a href="../en/05-access-and-validation.html#repeating-rule-entries">Detailed limits</a>.</p>
+<h2 id="binding">Binding</h2>
+<p><code>MbTableRefs</code> holds pointers and exact entry counts. <code>MB_TABLE_ARRAY(array)</code> supplies both arguments for
+an actual array. Pass the length explicitly for a pointer. Use <code>NULL, 0u</code> for an absent table. No end
+sentinel is required.</p>
+<p><code>mbBuildMap(...)</code> checks the map and <code>mbBindMap(...)</code> binds it. <code>mbBuildAndBindMap(...)</code> combines both
+operations. The static profile omits the builder. Check the map before binding.
+<a href="../en/technical/table-ref-macros.html">Table binding functions</a>.</p>
+<h2 id="write-behavior">Write behavior</h2>
+<p><code>MB_WRITE_POLICY</code> selects <code>DIRECT</code>, <code>PREVALIDATE</code> or <code>BUFFERED</code>. These policies do not automatically
+undo arbitrary callback side effects. Post-write handlers receive the write’s <code>bool success</code>
+independently of reply delivery. For two interfaces sharing write access, use a shared <code>MbWriteGuard</code>. A
+second write receives <code>0x06</code> when the guard is held.</p>
+<p>With skip options enabled for gaps, denied writes or partial fields, the core can return a normal reply
+after applying only part of the request. For the full contract, see
+<a href="../SPECIFICATION.en.html">specification</a>.</p>
+</main></div></body></html>

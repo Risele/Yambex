@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receiving and sending Modbus TCP frames · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="receiving-and-sending-modbus-tcp-frames">Receiving and sending Modbus TCP frames</h1><details><summary>In this chapter</summary><ul><li><a href="#extracting-a-frame-from-incoming-bytes">Extracting a frame from incoming bytes</a></li><li><a href="#slave">Slave</a></li><li><a href="#master">Master</a></li></ul></details>
+<p><a href="../ru/tcp-integration.html">Русский</a></p>
+<p>Allocate separate state for each connection. The adapter reads the socket stream, assembles a complete
+frame and sends the reply on the same connection. Bytes 4 and 5 of the first six MBAP header bytes give
+the length of the remaining frame, high byte first. This length includes the unit identifier and the
+function body. The complete frame size is <code>6 + length</code>. A TCP frame carries no RTU checksum.</p>
+<h2 id="extracting-a-frame-from-incoming-bytes">Extracting a frame from incoming bytes</h2>
+<ol>
+<li>Call <code>mbTcpFramerInit</code> with a dedicated buffer. Initialization requires at least 8 bytes. Allow 260
+bytes to accommodate all standard frames.</li>
+<li>Pass the next chunk from the socket to <code>mbTcpFramerFeed</code>. Read the number of bytes consumed from
+<code>consumed</code>. For a return value of 0, retain the accumulated bytes and wait for more data. For a
+return value of 1, pass the complete frame to the handler.</li>
+<li>Retain the unused portion of the chunk. For example, one socket read can return two complete 12-byte
+FC03 requests. The first call consumes 12 of the 24 bytes. After releasing the first frame, pass the
+remaining 12 bytes to the framer.</li>
+<li>Call <code>mbTcpFramerConsume</code> after you finish using the frame. For an invalid length, the receive
+function returns −1 and marks the stream as damaged. Restore the connection and reinitialize the
+state.</li>
+</ol>
+<h2 id="slave">Slave</h2>
+<p><a href="../uml/svg/tcp_receive_sequence.en.svg"><img alt="Processing two requests from one TCP chunk" src="../uml/svg/tcp_receive_sequence.en.svg"/></a></p>
+<p>Enable <code>MB_ENABLE_TCP</code>. After initializing <code>MbBase</code>, select <code>MB_MODE_TCP</code> with <code>mbSetProtocolMode</code>. Pass
+the complete frame, including its MBAP header, to <code>mbProcessFrame</code>. The core uses the request’s
+transaction identifier in the reply. After a partial socket write, retain the unsent bytes in adapter
+storage. Return <code>MB_SEND_OK</code> when the transport has taken responsibility for the entire reply. Each
+independently serviced session needs its own instance and output buffer.</p>
+<h2 id="master">Master</h2>
+<p>Enable <code>MB_FEATURE_MASTER_TCP</code>. Assign the connection a nonzero generation (<code>generation</code>) and change it
+when a new connection opens. Pass the frame, operation number and connection generation to
+<code>mbMasterOnTcpFrame</code>. With <code>MB_MASTER_FRAME_RETAINED</code>, the core can retain the buffer until the result
+is released. Check <code>mbMasterRetainsTcpFrame</code> before calling <code>mbTcpFramerConsume</code>. For
+<code>MB_MASTER_FRAME_CLOSE</code>, restore the connection. While waiting for a reply, service <code>mbMasterPoll</code> using
+a monotonic clock.</p>
+<p><a href="../../src/yambex_tcp_framer.h">Frame assembler</a> ·
+<a href="../../examples/11_master_integration/tcp_receive.c">Master receive example</a> ·
+<a href="../../examples/reference/mb_tcp_accumulator.c">Accumulating input for Slave</a></p>
+</main></div></body></html>

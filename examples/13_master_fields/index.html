@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Один ответ без выполнения группы · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="один-ответ-без-выполнения-группы">Один ответ без выполнения группы</h1>
+<p><a href="index.en.html">English</a></p>
+<p>Пример выполняет FC03: адрес 999, 15 регистров, срок ответа 30 мс.
+Поля имеют тип <code>INT16</code>. Назначение регистров конкретного прибора не задано.
+Ответ имитируется в <code>main.c</code>; UART, DMA и очередь изделие подключает отдельно.</p>
+<p>Конфигурация включает обработку полей, отдельную защиту и обработчик публикации.
+Группы, планировщик и исполнитель не требуются. Структура <code>DeviceData</code> содержит
+рабочие данные. Таблица указывает непосредственно на её поля. Внешняя рабочая
+область нужна только для проверки всего ответа перед публикацией.</p>
+<pre><code class="language-sh">gcc -std=c99 -Isrc -Iexamples/13_master_fields \
+  -DYAMBEX_MASTER_CONFIG_HEADER=master_options.h \
+  examples/13_master_fields/main.c src/mb_master.c src/mb_crc.c \
+  src/mb_master_groups.c -o master_fields
+</code></pre>
+<p>Команду выполняют из корня комплекта. При выключенных группах из <code>mb_master_groups.c</code> компилируется только обработка полей. Заголовок приложения — <code>yambex_master_fields.h</code>.
+Пример также допускает C11 и C++11 без изменения описания таблицы.</p>
+<p>Демонстрационный <code>DataGuard</code> не является многопоточным мьютексом. В изделии
+замените <code>try_lock</code> и <code>unlock</code> функциями общей защиты данных. Все участники
+публикации соблюдают тот же договор. <code>metadata</code> работает внутри защиты,
+<code>published</code> — после её освобождения.</p>
+<p>При отмене до получения ответа вызовите <code>mbMasterFieldsCancel</code>, затем отмените
+и завершите операцию ядра обычным способом. При отмене после преобразования
+достаточно отменить публикацию: приёмный буфер уже освобождён. Если требуется
+ограничить ожидание защиты, срок отслеживает владелец операции.</p>
+<p>Подробности: <a href="../../docs/MASTER_FIELDS_RU.html">обработка полей, защита и постоянные планы</a>.</p>
+<p>Запустите <code>./master_fields</code>. При успехе программа выводит <code>FC03/999/15: fields and metadata published once</code> и возвращает 0. <a href="../../docs/ru/01-master-quick-start.html">Первый обмен без публикации полей</a>.</p>
+</main></div></body></html>

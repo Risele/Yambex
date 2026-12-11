@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading paths · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="reading-paths">Reading paths</h1><details><summary>In this chapter</summary><ul><li><a href="#first-slave-connection">First Slave connection</a></li><li><a href="#first-master-connection">First Master connection</a></li><li><a href="#diagnosing-a-rejected-request">Diagnosing a rejected request</a></li></ul></details>
+<p><a href="USER_GUIDE_RU.html">Русский</a></p>
+<h2 id="first-slave-connection">First Slave connection</h2>
+<p>Read the <a href="en/00-overview.html">introduction</a> and run the <a href="en/01-quick-start.html">first exchange</a>. After
+reading back 250, describe your <a href="en/03-register-model.html">device map</a> and select the
+<a href="CONTEXT_GUIDE_EN.html">direct access or callbacks</a> and <a href="en/write-policies.html">write policy</a>. Then connect
+your <a href="en/02-integration-model.html">shared data</a> and the adapter for <a href="en/09-rtu-stream-check.html">RTU</a> or
+<a href="en/tcp-integration.html">TCP</a>.</p>
+<h2 id="first-master-connection">First Master connection</h2>
+<p>After the <a href="en/00-overview.html">introduction</a>, run the <a href="en/01-master-quick-start.html">FC03 request</a>. After
+reading 15 registers, follow the <a href="MASTER_GUIDE_EN.html">operation lifecycle</a> and select the
+<a href="en/master-configuration.html">device configuration</a>. To transfer a reply into your application structure,
+see <a href="MASTER_FIELDS_EN.html">field publication</a> and
+<a href="../examples/13_master_fields/index.en.html">example 13</a>.</p>
+<h2 id="diagnosing-a-rejected-request">Diagnosing a rejected request</h2>
+<p>If a write on the second port returns <code>0x06</code>, look up the code in the
+<a href="error_codes.en.html">exception table</a>. Use the <a href="en/02-integration-model.html">integration model</a> to
+identify the owner of the shared guard, then follow the checks for the
+<a href="en/practice/09-testing-and-diagnostics.html">observed symptom</a>. For other questions, use the
+<a href="../index.en.html">contents</a>.</p>
+</main></div></body></html>

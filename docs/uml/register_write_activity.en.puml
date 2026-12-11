@@ -1,0 +1,41 @@
+@startuml
+title Write FC05 / FC06 / FC15 / FC16
+start
+:Frame and function code already validated;
+if (MbWriteGuard bound?) then (yes)
+  :Try to acquire atomically without waiting;
+  if (Guard busy?) then (yes)
+    :0x06 for an addressed request\nno reply to a broadcast;
+    stop
+  endif
+endif
+:Pre-request hook, service state,
+request format and structural limits;
+if (Request admitted?) then (yes)
+  if (PREVALIDATE?) then (yes)
+    :Check values and run setters with is_validation_pass=1;
+    if (Validation passed?) then (yes)
+      :Apply values with is_validation_pass=0;
+    else (no)
+      :Skip the apply pass and post-write handlers;
+    endif
+  else (no)
+    if (BUFFERED?) then (yes)
+      :Stage values and call setters with 0;
+      if (Staging succeeded?) then (yes)
+        :Commit the staged values to direct storage;
+      endif
+    else (DIRECT)
+      :Check and apply each value in order;
+    endif
+  endif
+else (no)
+  :Skip data access;
+endif
+:Normal reply or exception\nattempt to send only for an addressed request;
+:Pending post-write handlers;
+:Post-request hook;
+:Release the guard if acquired;
+:Return MbProcessResult;
+stop
+@enduml

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory and execution time · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="memory-and-execution-time">Memory and execution time</h1><details><summary>In this chapter</summary><ul><li><a href="#what-uses-memory">What uses memory</a></li><li><a href="#reducing-memory-requirements">Reducing memory requirements</a></li><li><a href="#what-to-record-when-measuring">What to record when measuring</a></li></ul></details>
+<p><a href="../../ru/technical/memory-and-flash.html">Русский</a></p>
+<p>Memory use depends on the complete configuration and target build. Use the compiler to check structure
+sizes. Measure stack usage and processing times at run time. Use the target device build for these
+measurements.</p>
+<h2 id="what-uses-memory">What uses memory</h2>
+<div aria-labelledby="what-uses-memory" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Object</th>
+<th scope="col">Main factors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MbBase</code></td>
+<td>Enabled features, counters, request hooks, write guard and <code>BUFFERED</code> buffer.</td>
+</tr>
+<tr>
+<td><code>MbTableMap</code></td>
+<td>Enabled address spaces and rules.</td>
+</tr>
+<tr>
+<td><code>MbTableRefs</code></td>
+<td>Temporary references for map construction. The core does not retain them.</td>
+</tr>
+<tr>
+<td>Descriptors and rules</td>
+<td>Entry count, pointers, field packing and placement in flash or RAM.</td>
+</tr>
+<tr>
+<td><code>MbValue</code>, <code>MbBitValue</code></td>
+<td>Maximum value size and alignment.</td>
+</tr>
+<tr>
+<td>Transport buffers</td>
+<td>Supported frame sizes, transmit queue and DMA arrangement.</td>
+</tr>
+<tr>
+<td>Stack</td>
+<td>Call chain, local values, application callbacks and interrupts.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The core does not allocate memory dynamically. External functions can still use stack or other storage.
+<code>BUFFERED</code> adds a fixed buffer to each <code>MbBase</code>. See the
+<a href="../write-policies.html">staging buffer description</a> for the formula.</p>
+<h2 id="reducing-memory-requirements">Reducing memory requirements</h2>
+<p>Disable unused address spaces and features. Keep static tables in flash. Size <code>MB_LONGEST_TYPE_BYTES</code>
+for the largest individual value. Set <code>MB_LONGEST_BIT_TYPE_BYTES</code> separately. After a change, check the
+map and rebuild every module.</p>
+<p><code>MB_USE_PACKED_TABLE</code> packs descriptors. <code>MB_DISABLE_TABLE_VALIDATION</code> removes map validation.
+<code>MB_STATIC_MAP_ONLY</code> removes the entire builder. Verify the map outside the target firmware in both
+cases. The optional <a href="static-map-profile.html">C++11 header</a> validates at compile time and generates an
+immutable <code>MbTableMap</code>. On STM32, this object can reside in flash instead of RAM. Omitting the builder
+saves code, while immutable metadata uses flash. The net change depends on the link result. Device
+buffers and data keep their original sizes.</p>
+<p>A shared request/reply buffer requires <code>MB_SHARED_FRAME_BUFFER</code>, which is incompatible at compile time
+with <code>MB_CLEAR_INPUT_AFTER_PROCESS</code> and <code>MB_CLEAR_OUTPUT_AFTER_SEND</code>. Reuse one buffer only when
+ownership permits it. An DMA transmission must not read storage already assigned to the next request.</p>
+<h2 id="what-to-record-when-measuring">What to record when measuring</h2>
+<p>Record the source version or hash, compiler, optimization options, configuration, board and scenario. A
+complete flash image usually counts <code>.text + .data</code>. Static RAM usually counts <code>.data + .bss</code>. Check how
+the target linker map accounts for these sections. Record static RAM and maximum stack usage separately.</p>
+<p>Compare complete applications under the same conditions. Link-time optimization can change code across
+the application/library boundary. Do not assume that individual size differences add up to the total.</p>
+<p>Check minimum and maximum frames, errors, multi-register types, callbacks, two interfaces and the
+selected write policy. Exclude unintended logging delays from timing measurements.</p>
+</main></div></body></html>

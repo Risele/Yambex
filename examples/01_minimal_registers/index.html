@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01. Минимальная карта · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="01-минимальная-карта">01. Минимальная карта</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BD%D0%B0%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Назначение</a></li><li><a href="#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-modbus">Карта Modbus</a></li><li><a href="#%D0%BF%D0%B0%D0%BF%D0%BA%D0%B8">Папки</a></li><li><a href="#%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B0-%D0%BD%D0%B0-%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80%D0%B5">Сборка на компьютере</a></li><li><a href="#%D0%BE%D0%B6%D0%B8%D0%B4%D0%B0%D0%B5%D0%BC%D1%8B%D0%B9-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Ожидаемый Результат</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C-%D0%B4%D0%BE-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D0%B0">Что Читать До Примера</a></li><li><a href="#%D0%BE%D0%B6%D0%B8%D0%B4%D0%B0%D0%B5%D0%BC%D1%8B%D0%B9-rtu-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81">Ожидаемый RTU-Запрос</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%87%D0%B0%D0%BD%D0%B8%D1%8F">Примечания</a></li></ul></details>
+<p><a href="index.en.html">English</a></p>
+<h2 id="назначение">Назначение</h2>
+<p>Первый пример показывает минимальную карту Holding Registers и
+одинаковую идею интеграции на разных платформах.</p>
+<h2 id="карта-modbus">Карта Modbus</h2>
+<div aria-labelledby="карта-modbus" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Адрес</th>
+<th scope="col" style="text-align:right">Длина</th>
+<th scope="col">Тип</th>
+<th scope="col">Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td style="text-align:right">1</td>
+<td><code>MB_TYPE_UINT16</code></td>
+<td>Температура в десятых долях градуса</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td style="text-align:right">2</td>
+<td><code>MB_TYPE_FLOAT</code></td>
+<td>Та же температура как <code>float</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Пример намеренно не использует уровни доступа, функции обратного вызова, строки, Coils,
+Discrete Inputs и обработчики завершения записи. Они появляются в следующих
+примерах.</p>
+<h2 id="папки">Папки</h2>
+<div aria-labelledby="папки" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Папка</th>
+<th scope="col">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Проверка карты без платы, прямой вызов <code>mbProcessFrame(...)</code></td>
+</tr>
+<tr>
+<td><code>Arduino_AVR</code></td>
+<td>Arduino Nano/Uno-подобный вариант через программный UART</td>
+</tr>
+<tr>
+<td><code>Arduino_STM32</code></td>
+<td>Arduino STM32/BluePill-подобный вариант через аппаратный UART</td>
+</tr>
+<tr>
+<td><a href="STM32_bare_metal/index.html">STM32_bare_metal</a></td>
+<td>C-каркас для проекта без Arduino</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="сборка-на-компьютере">Сборка на компьютере</h2>
+<p>Команды предназначены для Bash и выполняются из корня комплекта.</p>
+<pre><code class="language-bash">mkdir -p build
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c \
+  -o build/yambex.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c \
+  -o build/mb_frame.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c \
+  -o build/mb_map.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c \
+  -o build/mb_bit_pipeline.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c \
+  -o build/mb_register_pipeline.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c \
+  -o build/mb_access.o
+gcc -Wall -Wextra -std=c11 -Iexamples/01_minimal_registers/PC -Isrc \
+  -c examples/01_minimal_registers/PC/pc_example_transport.c \
+  -o build/pc_example_transport_01.o
+g++ -Wall -Wextra -std=c++11 -Iexamples/01_minimal_registers/PC -Isrc \
+  examples/01_minimal_registers/PC/minimal_registers_pc.cpp \
+  build/yambex.o build/mb_frame.o build/mb_map.o build/mb_bit_pipeline.o build/mb_register_pipeline.o build/mb_access.o \
+  build/pc_example_transport_01.o \
+  -o build/01_minimal_registers_pc
+build/01_minimal_registers_pc
+</code></pre>
+<h2 id="ожидаемый-результат">Ожидаемый Результат</h2>
+<p>Пример печатает RTU-запросы и ответы, затем возвращает код <code>0</code>, если запись
+регистра <code>0</code> изменила температуру с 235 до 250 в десятых долях градуса. После записи FC03 возвращает <code>00 FA</code>.</p>
+<h2 id="что-читать-до-примера">Что Читать До Примера</h2>
+<ul>
+<li><a href="../../docs/ru/01-quick-start.html">../../docs/ru/01-quick-start.md</a></li>
+<li><a href="../../docs/ru/02-integration-model.html">../../docs/ru/02-integration-model.md</a></li>
+<li><a href="../../docs/ru/07-platforms.html">../../docs/ru/07-platforms.md</a></li>
+</ul>
+<h2 id="ожидаемый-rtu-запрос">Ожидаемый RTU-Запрос</h2>
+<p>Чтение всех трех Holding Registers:</p>
+<pre><code class="language-text">01 03 00 00 00 03 CRC_LO CRC_HI
+</code></pre>
+<p>Запись регистра <code>0</code>:</p>
+<pre><code class="language-text">01 06 00 00 00 FA CRC_LO CRC_HI
+</code></pre>
+<p>После такой записи <code>temperature_tenths_c</code> станет <code>250</code>, то есть <code>25,0 °C</code>.</p>
+<h2 id="примечания">Примечания</h2>
+<ul>
+<li>На компьютере пример сам формирует несколько RTU-запросов и печатает ответы.</li>
+<li>В Arduino-вариантах транспорт нужен только для демонстрации места вызова
+<code>mbProcessFrame(...)</code>; конкретные пины и UART могут отличаться в реальном
+устройстве.</li>
+<li>Arduino AVR вариант использует библиотеку
+<a href="https://github.com/SlashDevin/NeoSWSerial">SlashDevin/NeoSWSerial</a> для
+программного UART на пинах 8/9. Перед сборкой вне Arduino IDE
+установите <code>NeoSWSerial</code> через менеджер библиотек.</li>
+<li>В варианте без операционной системы функции UART оставлены как функции платформы: их нужно
+связать с кодом конкретной платы.</li>
+</ul>
+</main></div></body></html>

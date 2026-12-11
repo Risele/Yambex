@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05. Strings · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="05-strings">05. Strings</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#modbus-map">Modbus map</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#building-on-a-desktop-computer">Building on a desktop computer</a></li><li><a href="#expected-result">Expected result</a></li><li><a href="#transport-notes">Transport notes</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<h2 id="purpose">Purpose</h2>
+<p>The example exposes <code>MB_TYPE_STRING</code> as a fixed byte window in Holding Registers.</p>
+<h2 id="modbus-map">Modbus map</h2>
+<div aria-labelledby="modbus-map" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col" style="text-align:right">Length</th>
+<th scope="col">Type</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td style="text-align:right">4</td>
+<td><code>MB_TYPE_STRING</code></td>
+<td>Device name, 8 bytes</td>
+</tr>
+<tr>
+<td><code>10</code></td>
+<td style="text-align:right">4</td>
+<td><code>MB_TYPE_STRING</code></td>
+<td>Batch label, 8 bytes</td>
+</tr>
+<tr>
+<td><code>20</code></td>
+<td style="text-align:right">4</td>
+<td><code>MB_TYPE_STRING</code></td>
+<td>Desktop version with a writable label accessed through callbacks</td>
+</tr>
+</tbody>
+</table></div>
+<p>The client reads and writes exactly <code>len * 2</code> bytes. The length on the wire is fixed. If the string in
+the storage referenced by the table is shorter than the window, Yambex pads reads with
+<code>MB_STRING_PAD_CHAR</code>. A getter can return different text on successive reads. The Modbus window size
+stays fixed.</p>
+<h2 id="platforms">Platforms</h2>
+<div aria-labelledby="platforms" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Directory</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PC</code></td>
+<td>Self-checking string read and write example</td>
+</tr>
+<tr>
+<td><code>Arduino_AVR</code></td>
+<td>The same map for Arduino AVR</td>
+</tr>
+<tr>
+<td><code>Arduino_STM32</code></td>
+<td>The same map for Arduino STM32</td>
+</tr>
+<tr>
+<td><a href="STM32_bare_metal/index.en.html">STM32_bare_metal</a></td>
+<td>C template for a project without Arduino</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><a href="../../docs/en/04-data-types-and-callbacks.html">../../docs/ru/04-data-types-and-callbacks.md</a></li>
+<li><a href="../../docs/en/06-configuration.html">../../docs/ru/06-configuration.md</a></li>
+</ul>
+<h2 id="building-on-a-desktop-computer">Building on a desktop computer</h2>
+<p>Run these Bash commands from the package root.</p>
+<pre><code class="language-bash">mkdir -p build
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/yambex.c \
+  -o build/yambex_05_strings.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_frame.c \
+  -o build/mb_frame_05_strings.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_map.c \
+  -o build/mb_map_05_strings.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_bit_pipeline.c \
+  -o build/mb_bit_pipeline_05_strings.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_register_pipeline.c \
+  -o build/mb_register_pipeline_05_strings.o
+gcc -Wall -Wextra -std=c11 -Isrc \
+  -c src/mb_access.c \
+  -o build/mb_access_05_strings.o
+gcc -Wall -Wextra -std=c11 -Iexamples/05_strings/PC -Isrc \
+  -c examples/05_strings/PC/pc_example_transport.c \
+  -o build/pc_example_transport_05.o
+g++ -Wall -Wextra -std=c++11 -Iexamples/05_strings/PC -Isrc \
+  examples/05_strings/PC/strings_pc.cpp \
+  build/yambex_05_strings.o build/mb_frame_05_strings.o build/mb_map_05_strings.o \
+  build/mb_bit_pipeline_05_strings.o build/mb_register_pipeline_05_strings.o build/mb_access_05_strings.o \
+  build/pc_example_transport_05.o \
+  -o build/05_strings_pc
+build/05_strings_pc
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<p>The desktop example should finish with <code>OK</code>. After the write, the device name should be <code>YAMBEX</code> and the
+callback-backed label should be <code>CALLBK</code>. Reading returns exactly 8 bytes.</p>
+<h2 id="transport-notes">Transport notes</h2>
+<p>For Arduino and STM32, the UART code shows where to receive bytes, detect a frame boundary and call
+<code>mbProcessFrame(...)</code>. Select the pins, UART and inter-byte gap for your board and line speed.</p>
+</main></div></body></html>

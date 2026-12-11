@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UML diagrams of the exchange · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="uml-diagrams-of-the-exchange">UML diagrams of the exchange</h1><details><summary>In this chapter</summary><ul><li><a href="#slave-components">Slave components</a></li><li><a href="#successful-rtu-read">Successful RTU read</a></li><li><a href="#causes-of-rtu-rejection">Causes of RTU rejection</a></li><li><a href="#reading-registers">Reading registers</a></li><li><a href="#choosing-a-write-policy">Choosing a write policy</a></li><li><a href="#after-a-write">After a write</a></li><li><a href="#concurrent-writes-through-two-ports">Concurrent writes through two ports</a></li><li><a href="#one-master-request-over-rtu">One Master request over RTU</a></li><li><a href="#two-frames-in-a-tcp-stream">Two frames in a TCP stream</a></li></ul></details>
+<p><a href="UML_DIAGRAMS.html">Русский</a></p>
+<p>Choose a diagram by role and operation. The diagrams show the order of calls. Optional application
+callbacks participate only if enabled and bound to the instance. Select an image to open it at full
+size.</p>
+<h2 id="slave-components">Slave components</h2>
+<p>Follow a complete frame through the map to the application data and the send callback.</p>
+<p><a href="uml/svg/modbus_component_overview.en.svg"><img alt="Slave components" src="uml/svg/modbus_component_overview.en.svg"/></a></p>
+<p><a href="en/00-overview.html">Operation description</a> · <a href="uml/modbus_component_overview.en.puml">PlantUML source</a></p>
+<h2 id="successful-rtu-read">Successful RTU read</h2>
+<p>The Slave receives FC03, reads the value and passes the reply to the transport. MB_SEND_OK means that
+the transport accepted the bytes. Physical transmission can finish later.</p>
+<p><a href="uml/svg/rtu_request_success_sequence.en.svg"><img alt="Successful RTU read" src="uml/svg/rtu_request_success_sequence.en.svg"/></a></p>
+<p><a href="en/01-quick-start.html">Operation description</a> ·
+<a href="uml/rtu_request_success_sequence.en.puml">PlantUML source</a></p>
+<h2 id="causes-of-rtu-rejection">Causes of RTU rejection</h2>
+<p>For a unicast request, distinguish no reply, a protocol exception and failure to acquire the shared
+write guard. The Slave sends no reply to a broadcast request.</p>
+<p><a href="uml/svg/rtu_exception_sequence.en.svg"><img alt="Causes of RTU rejection" src="uml/svg/rtu_exception_sequence.en.svg"/></a></p>
+<p><a href="error_codes.en.html">Operation description</a> · <a href="uml/rtu_exception_sequence.en.puml">PlantUML source</a></p>
+<h2 id="reading-registers">Reading registers</h2>
+<p>After admitting the request, the core checks the range, reads the value through a pointer or getter and
+builds the reply.</p>
+<p><a href="uml/svg/register_read_activity.en.svg"><img alt="Reading registers" src="uml/svg/register_read_activity.en.svg"/></a></p>
+<p><a href="en/03-register-model.html">Operation description</a> · <a href="uml/register_read_activity.en.puml">PlantUML source</a></p>
+<h2 id="choosing-a-write-policy">Choosing a write policy</h2>
+<p>DIRECT applies values in order. PREVALIDATE separates validation from application. BUFFERED commits the
+staged values to direct fields after preparation succeeds.</p>
+<p><a href="uml/svg/register_write_activity.en.svg"><img alt="Choosing a write policy" src="uml/svg/register_write_activity.en.svg"/></a></p>
+<p><a href="en/write-policies.html">Operation description</a> · <a href="uml/register_write_activity.en.puml">PlantUML source</a></p>
+<h2 id="after-a-write">After a write</h2>
+<p>After attempting to send the reply, the core calls the handlers for the affected ranges. The success
+parameter reports the outcome of the write.</p>
+<p><a href="uml/svg/post_write_handlers_activity.en.svg"><img alt="After a write" src="uml/svg/post_write_handlers_activity.en.svg"/></a></p>
+<p><a href="en/08-post-write-handlers.html">Operation description</a> ·
+<a href="uml/post_write_handlers_activity.en.puml">PlantUML source</a></p>
+<h2 id="concurrent-writes-through-two-ports">Concurrent writes through two ports</h2>
+<p>The first port holds MbWriteGuard until processing finishes. If the second port cannot acquire the
+guard, a unicast request receives exception 0x06.</p>
+<p><a href="uml/svg/WRITE_CALL_FLOW.en.svg"><img alt="Concurrent writes through two ports" src="uml/svg/WRITE_CALL_FLOW.en.svg"/></a></p>
+<p><a href="en/02-integration-model.html">Operation description</a> · <a href="WRITE_CALL_FLOW.en.puml">PlantUML source</a></p>
+<h2 id="one-master-request-over-rtu">One Master request over RTU</h2>
+<p>The line owner reports transmission and reception, takes the result and releases it. If no reply
+arrives, calling mbMasterPoll allows the core to finish the request when its deadline expires.</p>
+<p><a href="uml/svg/master_rtu_sequence.en.svg"><img alt="One Master request over RTU" src="uml/svg/master_rtu_sequence.en.svg"/></a></p>
+<p><a href="MASTER_GUIDE_EN.html">Operation description</a> · <a href="uml/master_rtu_sequence.en.puml">PlantUML source</a></p>
+<h2 id="two-frames-in-a-tcp-stream">Two frames in a TCP stream</h2>
+<p>One socket read can return several frames. The adapter retains the unconsumed bytes, submits the first
+request to the Slave and releases the framer buffer before processing the second request.</p>
+<p><a href="uml/svg/tcp_receive_sequence.en.svg"><img alt="Two FC03 requests in one socket read" src="uml/svg/tcp_receive_sequence.en.svg"/></a></p>
+<p><a href="en/tcp-integration.html">Operation description</a> · <a href="uml/tcp_receive_sequence.en.puml">PlantUML source</a></p>
+</main></div></body></html>

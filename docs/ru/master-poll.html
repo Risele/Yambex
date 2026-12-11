@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Периодический опрос Master · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="периодический-опрос-master">Периодический опрос Master</h1>
+<p><a href="../en/master-poll.html">English</a></p>
+<p>Включите <code>MB_FEATURE_MASTER_POLL</code>. Создайте массив <code>MbPollTask</code> со стабильными ненулевыми идентификаторами и положительными периодами. Передайте массив и функцию постановки задания в <code>mbMasterPollerInit</code>. Храните задачи и их контексты всё время работы планировщика.</p>
+<p><code>MbMasterPoller</code> принимает внешние задачи и время <code>uint64_t</code> в миллисекундах.
+Обходит готовые задачи циклически; за вызов предлагает не больше заданного числа.
+Одна задача не накапливает копии. Пропущенные периоды пропускаются с сохранением
+фазы. Функция <code>offer</code> только ставит задание и не вызывает <code>mbMasterPollerComplete</code> синхронно.
+Приложение обязательно вызывает <code>mbMasterPollerComplete</code> для каждого принятого задания, включая
+отменённое. Настройка доступности задаётся отдельно в <code>MbPollDevice</code>; после
+порога ошибок один запрос проверяет устройство через заданный интервал.</p>
+<p>Например, при <code>next_ms=100</code> и <code>period_ms=20</code> вызов <code>mbMasterPollerStep</code> в 145 мс предлагает одну задачу. Если очередь приняла её, следующее время равно 160 мс, а счётчик <code>skipped</code> увеличивается на 2. При отказе очереди задача остаётся доступной для следующего вызова. Передайте фактический исход принятой задачи в <code>mbMasterPollerComplete</code>. Для внеочередного опроса используйте <code>mbMasterPollerRequest</code>. Он возвращает 1, если задача уже выполняется.</p>
+<p><a href="../../src/yambex_master_poll.h">Поля задачи и объявления функций</a> · <a href="master-executor.html">Очередь линии</a></p>
+</main></div></body></html>

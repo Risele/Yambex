@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09. Дополнительные команды · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="09-дополнительные-команды">09. Дополнительные команды</h1>
+<p><a href="index.en.html">English</a></p>
+<p>Пример показывает таблицу <code>MbCustomFunctionItem</code>, чтение данных запроса
+и запись данных ответа. Заготовка <code>template/custom_functions.c/.h</code> содержит
+FC65 с возвратом принятого числа и ограниченный пример FC20 с одним подзапросом.
+Это не полная реализация всех форм FC20.</p>
+<p>Включите <code>MB_FEATURE_CUSTOM_FUNCTIONS</code> во всей сборке, добавьте реализацию
+и привяжите таблицу после успешного <code>mbInit(...)</code>. Подробный порядок и код:
+<a href="../../docs/ru/11-custom-function-codes.html">дополнительные функции</a>.</p>
+<p>Прочитайте запрос до <code>mbCustomResponseBegin(...)</code>; после начала ответа доступ
+к запросу закрывается. Общий массив требует <code>MB_SHARED_FRAME_BUFFER</code>, который
+несовместим при компиляции с <code>MB_CLEAR_INPUT_AFTER_PROCESS</code> и
+<code>MB_CLEAR_OUTPUT_AFTER_SEND</code>. Частичное перекрытие запрещено всегда.</p>
+<p>Команду, изменяющую данные, пометьте <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>.
+При <code>MB_FEATURE_WRITE_GUARD</code> она участвует в общем допуске, а занятый второй
+интерфейс получает <code>0x06</code>. Разрешение <code>MB_CUSTOM_FUNCTION_ALLOW_BROADCAST</code>
+задаётся независимо. Права и смысл собственной команды реализует приложение.</p>
+</main></div></body></html>

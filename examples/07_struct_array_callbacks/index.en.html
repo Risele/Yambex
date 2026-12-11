@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07. Array of structures · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="07-array-of-structures">07. Array of structures</h1><details><summary>In this chapter</summary><ul><li><a href="#type-and-conversion">Type and conversion</a></li><li><a href="#iterating-over-the-array">Iterating over the array</a></li><li><a href="#platforms-and-build">Platforms and build</a></li></ul></details>
+<p><a href="index.html">Русский</a></p>
+<p>To expose the same named field across multiple structures, use <code>HREG_FIELD_A(...)</code> / <code>IREG_FIELD_A(...)</code>
+with direct pointers. No callbacks are needed. See
+<a href="../../docs/en/03-register-model.html#fields-in-an-array-of-structures">map example</a>. The example below
+transfers a complete structure as an application-defined type.</p>
+<p>The example exposes three <code>SensorChannel</code> objects as Holding Registers <code>300..320</code>. One element occupies
+seven registers. The getter and setter select an element using <code>offset / SENSOR_CHANNEL_WORDS</code>. They do
+not use <code>HREG_A(...)</code> for this purpose.</p>
+<h2 id="type-and-conversion">Type and conversion</h2>
+<p><code>yambex_user_types.h</code> contains the structure, the <code>yambexSensorChannelCodec(...)</code> function and the type
+catalog. The library generates the identifier, <code>MbValue</code> field and conversion dispatch. The application
+provides the conversion itself. One conversion function serves all elements in the array.</p>
+<p>The desktop and bare-metal versions include a shared file through small headers. Each sketch directory
+contains its own application declaration because the Arduino build isolates sketch sources. The library
+header is shared.</p>
+<h2 id="iterating-over-the-array">Iterating over the array</h2>
+<div aria-labelledby="iterating-over-the-array" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Element</th>
+<th scope="col" style="text-align:right"><code>offset</code></th>
+<th scope="col">Addresses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sensors[0]</code></td>
+<td style="text-align:right">0</td>
+<td><code>300..306</code></td>
+</tr>
+<tr>
+<td><code>sensors[1]</code></td>
+<td style="text-align:right">7</td>
+<td><code>307..313</code></td>
+</tr>
+<tr>
+<td><code>sensors[2]</code></td>
+<td style="text-align:right">14</td>
+<td><code>314..320</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The callback receives the width of one element in <code>word_count</code>. The getter returns the structure in
+native memory format. The core converts it and selects the requested words. For a partial write, the
+core first reads the entire element, replaces the specified words and converts the complete object back.
+The setter receives the complete updated <code>SensorChannel</code>. The original value must be available for this
+operation.</p>
+<h2 id="platforms-and-build">Platforms and build</h2>
+<p>The versions are <code>PC</code>, <code>Arduino_AVR</code>, <code>Arduino_STM32</code> and
+<a href="STM32_bare_metal/index.en.html">STM32_bare_metal</a>. The last is a template for the device drivers. The
+desktop example checks a two-element read, a single-word write in the second element and the calculated
+offsets. Expect <code>OK</code>.</p>
+<p>Pass the same <code>YAMBEX_USER_TYPES_HEADER</code> and header search directory to all modules. A definition in the
+sketch alone is insufficient. The <code>lto-type-mismatch</code> diagnostic indicates inconsistent build settings
+even if the exit code is zero.</p>
+<p>Run the commands below in Bash. A build checks compilation only. Final hardware tests for this core are
+pending.</p>
+<h3 id="desktop">Desktop</h3>
+<pre><code class="language-sh">gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/yambex.c -o build/yambex_07_struct.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_frame.c -o build/mb_frame_07_struct.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_map.c -o build/mb_map_07_struct.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_bit_pipeline.c -o build/mb_bit_pipeline_07_struct.o
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_register_pipeline.c -o build/mb_register_pipeline_07_struct.o
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_access.c -o build/mb_access_07_struct.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -c examples/07_struct_array_callbacks/PC/pc_example_transport.c \
+  -o build/pc_example_transport_07.o
+
+g++ -Wall -Wextra -std=c++11 \
+  -Iexamples/07_struct_array_callbacks/PC -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  examples/07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp \
+  build/yambex_07_struct.o build/mb_frame_07_struct.o build/mb_map_07_struct.o \
+  build/mb_bit_pipeline_07_struct.o build/mb_register_pipeline_07_struct.o build/mb_access_07_struct.o \
+  build/pc_example_transport_07.o \
+  -o build/07_struct_array_callbacks_pc
+
+./build/07_struct_array_callbacks_pc
+</code></pre>
+<h3 id="arduino-cli">Arduino CLI</h3>
+<pre><code class="language-sh">arduino-cli compile --fqbn arduino:avr:nano:cpu=atmega328old \
+  --library . --library /path/to/NeoSWSerial \
+  --build-property 'compiler.c.extra_flags=-I/path/to/sketch -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h' \
+  --build-property 'compiler.cpp.extra_flags=-I/path/to/sketch -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h' \
+  examples/07_struct_array_callbacks/Arduino_AVR
+</code></pre>
+<p>For STM32, use the same C/C++ options and the FQBN for the selected board. Verify the pins, UART and RTU
+frame boundaries on the device.</p>
+<h3 id="compiling-the-c-template">Compiling the C template</h3>
+<pre><code class="language-sh">gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/yambex.c -o build/yambex_07_bare.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_frame.c -o build/mb_frame_07_bare.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_map.c -o build/mb_map_07_bare.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_bit_pipeline.c -o build/mb_bit_pipeline_07_bare.o
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_register_pipeline.c -o build/mb_register_pipeline_07_bare.o
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c src/mb_access.c -o build/mb_access_07_bare.o
+
+gcc -Wall -Wextra -std=c11 \
+  -Iexamples/07_struct_array_callbacks/STM32_bare_metal -Isrc \
+  -DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h \
+  -c examples/07_struct_array_callbacks/STM32_bare_metal/structure_array_callbacks_stm32.c \
+  -o build/07_struct_array_callbacks_stm32.o
+</code></pre>
+<p>For details, see <a href="../../docs/en/04-data-types-and-callbacks.html">structures and arrays</a>.</p>
+</main></div></body></html>

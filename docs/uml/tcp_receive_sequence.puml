@@ -1,0 +1,25 @@
+@startuml
+title TCP: два запроса Slave за одно чтение сокета
+hide footbox
+participant "Адаптер соединения" as adapter
+participant "MbTcpFramer" as framer
+participant "Ядро Slave" as slave
+note over adapter, framer
+  Пример: два запроса FC03 по 12 байт.
+  Поле длины каждого заголовка MBAP равно 6.
+end note
+adapter -> framer : mbTcpFramerFeed(...), 24 байта
+framer --> adapter : готов кадр 1, consumed = 12
+adapter -> slave : mbProcessFrame(...), кадр 1
+slave -> adapter : send_func(...), ответ на запрос 1
+adapter --> slave : MB_SEND_OK
+slave --> adapter : MbProcessResult
+adapter -> framer : mbTcpFramerConsume(...)
+adapter -> framer : mbTcpFramerFeed(...), оставшиеся 12 байт
+framer --> adapter : готов кадр 2, consumed = 12
+adapter -> slave : mbProcessFrame(...), кадр 2
+slave -> adapter : send_func(...), ответ на запрос 2
+adapter --> slave : MB_SEND_OK
+slave --> adapter : MbProcessResult
+adapter -> framer : mbTcpFramerConsume(...)
+@enduml

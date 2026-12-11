@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master configuration and data placement · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="master-configuration-and-data-placement">Master configuration and data placement</h1><details><summary>In this chapter</summary><ul><li><a href="#separate-configuration-and-descriptor-storage">Separate configuration and descriptor storage</a></li><li><a href="#build-options">Build options</a></li><li><a href="#build-sources">Build sources</a></li></ul></details>
+<p><a href="../ru/master-configuration.html">Русский</a></p>
+<h2 id="separate-configuration-and-descriptor-storage">Separate configuration and descriptor storage</h2>
+<p>The Master settings are in <code>src/yambex_master_config.h</code>. Create a device-specific file such as
+<code>app_master_config.h</code>:</p>
+<pre><code class="language-c">#ifndef APP_MASTER_CONFIG_H
+#define APP_MASTER_CONFIG_H
+#include &lt;yambex_master_config.h&gt;
+#define MB_FEATURE_MASTER
+#define MB_FEATURE_MASTER_RTU
+#define MB_FEATURE_MASTER_GROUPS
+/* Descriptors reside in flash by default. Uncomment for RAM: */
+/* #define MB_MASTER_TABLE_IN_RAM */
+#endif
+</code></pre>
+<p>Pass <code>-DYAMBEX_MASTER_CONFIG_HEADER=app_master_config.h</code> to every C/C++ module in the library and
+application, including the shared CRC and Slave modules. This selector supplements
+<code>YAMBEX_PROJECT_CONFIG_HEADER</code>. The build applies the common device header first, then the Master
+header, then validates the settings. Include <code>&lt;yambex_master_config.h&gt;</code> in the device header before
+applying overrides. Master definitions in the common header still apply. When moving a definition, keep
+only one copy. All Master features are disabled by default. Shared types, CRC and the independent
+executor use the common configuration. Rebuild the entire library after changing either header.</p>
+<p>By default, Master descriptors are read-only. Classic AVR-GCC uses <code>PROGMEM</code> and <code>memcpy_P</code>. ARM and
+desktop builds use <code>const</code>. On ARM, configure the linker to place read-only objects in flash.
+<code>MB_MASTER_TABLE_IN_RAM</code> removes <code>const</code> and <code>PROGMEM</code> from Master table declarations and selects
+ordinary reads from RAM. Enable it with an empty definition, without <code>0</code> or <code>1</code>. It is independent of
+the Slave setting <code>MB_TABLE_IN_RAM</code>. Use one Master descriptor storage mode throughout the build. Modify
+RAM tables only when no users are active, then prepare the plans again.</p>
+<p>By default, the AVR variant supports descriptors in the first 64 KiB of flash. Check their placement in
+the linker map. Far addressing is unsupported.
+<a href="https://avrdudes.github.io/avr-libc/avr-libc-user-manual/group__avr__pgmspace.html">memcpy_P limit in AVR-libc</a>.</p>
+<pre><code class="language-c">static MB_MASTER_TABLE(MbMasterField, sensor_fields) = {
+    MREG_MEMBER(0, MB_TYPE_UINT16, SensorData, value),
+    MREG_MEMBER(1, MB_TYPE_UINT16, SensorData, status)
+};
+static MB_MASTER_TABLE(MbMasterGroup, sensor_groups) = {
+    {sensor_fields, 2, 3, 0, MB_GROUP_PUBLISH_RESPONSE}
+};
+static MB_MASTER_TABLE_PRE MbMasterProfile sensor_profile MB_MASTER_TABLE_POST = {
+    sensor_groups, 1
+};
+/* plan and parts reside in RAM. Check the return status. */
+int status = mbMasterGroupPrepare(&amp;plan,
+    mbMasterProfileGroup(&amp;sensor_profile, 0), parts, parts_capacity);
+</code></pre>
+<p><code>mbMasterProfileGroup</code> checks the index and returns the group descriptor address or <code>NULL</code> on error. In
+default AVR mode, this is a flash address. Pass it to the preparation function without dereferencing it
+directly. To read a descriptor yourself, use <code>MB_MASTER_TABLE_READ(local, table, index)</code> with a local
+object of the exact type. Declare the profile object with <code>MB_MASTER_TABLE_PRE/POST</code>.</p>
+<p>One storage mode applies to all immutable descriptors, including <code>MbMasterField</code>, <code>MbMasterGroup</code>,
+<code>MbMasterProfile</code> and <code>MbDiscoveryProfile</code>. It also covers discovery profiles’ <code>MbMasterRequest</code> probe
+arrays and their known address list. Declare <strong>each</strong> of these nested objects with the Master macros. Do
+not mix RAM and PROGMEM arbitrarily in one descriptor set. Use the Master macros here.</p>
+<p>Ordinary runtime plans and their parts reside in RAM. Static plans from <code>MB_MASTER_DEFINE_GROUP_PLAN</code>
+can reside in flash, including on AVR. See the
+<a href="master-groups.html#static-group-plan">preparation sequence</a>. <code>MbMaster</code>, <code>MbMasterDevice</code>,
+<code>MbMasterEndpoint</code>, execution and discovery state, scheduler tasks, device data, callback contexts and
+buffers remain in RAM. An ordinary <code>mbMasterStart</code> request also takes an object in RAM. The setting
+preserves this requirement. Writable state stays out of flash.</p>
+<p>In read, check and apply callbacks, <code>MbMasterField *</code> points to a descriptor valid only for the duration
+of the call. Do not retain this pointer or use its address as a field identifier. When reading from AVR
+PROGMEM, this is a local copy of one descriptor. It does not copy values for an entire group write.</p>
+<p>For a tested example sharing a profile, see <a href="../../examples/11_master_integration/main.c">main.c</a>. For
+lock duration and request boundaries, see the
+<a href="technical/integration-boundaries.html">integration requirements</a>.</p>
+<h2 id="build-options">Build options</h2>
+<div aria-labelledby="build-options" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Parameter</th>
+<th scope="col">Default</th>
+<th scope="col">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_FEATURE_MASTER</code></td>
+<td>Off</td>
+<td>Enables the independent Master role. Requires RTU or TCP.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_RTU</code></td>
+<td>Off</td>
+<td>Enables Master operations on a serial line.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_TCP</code></td>
+<td>Off</td>
+<td>Accepts complete frames from an external transport adapter.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_FIELDS</code></td>
+<td>Off</td>
+<td>Processes one reply using <code>MbMasterField</code> without running a group.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_GROUPS</code></td>
+<td>Off</td>
+<td>Runs groups and automatically enables the common field layer.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_ACCESS_BINDING</code></td>
+<td>Off</td>
+<td>Selects an operation lock and version source. Requires fields or groups.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_PUBLISH_HOOK</code></td>
+<td>Off</td>
+<td>Updates metadata under the lock after applying fields. Requires fields or groups.</td>
+</tr>
+<tr>
+<td><code>YAMBEX_MASTER_TYPES(X)</code></td>
+<td>All types</td>
+<td>Restricts Master numeric conversions. It does not change Slave types, bits or byte areas.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_STATIC_PLANS</code></td>
+<td>Off</td>
+<td>Adds static plans. Requires groups.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_PLAN_BUILDER</code></td>
+<td>Off</td>
+<td>Omits the ordinary builder. Requires groups and static plans.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_CUSTOM_FUNCTIONS</code></td>
+<td>Off</td>
+<td>Adds validated custom requests and replies.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_STATS</code></td>
+<td>Off</td>
+<td>Adds operation counters to MbMaster.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_POLL</code></td>
+<td>Off</td>
+<td>Adds independent scheduling of periodic group requests.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_DISCOVERY</code></td>
+<td>Off</td>
+<td>Checks known models through the application queue.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_EXECUTOR</code></td>
+<td>Off</td>
+<td>Services jobs for multiple protocols independently of Modbus.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_EXECUTOR_FREERTOS</code></td>
+<td>Off</td>
+<td>Connects an adapter for the OS’s static queue.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC01</code></td>
+<td>Off</td>
+<td>Disables FC01 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC02</code></td>
+<td>Off</td>
+<td>Disables FC02 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC03</code></td>
+<td>Off</td>
+<td>Disables FC03 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC04</code></td>
+<td>Off</td>
+<td>Disables FC04 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC05</code></td>
+<td>Off</td>
+<td>Disables FC05 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC06</code></td>
+<td>Off</td>
+<td>Disables FC06 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC15</code></td>
+<td>Off</td>
+<td>Disables FC15 for the Master. Slave settings are independent.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC16</code></td>
+<td>Off</td>
+<td>Disables FC16 for the Master. Slave settings are independent.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Enable a switch with an empty definition. Enable <code>MB_FEATURE_MASTER</code> and at least one transport. Disable
+individual functions with <code>MB_MASTER_DISABLE_FCxx</code>. Leave at least one standard or application function
+enabled. Standalone field publication requires a read function. Groups require a standard function.
+Discovery requires polling and at least one read function from FC01 through FC04.</p>
+<h2 id="build-sources">Build sources</h2>
+<div aria-labelledby="build-sources" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Feature</th>
+<th scope="col">Modules in <code>src</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Master core</td>
+<td><code>mb_master.c</code>. For Master RTU, also compile <code>mb_crc.c</code></td>
+</tr>
+<tr>
+<td>Field processing or groups</td>
+<td><code>mb_master_groups.c</code>. Without <code>MB_FEATURE_MASTER_GROUPS</code>, the group executor is omitted</td>
+</tr>
+<tr>
+<td>Executor</td>
+<td><code>mb_executor.c</code></td>
+</tr>
+<tr>
+<td>Groups through the executor</td>
+<td><code>mb_master_executor.c</code></td>
+</tr>
+<tr>
+<td>FreeRTOS adapter</td>
+<td><code>mb_executor_freertos.c</code></td>
+</tr>
+<tr>
+<td>Periodic scheduling</td>
+<td><code>mb_master_poll.c</code></td>
+</tr>
+<tr>
+<td>Discovery</td>
+<td><code>mb_master_discovery.c</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>With Master RTU enabled, both roles use the checksum from <code>mb_crc.c</code>. Pass identical configuration
+headers to all modules when using both roles.
+<a href="../../examples/11_master_integration/coexist.c">Using both roles</a>.</p>
+<p><a href="../MASTER_FIELDS_EN.html">Publishing fields from one reply</a> · <a href="master-groups.html">Request groups</a>.</p>
+</main></div></body></html>

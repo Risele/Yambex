@@ -1,0 +1,38 @@
+@startuml
+title Write policies and the shared write guard
+participant "Port A" as a
+participant "Core A" as core
+participant "MbWriteGuard" as guard
+participant "Application data" as data
+participant "Core B" as b
+a -> core : complete write request
+core -> core : check frame and function code
+core -> guard : try_enter(ctx)
+guard --> core : acquired
+b -> guard : try_enter(ctx)
+guard --> b : busy
+b -> b : 0x06; no reply to an RTU broadcast
+core -> core : pre-request hook, service state,\nstructural limits
+alt DIRECT
+  core -> data : check and apply each value in order
+else PREVALIDATE
+  core -> data : validate all values without side effects
+  opt validation succeeded
+    core -> data : apply; stop on failure and retain earlier writes
+  end
+else BUFFERED
+  core -> data : stage values; call each setter once per value
+  opt staging succeeded
+    core -> data : commit to direct storage
+  end
+end
+core -> a : attempt to send the reply
+core -> data : pending post-write handlers(success, ctx)
+core -> core : post-request hook
+core -> guard : leave(ctx)
+core --> a : MbProcessResult
+note over data
+A deferred write to Flash after return
+runs outside the write guard.
+end note
+@enduml

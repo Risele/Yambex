@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Платформы · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="платформы">Платформы</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80">Компьютер</a></li><li><a href="#arduino-avr">Arduino AVR</a></li><li><a href="#arduino-stm32">Arduino STM32</a></li><li><a href="#stm32-%D0%B1%D0%B5%D0%B7-arduino">STM32 без Arduino</a></li><li><a href="#%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D0%BE%D0%B2">Состав примеров</a></li></ul></details>
+<p><a href="../en/07-platforms.html">English</a></p>
+<p>Кратко: таблицы и API одинаковы на всех платформах. Отличаются сборка,
+размещение постоянных таблиц, драйверы и синхронизация.
+Наличие исходного примера не подтверждает испытание конкретной платы.</p>
+<h2 id="компьютер">Компьютер</h2>
+<p>Компьютер удобен для проверки карты, преобразований и ошибок протокола.
+Примеры формируют запросы и проверяют ответы без UART.
+Начните с <a href="../../examples/01_minimal_registers/index.html">примера 01</a>.
+Команды сборки в примерах с продолжением строки <code>\</code> предназначены для Bash,
+например MSYS2 или WSL; это не синтаксис PowerShell.</p>
+<h2 id="arduino-avr">Arduino AVR</h2>
+<p>В программе Slave подключите <code>yambex.h</code>. Среда Arduino компилирует файлы библиотеки с расширением <code>.c</code>.
+Параметры конфигурации передавайте всей C/C++-сборке. Макрос в одном <code>.ino</code>
+не меняет отдельно компилируемое ядро.</p>
+<p>Описания slave-таблиц по умолчанию размещаются во Flash через <code>MB_TABLE_PRE</code> /
+<code>MB_TABLE_POST</code>. Не читайте их как обычную RAM на AVR. Данные для записи
+находятся в изменяемой памяти. Выбирайте размер <code>MbValue</code>, буферов и окна
+<code>BUFFERED</code> по задачам изделия.</p>
+<p>Учебные варианты используют NeoSWSerial; конкретные пины и скорость указаны
+в исходниках примера. Библиотеку транспорта устанавливает разработчик.
+При переносе проверьте возможности UART, работу прерываний и заполнение буферов.</p>
+<p>Для master размещение выбирается независимо: <code>MB_MASTER_TABLE_IN_RAM</code>
+и <code>MB_MASTER_TABLE</code>, см. <a href="../MASTER_GUIDE_RU.html#%D0%BE%D1%82%D0%B4%D0%B5%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-%D0%BA%D0%BE%D0%BD%D1%84%D0%B8%D0%B3%D1%83%D1%80%D0%B0%D1%86%D0%B8%D1%8F-%D0%B8-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%89%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B9">master-руководство</a>.
+Для обоих механизмов AVR с <code>memcpy_P</code> описания должны находиться в первых
+64 КиБ Flash. Проверка на компьютере не проверяет реальную компоновку AVR.</p>
+<h2 id="arduino-stm32">Arduino STM32</h2>
+<p>Выберите пакет платы и вариант UART. Настройки платы, выводы, способ загрузки
+и размеры памяти зависят от выбранной модели. Один и тот же пример таблицы
+не подтверждает правильную настройку RS-485 или USB CDC.</p>
+<h2 id="stm32-без-arduino">STM32 без Arduino</h2>
+<p>Файлы <code>STM32_bare_metal</code> — заготовки интеграции. Приложение настраивает
+тактирование, GPIO, UART, DMA, прерывания и направление RS-485.
+Оно определяет конец RTU-кадра и передаёт его ядру.
+Фиксированную паузу и ёмкость буферов из примера нужно заменить расчётом
+для выбранной скорости и допустимых запросов.</p>
+<p>Не вызывайте обработку кадра одновременно из прерывания и основной задачи
+для одного <code>MbBase</code>. Отдельно согласуйте передачу ответа через DMA и повторное
+использование его массива. Для двух интерфейсов применяйте отдельные <code>MbBase</code>
+и при общей записи — общий <code>MbWriteGuard</code>.</p>
+<h2 id="состав-примеров">Состав примеров</h2>
+<div aria-labelledby="состав-примеров" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Темы</th>
+<th scope="col">Компьютер</th>
+<th scope="col">Arduino AVR</th>
+<th scope="col">Arduino STM32</th>
+<th scope="col">STM32 без Arduino</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01</code>–<code>07</code></td>
+<td>Исходники есть</td>
+<td>Исходники есть</td>
+<td>Исходники есть</td>
+<td>Заготовки есть</td>
+</tr>
+<tr>
+<td><code>08</code></td>
+<td>Исходники есть</td>
+<td>Не заявлено</td>
+<td>Не заявлено</td>
+<td>Не заявлено</td>
+</tr>
+</tbody>
+</table></div>
+<p>Для каждой платформы выберите <a href="../../examples/index.html">пример по задаче</a>. На плате проверьте границы кадра, управление направлением RS-485 и срок жизни массива до завершения DMA. Для TCP проверьте обработку остатка потока и разрыв соединения.</p>
+<p><a href="09-rtu-stream-check.html">Интеграция RTU</a> · <a href="tcp-integration.html">Интеграция TCP</a></p>
+</main></div></body></html>

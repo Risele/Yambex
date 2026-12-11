@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Привязка Таблиц И Их Размеров · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="привязка-таблиц-и-их-размеров">Привязка Таблиц И Их Размеров</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B">Массивы</a></li><li><a href="#%D1%83%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D0%B5%D0%BB%D0%B8">Указатели</a></li><li><a href="#%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8-%D0%B4%D0%BB%D1%8F-%D1%87%D0%B5%D1%82%D1%8B%D1%80%D1%91%D1%85-%D0%BA%D0%B0%D1%82%D0%B5%D0%B3%D0%BE%D1%80%D0%B8%D0%B9">Функции Для Четырёх Категорий</a></li></ul></details>
+<p><a href="../../en/technical/table-ref-macros.html">English</a></p>
+<p><code>MbTableRefs</code> хранит типизированный указатель и точное число активных строк для
+каждой таблицы описаний или правил. Служебных строк конца нет.</p>
+<h2 id="массивы">Массивы</h2>
+<p>Для каждой Modbus-категории есть одна функция с фиксированной
+сигнатурой. Она сразу привязывает таблицу описаний и её
+необязательные таблицы правил:</p>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+
+mbTableRefsSetHoldingRegs(&amp;refs,
+                         MB_TABLE_ARRAY(hregs),
+                         MB_TABLE_ARRAY(haccess),
+                         MB_TABLE_ARRAY(hvalid));
+</code></pre>
+<p><code>mbTableRefsSetHoldingRegs</code> — обычная <code>static inline</code>-функция, а не
+перегружаемый макрос. <code>MB_TABLE_ARRAY(array)</code> — только короткая
+запись двух аргументов:</p>
+<p>Например, первый вызов выше раскрывается препроцессором по
+смыслу в:</p>
+<pre><code class="language-c">hregs, (uint16_t)(sizeof(hregs) / sizeof(hregs[0]))
+</code></pre>
+<p>Поэтому вызов выше передаёт функции семь обычных аргументов:
+<code>refs</code>, а затем три пары <code>pointer, count</code>.</p>
+<h2 id="указатели">Указатели</h2>
+<p>После преобразования массива в указатель его размер уже неизвестен.
+В этом случае передайте указатель и число активных строк напрямую:</p>
+<pre><code class="language-c">mbTableRefsSetHoldingRegs(&amp;refs,
+                         hreg_ptr, hreg_count,
+                         NULL, 0u,
+                         validation_ptr, validation_count);
+</code></pre>
+<p><code>NULL, 0</code> означает отсутствующую таблицу. <code>mbBuildMap(...)</code> отклоняет
+остальные несогласованные пары указатель/число строк.</p>
+<h2 id="функции-для-четырёх-категорий">Функции Для Четырёх Категорий</h2>
+<p>Полный набор выглядит так:</p>
+<pre><code class="language-c">mbTableRefsSetHoldingRegs(&amp;refs,
+                         MB_TABLE_ARRAY(hregs),
+                         MB_TABLE_ARRAY(haccess),
+                         MB_TABLE_ARRAY(hvalid));
+mbTableRefsSetInputRegs(&amp;refs, MB_TABLE_ARRAY(iregs), MB_TABLE_ARRAY(iaccess));
+mbTableRefsSetCoils(&amp;refs,
+                   MB_TABLE_ARRAY(coils),
+                   MB_TABLE_ARRAY(caccess),
+                   MB_TABLE_ARRAY(cvalid));
+mbTableRefsSetDiscreteInputs(&amp;refs, MB_TABLE_ARRAY(di), MB_TABLE_ARRAY(diaccess));
+</code></pre>
+<p>Если необязательной таблицы правил нет, на её месте укажите <code>NULL, 0u</code>.
+<code>mbBuildMap(...)</code> остаётся основной проверкой при выполнении содержимого
+и взаимной согласованности таблиц.</p>
+<p>Вспомогательные макросы для отдельных таблиц правил, например
+<code>mbTableRefsSetPostWriteHandlers(&amp;refs, handlers)</code>, принимают массив.
+Для указателя используйте форму <code>mbTableRefsSetPostWriteHandlersCount(...)</code>.
+Не путайте эти макросы с функциями подключения четырёх категорий.</p>
+</main></div></body></html>

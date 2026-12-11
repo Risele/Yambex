@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame processing · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="frame-processing">Frame processing</h1><details><summary>In this chapter</summary><ul><li><a href="#input-and-memory-checks">Input and memory checks</a></li><li><a href="#address-and-framing">Address and framing</a></li><li><a href="#admission-and-request-hooks">Admission and request hooks</a></li><li><a href="#read">Read</a></li><li><a href="#write">Write</a></li><li><a href="#reply-and-completion">Reply and completion</a></li><li><a href="#diagnostics-and-limitations">Diagnostics and limitations</a></li></ul></details>
+<p><a href="../../ru/technical/protocol-pipeline.html">Русский</a></p>
+<p>This chapter describes processing order inside the core. See the
+<a href="../02-integration-model.html">integration model</a> for buffer ownership and synchronization requirements.</p>
+<h2 id="input-and-memory-checks">Input and memory checks</h2>
+<p><code>mbProcessFrame(...)</code> accepts one complete contiguous frame. The core checks arguments and buffer
+overlap before processing. Identical buffers require <code>MB_SHARED_FRAME_BUFFER</code> and sufficient capacity.
+Partial overlap is always invalid. The build rejects shared-buffer mode combined with
+<code>MB_CLEAR_INPUT_AFTER_PROCESS</code> or <code>MB_CLEAR_OUTPUT_AFTER_SEND</code>.</p>
+<p>With <code>MB_FEATURE_FRAME_READER</code> enabled, <code>mbProcessFrameFromReader(...)</code> reads the frame through an
+application callback. Keep the source stable and separate from the reply. Internal
+<code>mb_req_read_span(...)</code>, <code>mb_req_read_u8(...)</code> and <code>mb_req_read_u16(...)</code> operations check bounds and
+read status. A zero data value is valid. Read success is reported separately.</p>
+<p>The core resets the current reply state and applies any pending RTU/TCP mode change at the frame
+boundary. The core constructs the reply in stages. On failure, check the result before assuming the
+buffer is unchanged or ready to send.</p>
+<h2 id="address-and-framing">Address and framing</h2>
+<p>RTU checks the length, local or broadcast address and CRC. A frame addressed to another device is
+discarded without a reply. The device address range is <code>1..247</code>. Additional addresses apply only to RTU.
+With <code>MB_DISABLE_BROADCAST</code>, address <code>0</code> is also ignored.</p>
+<p>TCP checks the length and MBAP. The Unit Identifier is copied to the reply without applying the RTU
+address list. TCP uses neither CRC nor RTU broadcast semantics. The core separately checks whether it
+can reply to the frame and whether it supports the function.</p>
+<h2 id="admission-and-request-hooks">Admission and request hooks</h2>
+<p>With <code>MB_FEATURE_EXTERNAL_BUSY</code>, the core first reads the bound application state if the
+<code>MB_BUSY_WRITES</code> or <code>MB_BUSY_ALL</code> scope covers the function. An active state returns <code>0x06</code> for unicast
+and rejects an RTU broadcast without a reply. It takes precedence over <code>MbWriteGuard</code>, request hooks and
+<code>service_state</code>. This check acquires no lock and does not change the instance’s service state.
+<a href="../02-integration-model.html#external-busy-state">Synchronization and binding</a>.</p>
+<p>After recognizing a write, the core tries to acquire the bound <code>MbWriteGuard</code>. Enable
+<code>MB_FEATURE_WRITE_GUARD</code> to apply this mechanism to FC5/6/15/16 and to custom functions marked
+<code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>. A failed acquisition returns <code>0x06</code> for unicast and rejects an RTU
+broadcast without a reply. No application request hooks or data callbacks run on this path.</p>
+<p>For an admitted write or a read, the core calls the pre-request hook. If the hook rejects the request,
+processing stops. The core then checks the port service state if enabled. Only after those checks does
+it call the function handler.</p>
+<p>The guard does not permit concurrent entry into one <code>MbBase</code>. Reads do not acquire the write guard. An
+invalid function-specific request format can produce an exception after the guard has been acquired.
+Admission precedes parsing of function data.</p>
+<h2 id="read">Read</h2>
+<p>The core checks request format, table, range and access restrictions. It finds the first descriptor by
+binary search, then traverses the range. It obtains the value from a getter or pointer, converts it and
+appends it to the reply. Partial reads are permitted regardless of <code>write_full</code>.</p>
+<p>For gaps and denied reads, the selected policy either returns an exception or substitutes a fill value.
+The application must keep related values from different sources consistent.</p>
+<h2 id="write">Write</h2>
+<p>The core checks request format and quantity before data access. Before applying values, it checks
+addresses, structure and access requirements. <code>MB_WRITE_POLICY</code> determines when value checks run:</p>
+<ul>
+<li><code>DIRECT</code> checks and applies values in order.</li>
+<li><code>PREVALIDATE</code> first validates every affected value without modifying state.</li>
+<li><code>BUFFERED</code> stages data, invokes setters once and commits the staged direct values only after
+preparation succeeds.</li>
+</ul>
+<p>An apply error stops the write. The core does not undo earlier application actions. For the full
+contract, see <a href="../04-data-types-and-callbacks.html">types and callbacks</a>. The traversal cursor must
+advance past <code>65535</code> without wrapping to zero. A permitted gap does not suppress processing of the next
+descriptor.</p>
+<p>An RTU broadcast write can be limited to additional permitted ranges. The ordinary access, value and
+full-write checks still apply. If the permitted ranges cover only part of the request, the core rejects
+the entire request.</p>
+<h2 id="reply-and-completion">Reply and completion</h2>
+<p>The handler prepares normal reply data or an exception. The core adds CRC or MBAP and calls <code>send_func</code>
+if a reply is permitted. <code>MB_SEND_OK</code> means that the transport accepted the bytes. Physical transmission
+can finish later. A transport failure leaves any applied write in effect.</p>
+<p>The core then calls the accumulated post-write handlers. They receive the outcome of the write even if
+sending failed. There is no send attempt for a broadcast. A validation failure before execution does not
+register post-write handlers.</p>
+<p>The core then calls the post-request hook if the request reached the corresponding admission stage.
+Finally, the core releases <code>MbWriteGuard</code> if it acquired it. A rejected request never releases another
+owner’s guard. If enabled, clearing the contiguous input buffer comes after release.</p>
+<h2 id="diagnostics-and-limitations">Diagnostics and limitations</h2>
+<p><code>MbProcessResult</code> distinguishes validation, execution and transmission. With logging enabled, <code>REQ_RX</code>
+refers to processing by this instance. <code>BUS_RX</code> at <code>6</code> level reports input observed before normal
+filtering. Counters do not provide an atomic snapshot under concurrent access.</p>
+<p>The <a href="../02-integration-model.html">integration model</a> describes port state and mutex acquisition order.
+The <a href="../practice/09-testing-and-diagnostics.html">Checks</a> describe what can be verified on a computer and
+what requires the device.</p>
+</main></div></body></html>

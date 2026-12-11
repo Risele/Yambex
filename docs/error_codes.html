@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Коды ошибок Yambex · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="коды-ошибок-yambex">Коды ошибок Yambex</h1>
+<p><a href="error_codes.en.html">English</a></p>
+<p>Таблица описывает применение кодов в ядре. Поле <code>MbProcessResult.outcome</code>
+и коды <code>MB_SEND_*</code> — отдельные результаты API, а не исключения Modbus.</p>
+<div aria-labelledby="коды-ошибок-yambex" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Код</th>
+<th scope="col">Обозначение</th>
+<th scope="col">Применение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x01</code></td>
+<td><code>MB_STATUS_ILLEGAL_FUNCTION</code></td>
+<td>Команда не поддержана или её область отключена.</td>
+</tr>
+<tr>
+<td><code>0x02</code></td>
+<td><code>MB_STATUS_ILLEGAL_DATA_ADDRESS</code></td>
+<td>Адрес или диапазон не обслуживается; также возможен настроенный отказ доступа.</td>
+</tr>
+<tr>
+<td><code>0x03</code></td>
+<td><code>MB_STATUS_ILLEGAL_DATA_VALUE</code></td>
+<td>Недопустимая форма или значение; также возможен настроенный отказ функции записи или доступа.</td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td><code>MB_STATUS_SLAVE_DEVICE_FAILURE</code></td>
+<td>Ошибка выполнения или функции приложения.</td>
+</tr>
+<tr>
+<td><code>0x05</code></td>
+<td><code>MB_STATUS_ACKNOWLEDGE</code></td>
+<td>Служебное состояние подтверждения приёма.</td>
+</tr>
+<tr>
+<td><code>0x06</code></td>
+<td><code>MB_STATUS_SLAVE_DEVICE_BUSY</code></td>
+<td>Занятый общий допуск к записи или служебное состояние занятости.</td>
+</tr>
+<tr>
+<td><code>0x0A</code></td>
+<td><code>MB_STATUS_GATEWAY_PATH_UNAVAILABLE</code></td>
+<td>Шлюз не может предоставить путь к целевому устройству.</td>
+</tr>
+<tr>
+<td><code>0x0B</code></td>
+<td><code>MB_STATUS_GATEWAY_TARGET_DEVICE_FAILED</code></td>
+<td>Шлюз не получил ответ целевого устройства.</td>
+</tr>
+</tbody>
+</table></div>
+<p>В ответе с исключением Slave устанавливает старший бит кода функции. Следующий байт содержит код из таблицы. Например, <code>83 02</code> означает, что Slave отклонил диапазон чтения FC03. У Master при <code>result.outcome == MB_MASTER_EXCEPTION</code> исходный код устройства находится в <code>result.exception</code>.</p>
+<p><code>MB_GETTER_ERROR_EXC_CODE</code> и <code>MB_SETTER_VALIDATION_ERROR_CODE</code> выбирают
+<code>0x03</code> либо <code>0x04</code> для соответствующих неуточнённых ошибок.
+Явные <code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> и
+<code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> выбирают код независимо от настройки.</p>
+<p>Повреждённый RTU CRC и чужой адрес обычно дают отсутствие ответа, а не
+исключение. Широковещательный RTU-запрос не получает ответа даже при ошибке.
+Дополнительные обработчики используют допустимые коды из публичных заголовков.
+Полный контракт: <a href="SPECIFICATION.html">спецификация</a>.</p>
+<h2 id="как-различить-причины-завершения">Как различить причины завершения</h2>
+<div aria-labelledby="как-различить-причины-завершения" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Где смотреть</th>
+<th scope="col">Что означает результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MbProcessResult.outcome</code> на стороне Slave</td>
+<td>Показывает, обработан ли запрос и пыталось ли ядро отправить ответ. При широковещательной записи ответа на линии нет.</td>
+</tr>
+<tr>
+<td><code>MbProcessResult.send_status</code></td>
+<td><code>MB_SEND_OK</code> означает, что транспорт принял байты ответа. <code>MB_SEND_FAILED</code> сообщает об отказе транспорта. При <code>MB_SEND_NOT_ATTEMPTED</code> функция отправки не вызывалась.</td>
+</tr>
+<tr>
+<td><code>MbMasterResult.outcome</code></td>
+<td><code>MB_MASTER_TIMEOUT</code> означает истечение срока. При <code>MB_MASTER_TRANSPORT_ERROR</code> проверить <code>transport_error</code>. При <code>MB_MASTER_EXCEPTION</code> устройство прислало ответ с исключением.</td>
+</tr>
+</tbody>
+</table></div>
+<p>При исключении <code>0x06</code> во время записи через два порта проверьте общий допуск и служебное состояние порта. Порядок проверок приведён в <a href="ru/02-integration-model.html">модели интеграции</a>.</p>
+<p><a href="UML_DIAGRAMS.html#%D0%BF%D1%80%D0%B8%D1%87%D0%B8%D0%BD%D1%8B-%D0%BE%D1%82%D0%BA%D0%B0%D0%B7%D0%B0-rtu">Диаграмма «Причины отказа RTU»</a>.</p>
+</main></div></body></html>

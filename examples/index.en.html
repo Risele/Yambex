@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yambex examples · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="yambex-examples">Yambex examples</h1>
+<p><a href="index.html">Русский</a></p>
+<p>For a first exchange without a board, follow the <a href="../docs/en/01-quick-start.html">Slave quick start</a> or
+<a href="../docs/en/01-master-quick-start.html">Master quick start</a>. The example build commands use Bash.</p>
+<div aria-labelledby="yambex-examples" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Example</th>
+<th scope="col">What to connect</th>
+<th scope="col">What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01_minimal_registers/index.en.html">01. Minimal map</a></td>
+<td>Two temperature fields</td>
+<td>FC06 changes register 0. FC03 reads back 250.</td>
+</tr>
+<tr>
+<td><a href="02_datatypes/index.en.html">02. Data types</a></td>
+<td>Built-in types, a string and an application structure</td>
+<td>Compare reply bytes with each field’s representation.</td>
+</tr>
+<tr>
+<td><a href="03_access_control/index.en.html">03. Access control</a></td>
+<td>Read and write levels</td>
+<td>Compare the replies for allowed and denied access.</td>
+</tr>
+<tr>
+<td><a href="04_callbacks/index.en.html">04. Application callbacks</a></td>
+<td>Computed reads and validated writes</td>
+<td>Check the callback context and the state after a write.</td>
+</tr>
+<tr>
+<td><a href="05_strings/index.en.html">05. Strings</a></td>
+<td>A string in a register window</td>
+<td>Check the padding of unused bytes and the write result.</td>
+</tr>
+<tr>
+<td><a href="06_coils_bits/index.en.html">06. Bits</a></td>
+<td>Coils and Discrete Inputs</td>
+<td>Compare the reply bits with the application’s Boolean fields.</td>
+</tr>
+<tr>
+<td><a href="07_struct_array_callbacks/index.en.html">07. Array of structures</a></td>
+<td>Field addressing through callbacks</td>
+<td>Use the request address to identify the changed element.</td>
+</tr>
+<tr>
+<td><a href="08_rx_buffer_pipeline/index.en.html">08. Receiving RTU frames</a></td>
+<td>Contiguous or ring buffer</td>
+<td>Compare processing of the same frame in both storage layouts.</td>
+</tr>
+<tr>
+<td><a href="09_custom_function_codes/index.en.html">09. Custom function</a></td>
+<td>Device-specific function table</td>
+<td>Check the function reply and rejection of an invalid request.</td>
+</tr>
+<tr>
+<td><a href="11_master_integration/index.en.html">11. Two Master lines</a></td>
+<td>One shared profile and two instances</td>
+<td>The two devices return values 41 and 42. Compare per-part publication with whole-group publication.</td>
+</tr>
+<tr>
+<td><a href="12_static_map/index.en.html">12. Static map</a></td>
+<td>Table definition and map binding</td>
+<td>Check that the field can be read after binding.</td>
+</tr>
+<tr>
+<td><a href="13_master_fields/index.en.html">13. Fields from one reply</a></td>
+<td>Publishing 15 fields under a lock</td>
+<td>Publication waits while the lock is held. One notification follows release.</td>
+</tr>
+<tr>
+<td><a href="14_xmacro/index.en.html">14. Field and rules</a></td>
+<td>One definition for the map and its validation rules</td>
+<td>Check the write at address 65535 and rejection of an invalid value.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Examples 01–07 have <code>PC</code>, <code>Arduino_AVR</code>, <code>Arduino_STM32</code> and <code>STM32_bare_metal</code> versions. The desktop
+examples exchange frames in memory. For a board, select the pins, configure the serial port and connect
+the device drivers.</p>
+<p><a href="reference/index.en.html">Synchronization and TCP frame assembly</a> ·
+<a href="profiles/index.en.html">Build profiles</a> · <a href="pc/index.en.html">Desktop examples</a> ·
+<a href="arduino/index.en.html">Arduino</a> · <a href="mcu/mcu_example.c">Microcontroller template</a></p>
+</main></div></body></html>

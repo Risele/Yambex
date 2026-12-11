@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Представление регистровых и битовых данных · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="представление-регистровых-и-битовых-данных">Представление регистровых и битовых данных</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B2%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BD%D0%BD%D1%8B%D0%B5-%D1%82%D0%B8%D0%BF%D1%8B-%D1%80%D0%B5%D0%B3%D0%B8%D1%81%D1%82%D1%80%D0%BE%D0%B2">Встроенные типы регистров</a></li><li><a href="#%D1%81%D1%82%D1%80%D0%BE%D0%BA%D0%B8-mb_type_string">Строки MB_TYPE_STRING</a></li><li><a href="#%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF-%D0%BA-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8E">Доступ к значению</a></li><li><a href="#%D0%B1%D0%B8%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8F">Битовые значения</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BA%D0%BB%D0%B0%D0%B4%D0%BD%D1%8B%D0%B5-%D1%82%D0%B8%D0%BF%D1%8B">Прикладные типы</a></li><li><a href="#%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80%D1%8B-%D0%B8-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">Структуры и массивы структур</a></li></ul></details>
+<p><a href="../en/04-data-types-and-callbacks.html">English</a></p>
+<p>Кратко: тип определяет представление значения в памяти и протоколе. Прямой
+указатель открывает хранилище, а функции приложения позволяют вычислять значения
+или управлять доступом к оборудованию. Преобразование байтов выполняет ядро.</p>
+<h2 id="встроенные-типы-регистров">Встроенные типы регистров</h2>
+<div aria-labelledby="встроенные-типы-регистров" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Тип</th>
+<th scope="col" style="text-align:right">Регистров на элемент</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_TYPE_UINT8</code>, <code>MB_TYPE_INT8</code></td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT16</code>, <code>MB_TYPE_INT16</code></td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT32</code>, <code>MB_TYPE_INT32</code>, <code>MB_TYPE_FLOAT</code></td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT64</code>, <code>MB_TYPE_INT64</code></td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td><code>MB_TYPE_STRING</code></td>
+<td style="text-align:right">Задаётся длиной описателя.</td>
+</tr>
+</tbody>
+</table></div>
+<p>8-битное значение занимает целый регистр; положение байта задаётся
+<code>MB_8BIT_IN_HIGH_BYTE</code>. Два таких значения в один регистр автоматически
+не упаковываются. <code>MB_LONGEST_TYPE_BYTES</code> должен вмещать используемые значения.</p>
+<h3 id="порядок-байтов-32--и-64-битных-значений">Порядок байтов 32- и 64-битных значений</h3>
+<p>Буквы обозначают байты от старшего к младшему. Для <code>0x11223344</code>:</p>
+<div aria-labelledby="встроенные-типы-регистров" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Суффикс</th>
+<th scope="col">Байты в протоколе</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_ABCD</code></td>
+<td><code>11 22 33 44</code></td>
+</tr>
+<tr>
+<td><code>_BADC</code></td>
+<td><code>22 11 44 33</code></td>
+</tr>
+<tr>
+<td><code>_CDAB</code></td>
+<td><code>33 44 11 22</code></td>
+</tr>
+<tr>
+<td><code>_DCBA</code></td>
+<td><code>44 33 22 11</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Эти варианты есть у <code>MB_TYPE_UINT32_*</code>, <code>MB_TYPE_INT32_*</code>, <code>MB_TYPE_FLOAT_*</code>.
+Для 64-битных целых используются <code>_ABCDEFGH</code>, <code>_BADCFEHG</code>, <code>_GHEFCDAB</code>,
+<code>_HGFEDCBA</code>. Явные имена сохраняют значение во всех конфигурациях:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 2, MB_TYPE_FLOAT_ABCD, &amp;g_temperature),
+    HREG(2, 2, MB_TYPE_FLOAT_CDAB, &amp;g_pressure),
+    HREG(4, 2, MB_TYPE_UINT32_DCBA, &amp;g_counter),
+};
+</code></pre>
+<p>Короткие имена по умолчанию выбирают <code>_ABCD</code> / <code>_ABCDEFGH</code>. В общем заголовке
+приложения можно задать другой вариант:</p>
+<pre><code class="language-c">#include &lt;yambex_config.h&gt;
+#define MB_TYPE_FLOAT  MB_TYPE_FLOAT_CDAB
+#define MB_TYPE_UINT32 MB_TYPE_UINT32_CDAB
+</code></pre>
+<p>Псевдоним должен оставаться в той же категории исходного типа.
+<code>MB_TYPE_FLOAT</code> нельзя направить на целочисленный тип. Порядок применяется
+одинаково к указателям, массивам, функциям приложения и частичным операциям.
+Порядок байтов процессора задаёт отдельно <code>MB_EXPECT_BIG_ENDIAN</code>.</p>
+<h2 id="строки-mb_type_string">Строки <code>MB_TYPE_STRING</code></h2>
+<p>Строка — фиксированное окно <code>len * 2</code> байт. Длина задаётся в регистрах
+и не меняется между запросами. Для настоящего массива используйте макрос
+с проверкой ёмкости:</p>
+<pre><code class="language-c">static char g_name[8];
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG_STRING_BUFFER(20, 4, g_name),
+};
+</code></pre>
+<p>Доступны <code>HREG_STRING_BUFFER(addr, words, buffer)</code>,
+<code>HREG_STRING_BUFFER_F(addr, words, buffer, write_full)</code> и
+<code>IREG_STRING_BUFFER(addr, words, buffer)</code>. Передавайте массив с однобайтовыми
+элементами. Размер объекта за обычным указателем библиотеке неизвестен.</p>
+<p>При прямом чтении байты копируются до первого нуля, остаток заполняется
+<code>MB_STRING_PAD_CHAR</code>. Функция чтения получает предварительно заполненный
+<code>MbValue</code> и сама задаёт итоговые байты окна. Запись переносит принятые байты
+без добавления завершающего нуля; при частичной записи сохраняется остальная
+часть значения. Если нужен ноль для функций C, приложение обеспечивает его
+отдельно и не выходит за ёмкость объекта.</p>
+<p>Пример вычисляемого содержимого строки:</p>
+<pre><code class="language-c">static char g_label[9] = "RUN";
+
+static int read_label(uint16_t base_addr,
+                      uint16_t offset,
+                      MbValue* out,
+                      uint16_t words,
+                      void* ctx)
+{
+    (void)base_addr;
+    (void)offset;
+    (void)ctx;
+
+    if (!out || words != 4u) {
+        return MB_GETTER_ERROR;
+    }
+
+    memcpy(out-&gt;str, g_label, 8u);
+    return MB_GETTER_OK;
+}
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(20, 4, MB_TYPE_STRING, g_label, read_label, NULL),
+};
+</code></pre>
+<p>Функция может вернуть другой текст, но не изменить длину окна.
+<code>MB_STRING_SWAP_BYTES_IN_WORDS</code> меняет два байта внутри каждого слова.</p>
+<h2 id="доступ-к-значению">Доступ к значению</h2>
+<p>Для именованного поля укажите его адрес в строке карты. Когда значение вычисляется при чтении или запись требует участия оборудования, используйте <a href="../CONTEXT_GUIDE_RU.html">функции чтения и записи</a>. Порядок их вызова и состояние полей при отказе определяет <a href="write-policies.html">политика записи</a>.</p>
+<h2 id="битовые-значения">Битовые значения</h2>
+<p><code>MbBitValue</code> имеет размер, определяемый <code>MB_LONGEST_BIT_TYPE_BYTES</code>.
+<code>MB_BIT_TYPE_BOOL</code> обрабатывается по одному биту через поле <code>bit</code>.
+<code>MB_BIT_TYPE_BITFIELD8/16/32/64</code> обрабатывается по скалярам через <code>bytes</code>
+или соответствующее целочисленное поле. Сигнатуры:</p>
+<pre><code class="language-c">int bit_getter(uint16_t base_addr,
+               uint16_t offset,
+               MbBitValue* out,
+               uint16_t bit_count,
+               void* ctx);
+</code></pre>
+<pre><code class="language-c">int bit_setter(uint16_t base_addr,
+               uint16_t offset,
+               const MbBitValue* in,
+               uint16_t bit_count,
+               uint8_t is_validation_pass,
+               void* ctx);
+</code></pre>
+<p><code>bit_count</code> равен одному для <code>BOOL</code> и ширине скаляра для <code>BITFIELD*</code>.
+Частичная запись маски требует получить прежнее значение, сохранить
+незатронутые биты и передать обновлённый скаляр функции записи.</p>
+<h2 id="прикладные-типы">Прикладные типы</h2>
+<p>Создайте заголовок <code>yambex_user_types.h</code>. Каталог <code>YAMBEX_USER_TYPES(X)</code>
+разворачивается при компиляции и не создаёт таблицу функций в RAM.
+Пример для трёх 32-битных значений <code>float</code>:</p>
+<pre><code class="language-c">#ifndef MY_DEVICE_YAMBEX_USER_TYPES_H
+#define MY_DEVICE_YAMBEX_USER_TYPES_H
+
+#include &lt;stdint.h&gt;
+
+#undef MB_LONGEST_TYPE_BYTES
+#define MB_LONGEST_TYPE_BYTES 12u
+
+typedef struct {
+    float inlet_bar;
+    float outlet_bar;
+    float bypass_bar;
+} PressureTriple;
+
+#if defined(__cplusplus)
+static_assert(sizeof(PressureTriple) == 12u, "unexpected PressureTriple layout");
+#else
+_Static_assert(sizeof(PressureTriple) == 12u, "unexpected PressureTriple layout");
+#endif
+
+static inline void pressureReverseFloatBytes(uint8_t* bytes)
+{
+    uint8_t temporary = bytes[0];
+    bytes[0] = bytes[3];
+    bytes[3] = temporary;
+    temporary = bytes[1];
+    bytes[1] = bytes[2];
+    bytes[2] = temporary;
+}
+
+/*
+ * Эта перестановка обратима, поэтому одна функция подходит для
+ * обоих направлений преобразования: память и протокол.
+ */
+static inline int8_t pressureTripleCodec(void* storage, uint16_t words)
+{
+    uint8_t* bytes = (uint8_t*)storage;
+
+    if (!bytes || words != 6u) {
+        return -1;
+    }
+#if !defined(MB_EXPECT_BIG_ENDIAN)
+    pressureReverseFloatBytes(bytes);
+    pressureReverseFloatBytes(bytes + 4u);
+    pressureReverseFloatBytes(bytes + 8u);
+#endif
+    return 0;
+}
+
+#define YAMBEX_USER_TYPES(X) \
+    X(PRESSURE_TRIPLE, 0x80u, PressureTriple, pressure_triple, 6u, \
+      pressureTripleCodec, pressureTripleCodec)
+
+#endif
+</code></pre>
+<p>В строке каталога указываются имя, уникальный идентификатор <code>0x80..0xFF</code>,
+тип C, имя поля <code>MbValue</code>, число регистров и две функции преобразования.
+В примере получаются <code>MB_TYPE_PRESSURE_TRIPLE</code> и <code>MbValue.pressure_triple</code>.
+Шесть регистров соответствуют 12 байтам.</p>
+<p>Функция преобразования имеет сигнатуру:</p>
+<pre><code class="language-c">int8_t codec(void* storage, uint16_t word_count);
+</code></pre>
+<p>Она возвращает ноль при успехе. Для обратимой перестановки можно использовать
+одну функцию в обоих направлениях. Для разных форматов упаковки и распаковки
+нужны две функции. Каталог регистрирует функции, но не выводит преобразование
+из полей структуры. Функции чтения и записи работают с представлением в памяти
+и не должны повторно переставлять байты.</p>
+<p>Компилятор проверяет идентификаторы, ширину и вместимость типа.
+Ошибки сигнатур следует считать ошибками сборки. Пример предполагает 32-битный
+<code>float</code> с представлением, согласованным с протоколом изделия; один <code>sizeof</code>
+не доказывает формат числа. Выравнивание, заполнение между полями и резервные
+байты проверяет приложение.</p>
+<p>Передайте всем модулям <code>-Iapplication</code> и
+<code>-DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h</code>. Увеличьте
+<code>MB_LONGEST_TYPE_BYTES</code> в общей конфигурации; не смешивайте разные каталоги
+в одной программе.</p>
+<h2 id="структуры-и-массивы-структур">Структуры и массивы структур</h2>
+<p>Для одноимённых скалярных или зарегистрированных составных полей массива структур используйте
+<code>HREG_FIELD_A(...)</code> / <code>IREG_FIELD_A(...)</code>: они создают обычные описатели
+с прямыми указателями. Пример и ограничения — в
+<a href="03-register-model.html#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">модели регистров</a>.</p>
+<p>Ниже рассматривается передача целой структуры как одного прикладного типа.
+Одиночный прикладной тип можно открыть прямым указателем. Для массива таких
+значений функции, выбирающие элемент по <code>offset</code>, остаются вариантом описания
+одного общего диапазона. Отдельные прямые описатели составных полей можно
+создать через <code>HREG_FIELD_A</code> без этих функций.
+Макросы <code>HREG_A*</code> / <code>IREG_A*</code> предназначены для скалярных массивов.</p>
+<p>Пример структуры из семи регистров:</p>
+<pre><code class="language-c">#pragma pack(push, 1)
+typedef struct {
+    uint16_t sensor_id;
+    float temperature_c;
+    float humidity_percent;
+    uint32_t pulse_count;
+} SensorChannel;
+#pragma pack(pop)
+
+enum {
+    SENSOR_WORDS = 7u
+};
+
+#if defined(__cplusplus)
+static_assert(sizeof(SensorChannel) == 14u, "unexpected SensorChannel layout");
+#else
+_Static_assert(sizeof(SensorChannel) == 14u, "unexpected SensorChannel layout");
+#endif
+</code></pre>
+<p>Для этого типа нужны <code>MB_LONGEST_TYPE_BYTES &gt;= 14u</code>, строка каталога
+<code>SENSOR_CHANNEL</code> и функции преобразования. Способ упаковки структуры зависит
+от компилятора; <code>#pragma pack</code> здесь показывает только выбранное представление.</p>
+<p>Одиночная структура:</p>
+<pre><code class="language-c">static SensorChannel g_sensor;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(300, SENSOR_WORDS, MB_TYPE_SENSOR_CHANNEL, &amp;g_sensor),
+};
+</code></pre>
+<pre><code class="language-c">static MB_TABLE_PRE MbInputRegItem g_inputs[] MB_TABLE_POST = {
+    IREG(300, SENSOR_WORDS, MB_TYPE_SENSOR_CHANNEL, &amp;g_sensor),
+};
+</code></pre>
+<p>Массив и его окно:</p>
+<pre><code class="language-c">static SensorChannel g_sensors[3];
+
+enum {
+    SENSOR_COUNT = sizeof(g_sensors) / sizeof(g_sensors[0])
+};
+</code></pre>
+<pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(300,
+         SENSOR_COUNT * SENSOR_WORDS,
+         MB_TYPE_SENSOR_CHANNEL,
+         NULL,
+         read_sensor_channel,
+         write_sensor_channel),
+};
+</code></pre>
+<p>Каталог описывает один <code>SensorChannel</code>. Смещения трёх элементов — <code>0</code>, <code>7</code>,
+<code>14</code>, адреса — <code>300..306</code>, <code>307..313</code>, <code>314..320</code>. Функции проверяют границы
+и выбирают элемент по <code>offset / SENSOR_WORDS</code>:</p>
+<pre><code class="language-c">static int read_sensor_channel(uint16_t base_addr,
+                               uint16_t offset,
+                               MbValue* out,
+                               uint16_t word_count,
+                               void* ctx)
+{
+    SensorChannel* sensors = (SensorChannel*)ctx;
+    uint16_t index;
+
+    (void)base_addr;
+
+    if (!sensors || !out || word_count != SENSOR_WORDS ||
+        (offset % SENSOR_WORDS) != 0u) {
+        return -1;
+    }
+
+    index = (uint16_t)(offset / SENSOR_WORDS);
+    if (index &gt;= SENSOR_COUNT) {
+        return -1;
+    }
+
+    out-&gt;sensor_channel = sensors[index];
+    return 0;
+}
+
+static int write_sensor_channel(uint16_t base_addr,
+                                uint16_t offset,
+                                const MbValue* in,
+                                uint16_t word_count,
+                                uint8_t is_validation_pass,
+                                void* ctx)
+{
+    SensorChannel* sensors = (SensorChannel*)ctx;
+    uint16_t index;
+
+    (void)base_addr;
+
+    if (!sensors || !in || word_count != SENSOR_WORDS ||
+        (offset % SENSOR_WORDS) != 0u) {
+        return -1;
+    }
+
+    index = (uint16_t)(offset / SENSOR_WORDS);
+    if (index &gt;= SENSOR_COUNT) {
+        return -1;
+    }
+
+    if (MB_SETTER_SHOULD_VALIDATE(is_validation_pass) &amp;&amp;
+        (in-&gt;sensor_channel.humidity_percent &lt; 0.0f ||
+         in-&gt;sensor_channel.humidity_percent &gt; 100.0f)) {
+        return -1;
+    }
+
+    if (MB_SETTER_SHOULD_APPLY(is_validation_pass)) {
+        sensors[index] = in-&gt;sensor_channel;
+    }
+    return 0;
+}
+</code></pre>
+<p>Чтение одного регистра всё равно получает целую структуру, преобразует её
+и переносит в ответ только запрошенное слово.
+Частичная запись сначала читает структуру, переводит её в байты протокола,
+заменяет нужные слова и преобразует обратно. Функция записи получает весь
+обновлённый элемент. Поэтому для частичной записи нужен доступный указатель
+или функция чтения. <code>write_full</code> может запретить такую операцию.</p>
+<p>Собираемые варианты: <a href="../../examples/02_datatypes/index.html">одиночная структура</a>,
+<a href="../../examples/07_struct_array_callbacks/index.html">массив структур</a>.
+Далее: <a href="05-access-and-validation.html">доступ и проверки</a>.</p>
+</main></div></body></html>

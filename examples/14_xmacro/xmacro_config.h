@@ -1,0 +1,6 @@
+#ifndef EXAMPLE_XMACRO_CONFIG_H
+#define EXAMPLE_XMACRO_CONFIG_H
+#include <yambex_config.h>
+#define MB_FEATURE_POST_WRITE_HOOKS
+#define MB_FEATURE_BROADCAST_RANGES
+#endif

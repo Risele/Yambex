@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Describing access before processing a request · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="describing-access-before-processing-a-request">Describing access before processing a request</h1>
+<p><a href="../../ru/technical/request-access.html">Русский</a></p>
+<p>With <code>MB_FEATURE_REQUEST_HOOKS</code>, the pre-request hook can call <code>mbDescribeRequestAccess</code> to select
+mutexes for coherent groups of data. It reports the Modbus address space, direction, start address and
+quantity. The quantity is in registers or bits according to the address space.</p>
+<pre><code class="language-c">static uint8_t before_request(MbBase* mb,
+                              const MbValidationResult* request, void* ctx)
+{
+    MbRequestAccess access;
+    MbRequestAccessStatus status = mbDescribeRequestAccess(mb, request, &amp;access);
+    /* Select the groups, try to acquire their locks without waiting,
+       and store the acquired-lock state in this port's ctx. */
+    return application_lock_groups(status, &amp;access, ctx);
+}
+</code></pre>
+<p>The snippet illustrates the call. Supply your own implementation of <code>application_lock_groups</code>. Read the
+<code>access</code> fields only if the result is <code>MB_REQUEST_ACCESS_OK</code>. For a working example with several groups,
+see <a href="../../../examples/reference/mb_range_mutex.c"><code>mb_range_mutex.c</code></a>.</p>
+<h2 id="result-and-validation-scope">Result and validation scope</h2>
+<div aria-labelledby="result-and-validation-scope" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Result</th>
+<th scope="col">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_REQUEST_ACCESS_OK</code></td>
+<td>The access descriptor has been populated. The request format and numeric range are valid.</td>
+</tr>
+<tr>
+<td><code>MB_REQUEST_ACCESS_UNAVAILABLE</code></td>
+<td>There is no standard descriptor for this function. The function is custom or its area is disabled.</td>
+</tr>
+<tr>
+<td><code>MB_REQUEST_ACCESS_INVALID</code></td>
+<td>Invalid arguments, length, quantity, FC05 value or data size, or a range extending past <code>65535</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are API return values, <strong>separate from Modbus exception codes</strong>. Do not return them directly from
+the pre-request hook. An error leaves the output object unchanged.</p>
+<p>The enabled functions FC01/02/03/04/05/06/15/16 are supported. For FC05/06, the quantity is one. The
+function uses the same length and parameter parsing as the function handlers and broadcast range checks.
+It checks whether the bound frame contains the requested bytes and supports a frame read callback. The
+function does not recheck integrity, the device address or MBAP. Pass the <code>MbValidationResult</code> received
+by the pre-request hook for the current frame.</p>
+<p>A successful description <strong>does not grant access</strong>. It does not check map coverage, user permissions,
+current values, device state or application checks. The pre-request hook runs after frame validation and
+before these execution checks. It can therefore see some invalid function parameters. It does not
+receive a damaged CRC/MBAP frame.</p>
+<p>On <code>MB_REQUEST_ACCESS_INVALID</code>, the example returns <code>MB_STATUS_OK</code> without locking. The function handler
+then reports its normal error. For a custom function, the example conservatively locks all configured
+groups. The device can parse its own custom function instead. The core cannot infer its access
+requirements.</p>
+<h2 id="locking-contract">Locking contract</h2>
+<p>The application defines the groups and their address ranges. The example stores these in separate
+<code>MbExampleDataGroup</code> objects outside the library descriptors. One request can intersect several groups.
+All participants acquire them in one order. The post-request hook releases only acquired resources, in
+reverse order. If acquisition fails partway, release the locks already acquired. Do not list the same
+nonrecursive mutex twice among selected entries.</p>
+<p>Use the same group list and order on all ports. Keep them unchanged during operation. Keep separate
+<code>held</code> state for every port. Data producers must use the same locking protocol. The library provides no
+FreeRTOS synchronization and does not protect the entire <code>MbBase</code> instance. The lock stays held during
+<code>send_func</code> and the completion handlers. See <a href="integration-boundaries.html">integration boundaries</a> for
+send timing requirements.</p>
+<p>Call the function before building the reply, while the original frame is intact. When a request and
+reply share a buffer, do not parse the original bytes later. For later processing, save the
+<code>MbRequestAccess</code> values and required <code>MbValidationResult</code> fields in the port context. Do not retain a
+frame pointer.</p>
+<p>The application supplies the <code>MbRequestAccess</code> output structure. The core parses the request again
+during execution. Selecting a lock before processing does not authorize data access.</p>
+</main></div></body></html>

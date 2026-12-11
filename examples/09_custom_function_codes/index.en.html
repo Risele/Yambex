@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09. Custom functions · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="09-custom-functions">09. Custom functions</h1>
+<p><a href="index.html">Русский</a></p>
+<p>This example defines a <code>MbCustomFunctionItem</code> table, reads request data and writes reply data. The
+<code>template/custom_functions.c/.h</code> template implements FC65 as an echo and a limited FC20 with one
+subrequest. It supports only that subset of FC20.</p>
+<p>Enable <code>MB_FEATURE_CUSTOM_FUNCTIONS</code> throughout the build, add the implementation and bind the table
+after <code>mbInit(...)</code> succeeds. For the procedure and code, see
+<a href="../../docs/en/11-custom-function-codes.html">custom functions</a>.</p>
+<p>Read all request data before <code>mbCustomResponseBegin(...)</code>. Starting the reply closes request access. A
+shared buffer requires <code>MB_SHARED_FRAME_BUFFER</code>, which is incompatible at compile time with
+<code>MB_CLEAR_INPUT_AFTER_PROCESS</code> and <code>MB_CLEAR_OUTPUT_AFTER_SEND</code>. Partial overlap is always invalid.</p>
+<p>Mark a function that changes data with <code>MB_CUSTOM_FUNCTION_WRITES_DATA</code>. With <code>MB_FEATURE_WRITE_GUARD</code>,
+it uses shared write admission. A competing write on the second interface receives <code>0x06</code> when the guard
+is held. Set <code>MB_CUSTOM_FUNCTION_ALLOW_BROADCAST</code> permission separately. The application implements the
+custom function’s permissions and semantics.</p>
+</main></div></body></html>

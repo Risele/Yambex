@@ -1,0 +1,11 @@
+# Yambex 1.0.0 · RTU and TCP
+
+RTU: the driver detects frame boundaries from line timing. Give Slave the complete frame, including the CRC. Use mbRtuStreamCheckResult to screen incoming frames. MB_RTU_STREAM_PROCESSABLE allows further processing and can still lead to an exception reply. RTU address 0 is broadcast. Slave sends no reply.
+
+TCP: keep one MbTcpFramer per connection. Frame size is 6 + length. MBAP bytes 4 and 5 encode length, high byte first. The length includes the unit address. TCP frames have no RTU CRC. A 260-byte buffer fits any standard frame. mbTcpFramerFeed returns the number of input bytes used through consumed. On return code 0, wait for more data. On 1, process the frame. On -1, restore the connection and initialize the framer again. Keep unused input bytes. Once the consumer releases the frame, call mbTcpFramerConsume and feed the remaining bytes.
+
+Slave over TCP: enable MB_ENABLE_TCP. After mbInit, select MB_MODE_TCP with mbSetProtocolMode. Pass the frame with its MBAP header to mbProcessFrame. Return MB_SEND_OK once the transport owns the entire reply. If the socket accepts only part of it, retain the unsent bytes.
+
+Master over TCP: pass the operation token and a nonzero connection generation to mbMasterOnTcpFrame. Change the generation on reconnect. Check mbMasterRetainsTcpFrame before releasing the frame. For direct RTU reception into RX, check buffer ownership before starting DMA.
+
+[RTU framing](../en/09-rtu-stream-check.md) · [TCP](../en/tcp-integration.md) · [Framer header](../../src/yambex_tcp_framer.h) · [Master receive example](../../examples/11_master_integration/tcp_receive.c).

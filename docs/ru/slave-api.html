@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Справочник интерфейса Slave · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="справочник-интерфейса-slave">Справочник интерфейса Slave</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B8%D0%BD%D0%B8%D1%86%D0%B8%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F-%D0%B8-%D0%B0%D0%B4%D1%80%D0%B5%D1%81">Инициализация и адрес</a></li><li><a href="#%D0%BA%D0%B0%D1%80%D1%82%D0%B0">Карта</a></li><li><a href="#%D0%B4%D0%BE%D0%BF%D1%83%D1%81%D0%BA-%D0%BA-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D1%83">Допуск к запросу</a></li><li><a href="#%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF-%D0%B8-%D1%82%D0%B0%D0%B9%D0%BC%D0%B5%D1%80%D1%8B">Доступ и таймеры</a></li><li><a href="#%D0%BA%D0%B0%D0%B4%D1%80-%D0%B8-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Кадр и результат</a></li><li><a href="#%D0%BF%D0%BE%D1%82%D0%BE%D0%BA-rtu-%D0%B8-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-%D1%81%D1%83%D0%BC%D0%BC%D0%B0">Поток RTU и контрольная сумма</a></li><li><a href="#%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B8-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%B0-%D0%B8-%D0%BE%D1%82%D0%B2%D0%B5%D1%82%D0%B0">Данные внутри запроса и ответа</a></li><li><a href="#%D1%81%D1%82%D0%B0%D1%82%D0%B8%D1%81%D1%82%D0%B8%D0%BA%D0%B0">Статистика</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86-%D0%B8-%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0">Привязка таблиц и правила</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BA%D0%BB%D0%B0%D0%B4%D0%BD%D1%8B%D0%B5-%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D1%8B">Прикладные команды</a></li></ul></details>
+<p><a href="../en/slave-api.html">English</a></p>
+<p>Объявления приведены по <a href="../../src/yambex.h">yambex.h</a>. Выберите семейство функций или найдите имя поиском по странице. Состав структур зависит от <a href="06-configuration.html">конфигурации</a>.</p>
+<h2 id="инициализация-и-адрес">Инициализация и адрес</h2>
+<p>Передайте в <code>mbInit</code> свободный экземпляр, локальный адрес 1…247, выходной массив не менее 12 байт и функцию отправки. Для полного кадра подберите ёмкость по разрешённым запросам. Массив и контексты должны оставаться доступными. При ошибке инициализации обработку не начинайте. <code>mbSetAddress</code> возвращает −1 при недопустимом или занятом адресе. Для дополнительных адресов включите <code>MB_FEATURE_MULTI_ADDRESS</code>. Смена транспорта применяется при начале следующего кадра. Для TCP включите <code>MB_ENABLE_TCP</code>.</p>
+<pre><code class="language-c">int8_t mbInit(MbBase* mb,
+              uint8_t slave_address,
+              uint8_t* output_buffer,
+              uint16_t output_size,
+              MbSendFn send_func,
+              void* send_ctx,
+              void* user_ctx);
+uint8_t mbIsValidAddress(uint8_t address);
+int8_t mbSetAddress(MbBase* mb, uint8_t new_address);
+int8_t mbSetAddressListItem(MbBase* mb, uint8_t list_index, uint8_t new_address);
+int8_t mbSetProtocolMode(MbBase* mb, uint8_t mode);
+int8_t mbGetProtocolMode(const MbBase* mb);
+</code></pre>
+<h2 id="карта">Карта</h2>
+<p>В <code>MbTableRefs</code> укажите ссылки на таблицы и количество строк. При успехе построителя используйте заполненный <code>MbTableMap</code>. Карта, строки, поля и функции должны сохраняться после подключения. <code>mbBindMap</code> подключает подготовленную карту. В профиле <code>MB_STATIC_MAP_ONLY</code> построитель исключён. <a href="../registers/REGISTER_CAPABILITIES_RU.html">Формы строк и макросы таблиц</a> · <a href="technical/static-map-profile.html">Постоянная карта</a>.</p>
+<pre><code class="language-c">int8_t mbBuildMap(MbTableMap* out_map, const MbTableRefs* refs);
+void mbBindMap(MbBase* mb, const MbTableMap* map);
+int8_t mbBuildAndBindMap(MbBase* mb,
+                         MbTableMap* out_map,
+                         const MbTableRefs* refs);
+</code></pre>
+<h2 id="допуск-к-запросу">Допуск к запросу</h2>
+<p>Функции подключения вызывают для свободного экземпляра. Для <code>MbWriteGuard</code> нужны <code>MB_FEATURE_WRITE_GUARD</code> и пара функций захвата и освобождения. Структура и контекст существуют всё время привязки. Для внешней занятости включите <code>MB_FEATURE_EXTERNAL_BUSY</code>, для состояния порта — <code>MB_FEATURE_SERVICE_STATE</code>. <code>MB_FEATURE_REQUEST_HOOKS</code> разрешает функции до и после запроса и описание диапазона. У <code>mbDescribeRequestAccess</code> проверьте статус, прежде чем использовать выходную структуру. <a href="technical/request-access.html">Выбор мьютекса</a>.</p>
+<pre><code class="language-c">int8_t mbSetWriteGuard(MbBase* mb, const MbWriteGuard* guard);
+int8_t mbBindBusyFlag(MbBase* mb, const bool* flag, MbBusyScope scope);
+int8_t mbBindBusyReader(MbBase* mb, MbBusyReader reader, const void* ctx, MbBusyScope scope);
+int8_t mbSetPreRequestHook(MbBase* mb, MbPreRequestHook hook, void* ctx);
+int8_t mbSetPostRequestHook(MbBase* mb, MbPostRequestHook hook, void* ctx);
+MbRequestAccessStatus mbDescribeRequestAccess(MbBase* mb,
+    const MbValidationResult* request, MbRequestAccess* access);
+int8_t mbSetServiceState(MbBase* mb, MbServiceState state);
+MbServiceState mbGetServiceState(const MbBase* mb);
+</code></pre>
+<h2 id="доступ-и-таймеры">Доступ и таймеры</h2>
+<p>Уровни чтения и записи задаются раздельно. При включённых <code>MB_FEATURE_ACCESS_CONTROL</code> и <code>MB_FEATURE_ACCESS_TIMEOUT</code> приложение задаёт период одного тика и вызывает <code>mbAccessTimeoutTick</code>. Значения времени задаются в этих тиках. <a href="05-access-and-validation.html">Действие уровней и условия сброса</a>.</p>
+<pre><code class="language-c">void mbSetReadAccessLevel(MbBase* mb, MbAccessLevel level);
+MbAccessLevel mbGetReadAccessLevel(MbBase* mb);
+void mbSetWriteAccessLevel(MbBase* mb, MbAccessLevel level);
+MbAccessLevel mbGetWriteAccessLevel(MbBase* mb);
+void mbSetReadAccessTimeoutForLevel(MbBase* mb, MbAccessLevel level, uint16_t ticks);
+void mbSetWriteAccessTimeoutForLevel(MbBase* mb, MbAccessLevel level, uint16_t ticks);
+uint16_t mbGetReadAccessTimeoutRemaining(MbBase* mb);
+uint16_t mbGetWriteAccessTimeoutRemaining(MbBase* mb);
+void mbAccessTimeoutTick(MbBase* mb);
+</code></pre>
+<h2 id="кадр-и-результат">Кадр и результат</h2>
+<p>Передайте полный кадр и действительную длину в байтах. Сохраняйте доступ к массиву до возврата. <code>MbProcessResult</code> содержит <code>validation_status</code>, <code>exception_code</code>, <code>application_success</code>, <code>send_attempted</code>, <code>send_status</code>, <code>outcome</code> и длину ответа. Функции проверки читают входное состояние экземпляра. <code>mbValidateTcpFrame</code> доступна при <code>MB_ENABLE_TCP</code>. Для кольцевого буфера включите <code>MB_FEATURE_FRAME_READER</code>. Функция чтения должна скопировать весь запрошенный диапазон. При её отказе ответ не отправляется.</p>
+<pre><code class="language-c">MbProcessResult mbProcessFrame(MbBase* mb, uint8_t* ucInData, uint16_t usLength);
+MbProcessResult mbProcessFrameFromReader(MbBase* mb,
+                                         uint16_t frame_len,
+                                         MbFrameReadFn read,
+                                         void* ctx);
+MbValidationResult mbValidateRequest(MbBase* mb);
+MbValidationResult mbValidateRtuFrame(MbBase* mb);
+MbValidationResult mbValidateTcpFrame(MbBase* mb);
+</code></pre>
+<h2 id="поток-rtu-и-контрольная-сумма">Поток RTU и контрольная сумма</h2>
+<p>Обнулите состояние нового кадра вызовом инициализации. Обновляйте его каждым байтом ровно один раз. Прочитайте статус после определения конца кадра. Для готового массива <code>mbCalculateCrc</code> возвращает контрольную сумму. В кадре сначала передаётся её младший байт. <a href="09-rtu-stream-check.html">Приём RTU</a>.</p>
+<pre><code class="language-c">void mbRtuStreamCheckInit(MbRtuStreamCheck* check);
+void mbRtuStreamCheckUpdate(MbRtuStreamCheck* check, uint8_t byte);
+MbRtuStreamResult mbRtuStreamCheckResult(const MbBase* mb,
+                                         const MbRtuStreamCheck* check);
+uint16_t mbCrcInit(void);
+uint16_t mbCrcUpdate(uint16_t crc, uint8_t byte);
+uint8_t mbRtuCrcIsComplete(uint16_t crc);
+uint16_t mbCalculateCrc(const uint8_t* data, uint16_t length);
+</code></pre>
+<h2 id="данные-внутри-запроса-и-ответа">Данные внутри запроса и ответа</h2>
+<p>Функции используют активные буферы экземпляра. Проверьте форму команды и допустимость индекса до обращения. Для функций с <code>Bytes</code> начальная позиция и количество задаются в байтах упакованных битов. Они возвращают 0 при успехе и −1 при ошибке аргументов или выходе за границу. Индекс одиночного регистра или бита относится к данным текущего запроса.</p>
+<pre><code class="language-c">void mbWriteCoilBitToResponse(MbBase* mb, uint16_t index, uint8_t value);
+void mbWriteCoilsToResponse(MbBase* mb, uint16_t start, const uint8_t* data, uint16_t length);
+int8_t mbWriteCoilBytesToResponse(MbBase* mb, uint16_t start_byte,
+                                   const uint8_t* data, uint16_t byte_count);
+void mbWriteRegisterToResponse(MbBase* mb, uint16_t index, uint16_t value);
+void mbWriteRegistersToResponse(MbBase* mb, uint16_t start, const uint16_t* data, uint16_t length);
+uint8_t mbReadCoilFromRequest(MbBase* mb, uint16_t index);
+int8_t mbReadCoilBytesFromRequest(MbBase* mb, uint16_t start_byte,
+                                   uint8_t* data, uint16_t byte_count);
+uint16_t mbReadRegisterFromRequest(MbBase* mb, uint16_t index);
+</code></pre>
+<h2 id="статистика">Статистика</h2>
+<p>Передайте изменяемый <code>MbStats</code> для копии счётчиков. Включите <code>MB_FEATURE_STATS</code> для сбора статистики. Согласуйте чтение и сброс с владельцем экземпляра.</p>
+<pre><code class="language-c">void mbGetStatistics(MbBase* mb, MbStats* stats);
+void mbResetStatistics(MbBase* mb);
+</code></pre>
+<h2 id="привязка-таблиц-и-правила">Привязка таблиц и правила</h2>
+<p>Создайте <code>MbTableRefs</code> через <code>mbTableRefsInit</code>. Для данных используйте <code>mbTableRefsSetHoldingRegs</code>, <code>mbTableRefsSetInputRegs</code>, <code>mbTableRefsSetCoils</code> или <code>mbTableRefsSetDiscreteInputs</code>. Для каждой таблицы передайте указатель и фактическое число строк. Макрос <code>MB_TABLE_ARRAY</code> раскрывается в эту пару аргументов. Для необязательной таблицы без строк передайте <code>NULL, 0</code>. Точный тип строки зависит от области и назначения правила. Макросы <code>MB_DEFINE_MAP</code>, <code>MB_DECLARE_MAP</code> и <code>MB_BIND_MAP</code> позволяют подготовить и подключить единое описание карты.</p>
+<p><a href="technical/table-ref-macros.html">Функции подключения таблиц</a> · <a href="../registers/REGISTER_CAPABILITIES_RU.html">Строки по областям</a> · <a href="technical/x-macro.html">Поля и правила через X-macro</a></p>
+<h2 id="прикладные-команды">Прикладные команды</h2>
+<p>При <code>MB_FEATURE_CUSTOM_FUNCTIONS</code> передайте в <code>mbBindCustomFunctions</code> неизменяемую таблицу <code>MbCustomFunctionItem</code> в порядке кодов функций. Передача <code>NULL, 0</code> снимает привязку. Ошибка проверки оставляет действующей ранее подключённую таблицу.</p>
+<p>В обработчике <code>MbCustomFunctionContext</code> действует для текущего запроса. Узнайте код, длину и признак широковещательного запроса. Смещение чтения отсчитывается от первого байта данных после кода функции. Прочитайте и проверьте все нужные байты перед <code>mbCustomResponseBegin</code>. После начала ответа доступ к исходным байтам закрыт. Проверяйте результат каждой функции чтения и записи, прежде чем продолжать. <a href="11-custom-function-codes.html">Порядок обработки и пример</a>.</p>
+<pre><code class="language-c">int8_t mbBindCustomFunctions(MbBase* mb,
+                             const MbCustomFunctionItem* items,
+                             uint16_t count);
+uint8_t mbCustomFunctionCode(const MbCustomFunctionContext* request);
+uint8_t mbCustomIsBroadcast(const MbCustomFunctionContext* request);
+uint16_t mbCustomRequestLength(const MbCustomFunctionContext* request);
+int8_t mbCustomRequestReadSpan(MbCustomFunctionContext* request,
+                               uint16_t offset,
+                               uint8_t* dst,
+                               uint16_t length);
+int8_t mbCustomRequestReadU8(MbCustomFunctionContext* request,
+                             uint16_t offset,
+                             uint8_t* value);
+int8_t mbCustomRequestReadU16(MbCustomFunctionContext* request,
+                              uint16_t offset,
+                              uint16_t* value);
+int8_t mbCustomResponseBegin(MbCustomFunctionContext* request);
+int8_t mbCustomResponseWriteSpan(MbCustomFunctionContext* request,
+                                 const uint8_t* src,
+                                 uint16_t length);
+int8_t mbCustomResponseWriteU8(MbCustomFunctionContext* request,
+                               uint8_t value);
+int8_t mbCustomResponseWriteU16(MbCustomFunctionContext* request,
+                                uint16_t value);
+</code></pre>
+</main></div></body></html>

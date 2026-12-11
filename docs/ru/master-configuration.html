@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конфигурация и размещение данных Master · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="конфигурация-и-размещение-данных-master">Конфигурация и размещение данных Master</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BE%D1%82%D0%B4%D0%B5%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-%D0%BA%D0%BE%D0%BD%D1%84%D0%B8%D0%B3%D1%83%D1%80%D0%B0%D1%86%D0%B8%D1%8F-%D0%B8-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%89%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B9">Отдельная конфигурация и размещение описаний</a></li><li><a href="#%D0%BF%D0%B0%D1%80%D0%B0%D0%BC%D0%B5%D1%82%D1%80%D1%8B-%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B8">Параметры сборки</a></li><li><a href="#%D1%84%D0%B0%D0%B9%D0%BB%D1%8B-%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B8">Файлы сборки</a></li></ul></details>
+<p><a href="../en/master-configuration.html">English</a></p>
+<h2 id="отдельная-конфигурация-и-размещение-описаний">Отдельная конфигурация и размещение описаний</h2>
+<p>Настройки master находятся в <code>src/yambex_master_config.h</code>. Для изделия создайте
+свой файл, например <code>app_master_config.h</code>:</p>
+<pre><code class="language-c">#ifndef APP_MASTER_CONFIG_H
+#define APP_MASTER_CONFIG_H
+#include &lt;yambex_master_config.h&gt;
+#define MB_FEATURE_MASTER
+#define MB_FEATURE_MASTER_RTU
+#define MB_FEATURE_MASTER_GROUPS
+/* По умолчанию описания во Flash. Для RAM раскомментируйте: */
+/* #define MB_MASTER_TABLE_IN_RAM */
+#endif
+</code></pre>
+<p>Передайте <code>-DYAMBEX_MASTER_CONFIG_HEADER=app_master_config.h</code> всем C/C++-модулям
+библиотеки и приложения, включая общие модули CRC и slave. Это дополнительный
+селектор к <code>YAMBEX_PROJECT_CONFIG_HEADER</code>: сначала применяется общий заголовок
+изделия, затем master-заголовок, затем проверяются настройки. Заголовок изделия
+должен включать <code>&lt;yambex_master_config.h&gt;</code> перед переопределениями. Существующие
+определения master в общем заголовке сохраняют действие; переносите их в новый
+файл без дублирования. Все возможности master по умолчанию выключены.
+Общие типы, CRC и независимый исполнитель остаются в общей конфигурации.
+После изменения любого из заголовков полностью пересоберите библиотеку.</p>
+<p>По умолчанию master-описания постоянные: на классическом AVR-GCC применяются
+<code>PROGMEM</code> и <code>memcpy_P</code>, на ARM и компьютере — <code>const</code>. На ARM размещение
+постоянных объектов во Flash обеспечивает конфигурация компоновщика изделия.
+<code>MB_MASTER_TABLE_IN_RAM</code> убирает <code>const</code> и <code>PROGMEM</code> из объявлений master-таблиц
+и выбирает обычное чтение из RAM. Это определение наличия, без <code>0</code> или <code>1</code>,
+независимое от slave-настройки <code>MB_TABLE_IN_RAM</code>. Смешивать два способа
+размещения master-описаний в одной сборке нельзя. Изменять таблицы в RAM
+допустимо только без активных пользователей и с повторной подготовкой планов.</p>
+<p>Вариант AVR по умолчанию поддерживает описания в первых 64 КиБ Flash;
+проверяйте размещение по карте компоновки. Дальняя адресация не реализована.
+<a href="https://avrdudes.github.io/avr-libc/avr-libc-user-manual/group__avr__pgmspace.html">Ограничение memcpy_P в AVR-libc</a>.</p>
+<pre><code class="language-c">static MB_MASTER_TABLE(MbMasterField, sensor_fields) = {
+    MREG_MEMBER(0, MB_TYPE_UINT16, SensorData, value),
+    MREG_MEMBER(1, MB_TYPE_UINT16, SensorData, status)
+};
+static MB_MASTER_TABLE(MbMasterGroup, sensor_groups) = {
+    {sensor_fields, 2, 3, 0, MB_GROUP_PUBLISH_RESPONSE}
+};
+static MB_MASTER_TABLE_PRE MbMasterProfile sensor_profile MB_MASTER_TABLE_POST = {
+    sensor_groups, 1
+};
+/* plan и parts находятся в RAM; проверить возвращённый статус. */
+int status = mbMasterGroupPrepare(&amp;plan,
+    mbMasterProfileGroup(&amp;sensor_profile, 0), parts, parts_capacity);
+</code></pre>
+<p><code>mbMasterProfileGroup</code> проверяет индекс и возвращает адрес описания группы;
+при ошибке возвращает <code>NULL</code>. В режиме AVR по умолчанию это адрес Flash: передайте его функции
+подготовки, не разыменовывайте напрямую. Для собственного чтения описателя
+используйте <code>MB_MASTER_TABLE_READ(local, table, index)</code> с локальным объектом
+точного типа. Сам объект профиля объявляйте через <code>MB_MASTER_TABLE_PRE/POST</code>.</p>
+<p>Единая выбранная модель размещения относится ко всем неизменяемым описаниям:
+<code>MbMasterField</code>, <code>MbMasterGroup</code>, <code>MbMasterProfile</code>, <code>MbDiscoveryProfile</code>, массивам
+проверочных <code>MbMasterRequest</code> внутри профилей обнаружения и списку известных
+адресов обнаружения. Объявляйте <strong>каждый</strong> из этих
+вложенных объектов через master-макросы. Произвольное смешение RAM и PROGMEM
+в одном наборе описаний не поддерживается. Макросы slave здесь не используйте.</p>
+<p>Обычные построенные планы и их части находятся в RAM. Постоянные планы из
+<code>MB_MASTER_DEFINE_GROUP_PLAN</code> могут находиться во Flash, включая AVR;
+см. <a href="master-groups.html#%D0%BF%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%BD%D1%8B%D0%B9-%D0%BF%D0%BB%D0%B0%D0%BD-%D0%B3%D1%80%D1%83%D0%BF%D0%BF%D1%8B">порядок подготовки</a>.
+В RAM остаются <code>MbMaster</code>, <code>MbMasterDevice</code>, <code>MbMasterEndpoint</code>,
+состояние выполнения и обнаружения, задачи планировщика, данные прибора,
+контексты функций и буферы. Обычный запрос <code>mbMasterStart</code> также принимает объект
+в RAM; настройка не меняет этот договор. В Flash не переносится изменяемая работа.</p>
+<p>В функциях чтения, проверки и применения <code>MbMasterField *</code> указывает на
+доступное описание только на время вызова. Не сохраняйте этот указатель и не
+используйте его адрес как идентификатор поля. При чтении из AVR PROGMEM это локальная копия
+одного описателя. Копии значений всей группы записи не появляется.</p>
+<p>Проверенный пример общего профиля: <a href="../../examples/11_master_integration/main.c">main.c</a>.
+О задержках мьютекса и границе запросов см.
+<a href="technical/integration-boundaries.html">подробные условия интеграции</a>.</p>
+<h2 id="параметры-сборки">Параметры сборки</h2>
+<div aria-labelledby="параметры-сборки" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Параметр</th>
+<th scope="col">По умолчанию</th>
+<th scope="col">Действие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_FEATURE_MASTER</code></td>
+<td>выкл</td>
+<td>Включает независимую ведущую сторону; требуется RTU или TCP.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_RTU</code></td>
+<td>выкл</td>
+<td>Включает операции ведущего на последовательной линии.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_TCP</code></td>
+<td>выкл</td>
+<td>Принимает полные кадры от внешнего транспортного адаптера.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_FIELDS</code></td>
+<td>выкл</td>
+<td>Обрабатывает один ответ по <code>MbMasterField</code>, без выполнения группы.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_GROUPS</code></td>
+<td>выкл</td>
+<td>Выполняет группы и автоматически включает общий слой полей.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_ACCESS_BINDING</code></td>
+<td>выкл</td>
+<td>Выбирает защиту и источник версии для операции; требует поля или группы.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_PUBLISH_HOOK</code></td>
+<td>выкл</td>
+<td>Обновляет метаданные после применения полей внутри защиты; требует поля или группы.</td>
+</tr>
+<tr>
+<td><code>YAMBEX_MASTER_TYPES(X)</code></td>
+<td>все типы</td>
+<td>Ограничивает числовые преобразования master; не меняет slave, биты и байтовые области.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_STATIC_PLANS</code></td>
+<td>выкл</td>
+<td>Добавляет постоянные планы; требует группы.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_PLAN_BUILDER</code></td>
+<td>выкл</td>
+<td>Исключает обычный построитель; требует группы и постоянные планы.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_CUSTOM_FUNCTIONS</code></td>
+<td>выкл</td>
+<td>Добавляет проверяемые пользовательские команды и ответы.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_STATS</code></td>
+<td>выкл</td>
+<td>Добавляет счётчики операций в MbMaster.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_POLL</code></td>
+<td>выкл</td>
+<td>Добавляет отдельное планирование периодов групп.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MASTER_DISCOVERY</code></td>
+<td>выкл</td>
+<td>Добавляет проверки известных моделей через очередь приложения.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_EXECUTOR</code></td>
+<td>выкл</td>
+<td>Обслуживает очередь операций разных протоколов независимо от Modbus.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_EXECUTOR_FREERTOS</code></td>
+<td>выкл</td>
+<td>Подключает адаптер штатной статической очереди ОС.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC01</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC01 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC02</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC02 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC03</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC03 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC04</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC04 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC05</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC05 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC06</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC06 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC15</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC15 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+<tr>
+<td><code>MB_MASTER_DISABLE_FC16</code></td>
+<td>выкл</td>
+<td>Исключает запуск FC16 ведущим; настройки ведомой стороны не меняются.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Задайте переключатель пустым определением. Включите <code>MB_FEATURE_MASTER</code> и хотя бы один транспорт. Отключайте отдельные функции при помощи <code>MB_MASTER_DISABLE_FCxx</code>. Должна остаться хотя бы одна стандартная или прикладная функция. Для самостоятельной публикации полей нужна функция чтения. Для групп нужна стандартная функция, для обнаружения устройств нужны опрос и хотя бы одна из FC01…FC04.</p>
+<h2 id="файлы-сборки">Файлы сборки</h2>
+<div aria-labelledby="файлы-сборки" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Возможность</th>
+<th scope="col">Модули в каталоге <code>src</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ядро master</td>
+<td><code>mb_master.c</code>; для master RTU также <code>mb_crc.c</code></td>
+</tr>
+<tr>
+<td>Обработка полей или группы</td>
+<td><code>mb_master_groups.c</code>; без <code>MB_FEATURE_MASTER_GROUPS</code> исполнитель групп исключается</td>
+</tr>
+<tr>
+<td>Исполнитель</td>
+<td><code>mb_executor.c</code></td>
+</tr>
+<tr>
+<td>Группы через исполнитель</td>
+<td><code>mb_master_executor.c</code></td>
+</tr>
+<tr>
+<td>Адаптер FreeRTOS</td>
+<td><code>mb_executor_freertos.c</code></td>
+</tr>
+<tr>
+<td>Периоды</td>
+<td><code>mb_master_poll.c</code></td>
+</tr>
+<tr>
+<td>Обнаружение</td>
+<td><code>mb_master_discovery.c</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>При включённом Master RTU общую контрольную сумму обе роли получают из <code>mb_crc.c</code>. Для двух ролей передайте одинаковые заголовки конфигурации всем модулям. <a href="../../examples/11_master_integration/coexist.c">Совместное использование ролей</a>.</p>
+<p><a href="../MASTER_FIELDS_RU.html">Публикация полей одного ответа</a> · <a href="master-groups.html">Группы запросов</a>.</p>
+</main></div></body></html>

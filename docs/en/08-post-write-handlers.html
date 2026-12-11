@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-write handlers · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="post-write-handlers">Post-write handlers</h1><details><summary>In this chapter</summary><ul><li><a href="#enabling-handlers-and-defining-the-handler-table">Enabling handlers and defining the handler table</a></li><li><a href="#range-rules">Range rules</a></li><li><a href="#when-a-handler-runs">When a handler runs</a></li><li><a href="#deferred-storage">Deferred storage</a></li><li><a href="#comparison-with-the-post-request-hook">Comparison with the post-request hook</a></li><li><a href="#checking-the-map">Checking the map</a></li><li><a href="#request-boundaries-and-concurrent-access">Request boundaries and concurrent access</a></li></ul></details>
+<p><a href="../ru/08-post-write-handlers.html">Русский</a></p>
+<p>A setter validates and changes one value. A post-write handler acts on the outcome of a range write. It
+can set a flag, update derived data or help compensate for application side effects. It receives
+<code>bool success</code>. The Modbus reply has already been prepared.</p>
+<h2 id="enabling-handlers-and-defining-the-handler-table">Enabling handlers and defining the handler table</h2>
+<p>Enable <code>MB_FEATURE_POST_WRITE_HOOKS</code> in the common configuration. <code>MB_POST_HANDLERS_MAX</code> sets the number
+of table slots from <code>1</code> through <code>64</code>. The default is <code>8</code>. The mask automatically uses an appropriate
+type from <code>uint8_t</code>, <code>uint16_t</code>, <code>uint32_t</code> and <code>uint64_t</code>.</p>
+<p>Declare the callbacks and their table. In this fragment, the application defines <code>AppState</code> and <code>g_app</code>.
+A self-contained example for one flag appears below.</p>
+<pre><code class="language-c">static void save_settings(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    if (success) {
+        app-&gt;save_settings_request = 1u;
+    }
+}
+
+static void refresh_outputs(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    if (success) {
+        app-&gt;refresh_outputs_request = 1u;
+    }
+}
+
+static void notify_application(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    app-&gt;modbus_write_seen = 1u;
+    app-&gt;last_modbus_write_ok = success;
+}
+
+#define POST_SAVE_SETTINGS MB_POST_MASK(0u)
+#define POST_REFRESH_OUTPUTS MB_POST_MASK(1u)
+#define POST_NOTIFY_APP MB_POST_MASK(2u)
+
+static MB_TABLE_PRE MbPostWriteHandlerItem g_post_handlers[] MB_TABLE_POST = {
+    MB_POST_HANDLER(save_settings, &amp;g_app),
+    MB_POST_HANDLER(refresh_outputs, &amp;g_app),
+    MB_POST_HANDLER(notify_application, &amp;g_app),
+};
+</code></pre>
+<p><code>MB_POST_MASK(index)</code> selects a table slot. It is independent of the Modbus address. Several ranges can
+use one handler.</p>
+<p>Use <code>MB_RULE_REPEAT</code> for repeated ranges and <code>MB_TABLE_REPEAT</code> for callbacks with different contexts.
+For examples, see <a href="05-access-and-validation.html#repeating-rule-entries">repeating rule entries</a>. These
+macros preserve the <code>MB_POST_HANDLERS_MAX</code> slot limit and execution order. If several rules specify the
+same handler, it runs once.</p>
+<h2 id="range-rules">Range rules</h2>
+<p>For Holding Registers:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbRegPostWriteRule g_holding_post[] MB_TABLE_POST = {
+    MB_REG_POST_WRITE(100u, 2u, POST_SAVE_SETTINGS | POST_NOTIFY_APP),
+    MB_REG_POST_WRITE(120u, 4u, POST_REFRESH_OUTPUTS | POST_NOTIFY_APP),
+};
+</code></pre>
+<p>For Coils:</p>
+<pre><code class="language-c">static MB_TABLE_PRE MbCoilPostWriteRule g_coil_post[] MB_TABLE_POST = {
+    MB_COIL_POST_WRITE(20u, 8u, POST_REFRESH_OUTPUTS | POST_NOTIFY_APP),
+};
+</code></pre>
+<p>Each rule stores a mask. Combine several <code>MB_POST_MASK(...)</code> flags in one mask with <code>|</code>. Within an
+address space, sort rule ranges by address and keep them disjoint. The data table must cover each range
+in full.</p>
+<p>Binding:</p>
+<pre><code class="language-c">MbTableRefs refs = mbTableRefsInit();
+
+mbTableRefsSetHoldingRegs(&amp;refs, MB_TABLE_ARRAY(g_holdings), NULL, 0u, NULL, 0u);
+mbTableRefsSetPostWriteHandlers(&amp;refs, g_post_handlers);
+mbTableRefsSetHoldingRegPostWrites(&amp;refs, g_holding_post);
+
+if (mbBuildAndBindMap(&amp;g_mb, &amp;g_map, &amp;refs) != 0) {
+    app_report_modbus_map_error();
+}
+</code></pre>
+<pre><code class="language-c">mbTableRefsSetCoilPostWrites(&amp;refs, g_coil_post);
+</code></pre>
+<p>These helper macros take actual arrays. For a pointer, call the corresponding function with the <code>Count</code>
+suffix and pass the exact entry count. Use explicit pointer/count pairs when binding data categories.
+See <a href="technical/table-ref-macros.html">binding tables</a>.</p>
+<h2 id="when-a-handler-runs">When a handler runs</h2>
+<p>The core clears the accumulated mask at the start of processing. As it applies the write, it adds the
+handlers for the affected ranges. After preparing the reply and attempting to send it, the core calls
+each selected handler once, in ascending index order. A broadcast write has no send attempt.</p>
+<div aria-labelledby="when-a-handler-runs" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Situation</th>
+<th scope="col">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The write reached execution and succeeded</td>
+<td>Selected handlers receive <code>true</code>.</td>
+</tr>
+<tr>
+<td>A setter rejected a value during execution</td>
+<td>Selected handlers receive <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>PREVALIDATE</code> failed during preliminary validation</td>
+<td>Application of the write never started. No post-write handlers run.</td>
+</tr>
+<tr>
+<td>Frame, address, function or structural validation failed before execution</td>
+<td>No handlers run.</td>
+</tr>
+<tr>
+<td>A permissive policy skipped a range</td>
+<td>The skipped range adds no handler.</td>
+</tr>
+<tr>
+<td>Several affected rules specify the same handler</td>
+<td>One call.</td>
+</tr>
+<tr>
+<td>The transport failed after a successful write</td>
+<td>The handlers still run with the write result <code>true</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>success</code> does not confirm delivery of the reply. A send error does not undo changes to data. With
+<code>BUFFERED</code>, a handler receiving <code>false</code> can compensate for application side effects. The application
+must determine which effects can be reversed. The validation phase of <code>PREVALIDATE</code> must have no side
+effects. If validation fails, there is no later compensation callback.</p>
+<h2 id="deferred-storage">Deferred storage</h2>
+<p>The application can acknowledge a write to its working state, set a flag and write to flash later.
+Minimal state and rule:</p>
+<pre><code class="language-c">typedef struct {
+    uint16_t temperature_limit;
+    uint8_t save_settings_request;
+} AppState;
+
+static AppState g_app;
+
+static void request_settings_save(bool success, void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+    if (app &amp;&amp; success) {
+        app-&gt;save_settings_request = 1u;
+    }
+}
+
+#define POST_SAVE_SETTINGS MB_POST_MASK(0u)
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(100, 1, MB_TYPE_UINT16, &amp;g_app.temperature_limit),
+};
+
+static MB_TABLE_PRE MbPostWriteHandlerItem g_post_handlers[] MB_TABLE_POST = {
+    MB_POST_HANDLER(request_settings_save, &amp;g_app),
+};
+
+static MB_TABLE_PRE MbRegPostWriteRule g_holding_post[] MB_TABLE_POST = {
+    MB_REG_POST_WRITE(100, 1, POST_SAVE_SETTINGS),
+};
+</code></pre>
+<p>The main loop checks <code>save_settings_request</code> and saves the settings. Coordinate updates to the flag, the
+copy being saved and any changes that occur while saving. A plain flag alone cannot ensure consistency
+under concurrent access. Select a persistence scheme appropriate to the device.</p>
+<p>When <code>MbWriteGuard</code> is configured, the guard stays held throughout the handlers and is released at the
+end of the request. A deferred operation after return has no automatic protection. If it must block new
+writes, include its state in the shared write guard mechanism.</p>
+<h2 id="comparison-with-the-post-request-hook">Comparison with the post-request hook</h2>
+<p>The <code>MbPostRequestHook</code> installed with <code>mbSetPostRequestHook(...)</code> applies to the request, including
+reads and pre-request rejections. It requires <code>MB_FEATURE_REQUEST_HOOKS</code> and is independent of the
+post-write tables. It does not run on <code>MbWriteGuard</code> rejection, a damaged frame, a different RTU address
+or an unsupported function.</p>
+<p>If the pre-request hook acquires a resource, the post-request hook releases it only if this request
+actually acquired it. Keep separate adapter state for each port.</p>
+<h2 id="checking-the-map">Checking the map</h2>
+<p>With validation enabled, <code>mbBuildMap(...)</code> rejects empty or out-of-range intervals, unsorted or
+overlapping rules and unmapped addresses. It also rejects zero masks, missing handler slots and <code>NULL</code>
+in place of a function. Check the build result before accepting requests.</p>
+<p>See also <a href="technical/protocol-pipeline.html">frame processing</a> and
+<a href="02-integration-model.html">two-interface integration</a>.</p>
+<h2 id="request-boundaries-and-concurrent-access">Request boundaries and concurrent access</h2>
+<p>Splitting a write across several FC16 requests does not make them a single transaction. <code>PREVALIDATE</code>
+makes two passes within one request. It does not implement separate Prepare/Commit commands. See
+<a href="technical/integration-boundaries.html">integration details</a> for the FreeRTOS mutex conditions, deferred
+action mask and map builder.</p>
+<p>To determine which data the handler sees on <code>success=false</code>, identify the
+<a href="write-policies.html">write policy</a> setting and the phase that failed. Use <code>MbProcessResult.send_status</code>
+to check what happened to the reply.</p>
+<p><a href="../UML_DIAGRAMS.en.html#after-a-write">Post-write handler diagram</a>.</p>
+</main></div></body></html>

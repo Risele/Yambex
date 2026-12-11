@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direct access, getters, setters and contexts · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="direct-access-getters-setters-and-contexts">Direct access, getters, setters and contexts</h1><details><summary>In this chapter</summary><ul><li><a href="#pointers-and-their-roles">Pointers and their roles</a></li><li><a href="#example">Example</a></li><li><a href="#sharing-one-map-across-ports">Sharing one map across ports</a></li><li><a href="#mbvalue-and-callback-signatures">MbValue and callback signatures</a></li><li><a href="#mixed-access">Mixed access</a></li></ul></details>
+<p><a href="CONTEXT_GUIDE_RU.html">Русский</a></p>
+<p>A context is an application pointer that the library passes to a callback. It lets one function serve
+several devices or ports without global variables. The application owns the object and controls its
+lifetime. The core retains only the pointer.</p>
+<h2 id="pointers-and-their-roles">Pointers and their roles</h2>
+<div aria-labelledby="pointers-and-their-roles" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Pointer</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value_ptr</code> in the descriptor</td>
+<td>Direct storage for one value or array.</td>
+</tr>
+<tr>
+<td><code>MbBase.user_ctx</code></td>
+<td>Context for getters, setters and value checks.</td>
+</tr>
+<tr>
+<td><code>send_ctx</code></td>
+<td>Context for the <code>MbSendFn</code> send callback.</td>
+</tr>
+<tr>
+<td>Request hook context</td>
+<td>Supplied when installing the hook. It can differ from <code>user_ctx</code>.</td>
+</tr>
+<tr>
+<td><code>MbPostWriteHandlerItem.ctx</code></td>
+<td>Context for one post-write handler.</td>
+</tr>
+<tr>
+<td><code>MbCustomFunctionItem.ctx</code></td>
+<td>Context for a custom function code.</td>
+</tr>
+<tr>
+<td><code>MbWriteGuard.ctx</code></td>
+<td>Shared object for the write guard.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MbSearchContext</code> is used for lookup. Supply the application context separately. <code>MbBase*</code> describes the
+port. Do not cast it to an unrelated application structure. If the function expects <code>AppState*</code>, pass an
+object of that type.</p>
+<h2 id="example">Example</h2>
+<pre><code class="language-c">typedef struct {
+    uint16_t limit;
+} AppState;
+
+static int read_limit(uint16_t base_addr, uint16_t offset, MbValue* out,
+                      uint16_t words, void* ctx)
+{
+    const AppState* app = (const AppState*)ctx;
+    (void)base_addr;
+    (void)offset;
+    if (!app || !out || words != 1u) {
+        return -1;
+    }
+    out-&gt;u16 = app-&gt;limit;
+    return 0;
+}
+</code></pre>
+<p>Pass the address of <code>AppState</code> as the last argument to <code>mbInit(...)</code>. Keep the object valid throughout
+processing. If the callback deliberately uses global state and ignores <code>ctx</code>, you can pass <code>NULL</code>. If
+the callback dereferences the context, it must first check for <code>NULL</code> or require a valid pointer.</p>
+<h2 id="sharing-one-map-across-ports">Sharing one map across ports</h2>
+<p>A direct <code>value_ptr</code> in a shared map points to the same storage for every port. Passing a different
+<code>user_ctx</code> does not redirect that pointer. For per-port state, use callbacks that read their context or
+separate maps with separate pointers.</p>
+<p>The application must synchronize access when two interfaces share a context. Share <code>MbWriteGuard</code> as an
+immutable binding to the common write guard. Give each port its own adapter object if it contains <code>held</code>
+or <code>active</code>. These fields track one request.</p>
+<p>For shared data, use direct pointers to named fields and a common mutex that all producer tasks and
+Modbus handlers use. The context can point to existing data. The Slave interface does not require a
+separate copy. See <a href="en/02-integration-model.html#direct-data-access-under-a-mutex">direct access</a>.</p>
+<p><code>BUFFERED</code> does not copy <code>user_ctx</code> or redirect callbacks to temporary state. See
+<a href="en/write-policies.html">write policies</a> and <a href="en/02-integration-model.html">integration</a>.</p>
+<h2 id="mbvalue-and-callback-signatures"><code>MbValue</code> and callback signatures</h2>
+<p><code>MbValue</code> is a union with <code>bytes</code>, <code>u8/u16/u32/u64</code>, <code>i8/i16/i32/i64</code>, <code>f32</code>, <code>str</code> and
+application-defined members. The <code>bytes</code> array holds <code>MB_LONGEST_TYPE_BYTES</code> bytes. Alignment can make
+the union larger. Use the member corresponding to the descriptor’s data type.</p>
+<p>Getter:</p>
+<pre><code class="language-c">int getter(uint16_t base_addr,
+           uint16_t offset,
+           MbValue* out,
+           uint16_t word_count,
+           void* ctx);
+</code></pre>
+<p>Setter:</p>
+<pre><code class="language-c">int setter(uint16_t base_addr,
+           uint16_t offset,
+           const MbValue* in,
+           uint16_t word_count,
+           uint8_t is_validation_pass,
+           void* ctx);
+</code></pre>
+<p><code>base_addr</code> is the descriptor’s starting address. <code>offset</code> is the current element’s offset from it.
+<code>word_count</code> is the register count for one value being processed. <code>ctx</code> — <code>MbBase.user_ctx</code>. The current
+address is <code>base_addr + offset</code>. For a partial operation, the core can request the full value to
+preserve the portion outside the request.</p>
+<p>Zero indicates success. A nonzero result indicates an error. For a write, you can explicitly select
+<code>MB_SETTER_EXC_ILLEGAL_DATA_VALUE</code> (<code>0x03</code>) or <code>MB_SETTER_EXC_SLAVE_DEVICE_FAILURE</code> (<code>0x04</code>). See the
+<a href="en/06-configuration.html">configuration reference</a> for the settings that map other errors.</p>
+<p>Example of a read from an application context:</p>
+<pre><code class="language-c">static int read_limit(uint16_t base_addr,
+                      uint16_t offset,
+                      MbValue* out,
+                      uint16_t word_count,
+                      void* ctx)
+{
+    AppState* app = (AppState*)ctx;
+
+    (void)base_addr;
+    (void)offset;
+
+    if (!app || !out || word_count != 1) {
+        return MB_GETTER_ERROR;
+    }
+
+    out-&gt;u16 = app-&gt;limit;
+    return MB_GETTER_OK;
+}
+</code></pre>
+<h2 id="mixed-access">Mixed access</h2>
+<p>Read through a pointer and write through a setter:</p>
+<pre><code class="language-c">static uint16_t g_limit;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_limit, NULL, write_limit),
+};
+</code></pre>
+<p>Read through a getter and write through a pointer:</p>
+<pre><code class="language-c">static uint16_t g_cached_value;
+
+static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;g_cached_value, read_from_sensor, NULL),
+};
+</code></pre>
+<p>When supplied, a callback takes precedence in its direction. If a direction has neither a callback nor a
+pointer, that operation is unavailable. A writable pointer must refer to writable storage.</p>
+</main></div></body></html>

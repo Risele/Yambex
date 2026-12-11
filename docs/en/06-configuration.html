@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="configuration">Configuration</h1><details><summary>In this chapter</summary><ul><li><a href="#separate-master-settings">Separate Master settings</a></li><li><a href="#application-configuration-header">Application configuration header</a></li><li><a href="#switches-and-values">Switches and values</a></li><li><a href="#features">Features</a></li><li><a href="#parameters-with-values">Parameters with values</a></li><li><a href="#master-and-executor">Master and executor</a></li><li><a href="#choosing-a-write-policy">Choosing a write policy</a></li><li><a href="#size-and-storage">Size and storage</a></li><li><a href="#addresses-broadcast-writes-and-service-state">Addresses, broadcast writes and service state</a></li><li><a href="#table-and-value-validation">Table and value validation</a></li><li><a href="#checking-a-build-profile">Checking a build profile</a></li></ul></details>
+<p><a href="../ru/06-configuration.html">Русский</a></p>
+<p>Use one application configuration header for the whole build. Enable the features you need and rebuild
+the core and application together. Tables and types must fit the selected limits.</p>
+<h2 id="separate-master-settings">Separate Master settings</h2>
+<p>Select the device-specific header through <code>YAMBEX_MASTER_CONFIG_HEADER</code>. All translation units apply
+this header after <code>YAMBEX_PROJECT_CONFIG_HEADER</code>. <code>MB_MASTER_TABLE_IN_RAM</code> sets Master descriptor
+placement independently of <code>MB_TABLE_IN_RAM</code>.
+<a href="master-configuration.html">Master parameters, defaults and configuration example</a>.</p>
+<p>Enabling <code>MB_DISABLE_TABLE_VALIDATION</code> does not run <code>mbBuildMap</code> at compile time.
+<a href="technical/integration-boundaries.html#remaining-checks-with-mb_disable_table_validation">Checks that remain during preparation and binding</a>.</p>
+<h2 id="application-configuration-header">Application configuration header</h2>
+<pre><code class="language-c">#ifndef APP_YAMBEX_CONFIG_H
+#define APP_YAMBEX_CONFIG_H
+#include &lt;yambex_config.h&gt;
+
+#undef MB_LONGEST_TYPE_BYTES
+#define MB_LONGEST_TYPE_BYTES 12u
+#define MB_FEATURE_WRITE_GUARD
+
+#endif
+</code></pre>
+<p>Pass the path to this file to every C and C++ module through <code>YAMBEX_PROJECT_CONFIG_HEADER</code>, for
+example:</p>
+<pre><code class="language-text">-Iapplication -DYAMBEX_PROJECT_CONFIG_HEADER=app_yambex_config.h
+</code></pre>
+<p>Replace the <code>application</code> directory and header name with the paths used in your project. Select
+application types separately through <code>YAMBEX_USER_TYPES_HEADER</code>. Defining a macro only in <code>.ino</code>, <code>.c</code>
+or <code>.cpp</code> does not change a separately compiled core. See <a href="technical/abi-model.html">build compatibility</a>.</p>
+<h2 id="switches-and-values">Switches and values</h2>
+<p>Enable a switch with an empty <code>#define NAME</code> and disable it with <code>#undef NAME</code>. Do not use
+<code>#define NAME 0</code> or <code>1</code> for a feature switch. Sizes, error codes and policy settings take numeric
+values. You can keep a parameter in the common header when its parent feature is disabled. It has no
+effect in that configuration.</p>
+<!-- YAMBEX_CONFIG_OPTIONS_BEGIN -->
+<h2 id="features">Features</h2>
+<p>In this table, “on” means the library’s default configuration defines the macro. For <code>MB_DISABLE_*</code>
+macros, defining the macro disables the feature.</p>
+<div aria-labelledby="features" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Macro</th>
+<th scope="col">Default</th>
+<th scope="col">Purpose and requirements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_DISABLE_HOLDING_REGS</code></td>
+<td>Off</td>
+<td>Omits Holding Registers and FC3/6/16.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_INPUT_REGS</code></td>
+<td>Off</td>
+<td>Omits Input Registers and FC4.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COILS</code></td>
+<td>Off</td>
+<td>Omits Coils and FC1/5/15.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_DISCRETE_INPUTS</code></td>
+<td>Off</td>
+<td>Omits Discrete Inputs and FC2.</td>
+</tr>
+<tr>
+<td><code>MB_ENABLE_TCP</code></td>
+<td>Off</td>
+<td>Adds Modbus TCP. RTU remains available.</td>
+</tr>
+<tr>
+<td><code>MB_ENABLE_MB_OVER_TCP</code></td>
+<td>Off</td>
+<td>Reserved. Enabling this macro causes a compilation error.</td>
+</tr>
+<tr>
+<td><code>MB_CRC_LOOKUP_TABLE</code></td>
+<td>On</td>
+<td>Uses a table to calculate CRC. When disabled, uses a bitwise calculation.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_FRAME_READER</code></td>
+<td>Off</td>
+<td>Adds <code>mbProcessFrameFromReader(...)</code> for an external frame read callback.</td>
+</tr>
+<tr>
+<td><code>MB_SHARED_FRAME_BUFFER</code></td>
+<td>Off</td>
+<td>Permits the request and reply arrays to share a starting address. Incompatible with both buffer-clearing settings below.</td>
+</tr>
+<tr>
+<td><code>MB_CLEAR_INPUT_AFTER_PROCESS</code></td>
+<td>Off</td>
+<td>Clears the contiguous input buffer after processing. Incompatible with <code>MB_SHARED_FRAME_BUFFER</code>.</td>
+</tr>
+<tr>
+<td><code>MB_CLEAR_OUTPUT_AFTER_SEND</code></td>
+<td>Off</td>
+<td>Clears the output buffer before the next reply. Incompatible with <code>MB_SHARED_FRAME_BUFFER</code>.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_BROADCAST</code></td>
+<td>Off</td>
+<td>Disables processing of RTU address <code>0</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_BROADCAST_RANGES</code></td>
+<td>Off</td>
+<td>Limits broadcast writes to explicitly declared ranges.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_MULTI_ADDRESS</code></td>
+<td>Off</td>
+<td>Adds local RTU addresses. The TCP Unit Identifier is not filtered.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_SERVICE_STATE</code></td>
+<td>Off</td>
+<td>Adds service states that return <code>0x05</code> or <code>0x06</code> before accessing data.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_CUSTOM_FUNCTIONS</code></td>
+<td>Off</td>
+<td>Adds a custom function table. Built-in FC1–6/15/16 cannot be overridden.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_WRITE_GUARD</code></td>
+<td>Off</td>
+<td>Adds <code>MbWriteGuard</code>. Bind a guard object and supply atomic acquisition callbacks. A competing write request receives <code>0x06</code> when the guard is held.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_EXTERNAL_BUSY</code></td>
+<td>Off</td>
+<td>Adds <code>mbBindBusyFlag</code> and <code>mbBindBusyReader</code> to block writes or all requests externally with exception <code>0x06</code>. Independent of <code>MB_FEATURE_SERVICE_STATE</code>. It does not acquire a lock.</td>
+</tr>
+<tr>
+<td><code>MB_TABLE_IN_RAM</code></td>
+<td>Off</td>
+<td>Places table descriptors in RAM. Otherwise they use read-only storage.</td>
+</tr>
+<tr>
+<td><code>MB_USE_PACKED_TABLE</code></td>
+<td>On</td>
+<td>Uses a compact representation for descriptors and rules.</td>
+</tr>
+<tr>
+<td><code>MB_EXTENDED_DESCRIPTOR_ROWS</code></td>
+<td>Off</td>
+<td>Widens the descriptor length field.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_TABLE_VALIDATION</code></td>
+<td>Off</td>
+<td>Disables semantic table checks during map construction.</td>
+</tr>
+<tr>
+<td><code>MB_STATIC_MAP_ONLY</code></td>
+<td>Off</td>
+<td>Omits the builder. Supply a map that has already been checked. The optional <a href="technical/static-map-profile.html">C++11 method</a> checks it at compile time.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_VALUE_VALIDATION</code></td>
+<td>Off</td>
+<td>Omits write value validation. Do not supply value validation tables.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_RANGE</code></td>
+<td>Off</td>
+<td>Omits register range checks.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_LIST</code></td>
+<td>Off</td>
+<td>Omits list membership checks.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_MASK</code></td>
+<td>Off</td>
+<td>Omits bit-mask checks for registers.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_REG_VALIDATION_USER</code></td>
+<td>Off</td>
+<td>Omits custom register checks.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COIL_VALIDATION_VALUE</code></td>
+<td>Off</td>
+<td>Omits simple Coil validation callbacks.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COIL_VALIDATION_USER</code></td>
+<td>Off</td>
+<td>Omits Coil validation callbacks with extended context.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_COIL_VALIDATION_MASK</code></td>
+<td>Off</td>
+<td>Omits mask validation for Coils.</td>
+</tr>
+<tr>
+<td><code>MB_EXPECT_BIG_ENDIAN</code></td>
+<td>Off</td>
+<td>Expects the most significant byte first in CPU memory. Otherwise expects the least significant byte first.</td>
+</tr>
+<tr>
+<td><code>MB_8BIT_IN_HIGH_BYTE</code></td>
+<td>Off</td>
+<td>Places an 8-bit value in the high byte of a register. Otherwise uses the low byte.</td>
+</tr>
+<tr>
+<td><code>MB_STRING_SWAP_BYTES_IN_WORDS</code></td>
+<td>Off</td>
+<td>Swaps the two bytes of each string word.</td>
+</tr>
+<tr>
+<td><code>MB_LOG_ENABLE</code></td>
+<td>Off</td>
+<td>Enables logging. The application implements <code>MB_LogRecord(...)</code>.</td>
+</tr>
+<tr>
+<td><code>MB_LOG_COMPACT_NAMES</code></td>
+<td>Off</td>
+<td>Uses short log codes. See <a href="technical/compact-log-names.html">reference</a>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_STATS</code></td>
+<td>On</td>
+<td>Stores counters in <code>MbBase</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_STATS_PER_FC</code></td>
+<td>Off</td>
+<td>Adds per-function counters. Requires <code>MB_FEATURE_STATS</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_ACCESS_CONTROL</code></td>
+<td>On</td>
+<td>Provides independent read and write access levels.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_WRITE_IGNORE</code></td>
+<td>Off</td>
+<td>Skips denied writes without changing the affected data or returning an exception.</td>
+</tr>
+<tr>
+<td><code>MB_DISABLE_READ_ACCESS_SPECIFIER</code></td>
+<td>Off</td>
+<td>Omits the separate read level argument from rule macros.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_ACCESS_TIMEOUT</code></td>
+<td>On</td>
+<td>Enables access-level timers. Requires <code>MB_FEATURE_ACCESS_CONTROL</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_READ</code></td>
+<td>On when timers are enabled</td>
+<td>A successful read refreshes the read timer.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_TIMEOUT_AUTO_REFRESH_ON_WRITE</code></td>
+<td>On when timers are enabled</td>
+<td>A successful write refreshes the write timer.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_TIMEOUT_EXPIRE_STEP_DOWN</code></td>
+<td>Off</td>
+<td>On expiry, lowers the level by one step instead of resetting it to zero.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_HOLES</code></td>
+<td>On</td>
+<td>Permits gaps in the address map.</td>
+</tr>
+<tr>
+<td><code>MB_HOLES_WRITE_IGNORE</code></td>
+<td>Off</td>
+<td>Skips unmapped addresses on writes. Requires <code>MB_FEATURE_HOLES</code>.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_FULL_ACCESS_POLICY</code></td>
+<td>On</td>
+<td>Enables the <code>write_full</code> full-write flag.</td>
+</tr>
+<tr>
+<td><code>MB_FULL_WRITE_SKIP_PARTIAL</code></td>
+<td>Off</td>
+<td>Skips a partial write to a <code>write_full</code> item without returning an exception.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_REG_CALLBACKS</code></td>
+<td>On</td>
+<td>Enables register getters and setters.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_BIT_CALLBACKS</code></td>
+<td>On</td>
+<td>Enables bit getters and setters.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_REQUEST_HOOKS</code></td>
+<td>On</td>
+<td>Enables pre-request and post-request hooks.</td>
+</tr>
+<tr>
+<td><code>MB_FEATURE_POST_WRITE_HOOKS</code></td>
+<td>Off</td>
+<td>Enables range-based post-write handlers.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="parameters-with-values">Parameters with values</h2>
+<div aria-labelledby="parameters-with-values" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Purpose</th>
+<th scope="col">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_MAX_REGS_PER_REQ</code></td>
+<td>Registers per read request</td>
+<td><code>1..125</code>.</td>
+</tr>
+<tr>
+<td><code>MB_MAX_WRITE_REGS_PER_REQ</code></td>
+<td>Registers per FC16</td>
+<td><code>1..123</code>, up to <code>MB_MAX_REGS_PER_REQ</code>.</td>
+</tr>
+<tr>
+<td><code>MB_LONGEST_TYPE_BYTES</code></td>
+<td>Working size for one register value</td>
+<td>At least <code>2</code> and large enough for the largest value used. Default <code>8u</code>.</td>
+</tr>
+<tr>
+<td><code>MB_LONGEST_BIT_TYPE_BYTES</code></td>
+<td>Largest bit scalar</td>
+<td><code>1</code>, <code>2</code>, <code>4</code> or <code>8</code>. Default <code>8u</code>.</td>
+</tr>
+<tr>
+<td><code>MB_WRITE_POLICY</code></td>
+<td>Write policy</td>
+<td><code>MB_WRITE_POLICY_DIRECT</code> (default), <code>MB_WRITE_POLICY_PREVALIDATE</code> or <code>MB_WRITE_POLICY_BUFFERED</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ADDRESS_LIST_SIZE</code></td>
+<td>Number of additional RTU addresses</td>
+<td><code>1..32</code> when the address list is enabled.</td>
+</tr>
+<tr>
+<td><code>MB_LOG_LEVEL_MAX</code></td>
+<td>Log verbosity</td>
+<td><code>1..6</code> when logging is enabled.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_LEVEL_MAX</code></td>
+<td>Highest ordinary access level</td>
+<td><code>1..14</code>. <code>15</code> prohibits writes.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_LEVEL_TIMEOUT_COUNTERS</code></td>
+<td>Number of access-level duration entries</td>
+<td><code>1</code> through <code>MB_ACCESS_LEVEL_MAX + 1</code>. Higher levels can use the last duration.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_READ_EXC_CODE</code></td>
+<td>Read access denial</td>
+<td><code>0x02</code> or <code>0x03</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_WRITE_EXC_CODE</code></td>
+<td>Write access denial</td>
+<td><code>0x02</code> or <code>0x03</code>.</td>
+</tr>
+<tr>
+<td><code>MB_ACCESS_DENY_READ_CONST_WORD</code></td>
+<td>Substitute word for denied reads</td>
+<td>If undefined, a denied read returns an exception.</td>
+</tr>
+<tr>
+<td><code>MB_HOLES_READ_FILL_WORD</code></td>
+<td>Fill word for reads across gaps</td>
+<td>Used with <code>MB_FEATURE_HOLES</code>.</td>
+</tr>
+<tr>
+<td><code>MB_SETTER_VALIDATION_ERROR_CODE</code></td>
+<td>Unspecified setter or validation error</td>
+<td><code>0x03</code> or <code>0x04</code>. Default <code>0x03</code>.</td>
+</tr>
+<tr>
+<td><code>MB_GETTER_ERROR_EXC_CODE</code></td>
+<td>Getter failure</td>
+<td><code>0x03</code> or <code>0x04</code>. Default <code>0x04</code>.</td>
+</tr>
+<tr>
+<td><code>MB_POST_HANDLERS_MAX</code></td>
+<td>Number of post-write handlers</td>
+<td><code>1..64</code>. Default <code>8u</code>.</td>
+</tr>
+<tr>
+<td><code>MB_STRING_PAD_CHAR</code></td>
+<td>Padding for string reads</td>
+<td>One byte. Default <code>0x00</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MB_ACCESS_TIMEOUT_INFINITE</code> is a public constant with value <code>0u</code>. Do not redefine it.</p>
+<h3 id="byte-order-aliases">Byte-order aliases</h3>
+<p>Explicitly suffixed names retain their meanings. Redefine short names in the common header only within
+the corresponding underlying type.</p>
+<div aria-labelledby="parameters-with-values" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Default</th>
+<th scope="col">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MB_TYPE_UINT32</code></td>
+<td><code>MB_TYPE_UINT32_ABCD</code></td>
+<td><code>MB_TYPE_UINT32_ABCD</code>, <code>MB_TYPE_UINT32_BADC</code>, <code>MB_TYPE_UINT32_CDAB</code>, <code>MB_TYPE_UINT32_DCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_INT32</code></td>
+<td><code>MB_TYPE_INT32_ABCD</code></td>
+<td><code>MB_TYPE_INT32_ABCD</code>, <code>MB_TYPE_INT32_BADC</code>, <code>MB_TYPE_INT32_CDAB</code>, <code>MB_TYPE_INT32_DCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_FLOAT</code></td>
+<td><code>MB_TYPE_FLOAT_ABCD</code></td>
+<td><code>MB_TYPE_FLOAT_ABCD</code>, <code>MB_TYPE_FLOAT_BADC</code>, <code>MB_TYPE_FLOAT_CDAB</code>, <code>MB_TYPE_FLOAT_DCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_UINT64</code></td>
+<td><code>MB_TYPE_UINT64_ABCDEFGH</code></td>
+<td><code>MB_TYPE_UINT64_ABCDEFGH</code>, <code>MB_TYPE_UINT64_BADCFEHG</code>, <code>MB_TYPE_UINT64_GHEFCDAB</code>, <code>MB_TYPE_UINT64_HGFEDCBA</code></td>
+</tr>
+<tr>
+<td><code>MB_TYPE_INT64</code></td>
+<td><code>MB_TYPE_INT64_ABCDEFGH</code></td>
+<td><code>MB_TYPE_INT64_ABCDEFGH</code>, <code>MB_TYPE_INT64_BADCFEHG</code>, <code>MB_TYPE_INT64_GHEFCDAB</code>, <code>MB_TYPE_INT64_HGFEDCBA</code></td>
+</tr>
+</tbody>
+</table></div>
+<!-- YAMBEX_CONFIG_OPTIONS_END -->
+<h2 id="master-and-executor">Master and executor</h2>
+<p>In the common configuration, <code>MB_FEATURE_EXECUTOR</code> enables the queue executor.
+<code>MB_FEATURE_EXECUTOR_FREERTOS</code> enables the static FreeRTOS queue adapter and requires the executor. Both
+switches are off by default. <a href="master-executor.html">Connecting the queue</a>.</p>
+<p>See <a href="master-configuration.html">Master configuration</a> for <code>YAMBEX_MASTER_CONFIG_HEADER</code>,
+<code>MB_FEATURE_MASTER</code>, <code>MB_MASTER_TABLE_IN_RAM</code> and additional module settings.</p>
+<h2 id="choosing-a-write-policy">Choosing a write policy</h2>
+<p><code>MB_WRITE_POLICY</code> specifies the write order within one request. For <code>MB_WRITE_POLICY_BUFFERED</code>,
+<code>MB_WRITE_TRANSACTION_COIL_WINDOW_BYTES</code> sets the Coil buffer capacity in bytes (246–65535). See the
+<a href="write-policies.html">write policy guide</a> for capacity calculations, the default and data state on
+failure.</p>
+<h2 id="size-and-storage">Size and storage</h2>
+<p>For a scalar array, size working storage for one element. A string or application value must fit
+entirely in <code>MB_LONGEST_TYPE_BYTES</code>, including its native representation. Map validation rejects a type
+that is too wide. Disabling validation does not make that type valid.</p>
+<p><code>MB_TABLE_IN_RAM</code> controls table descriptors. It does not move the data referenced by their pointers. By
+default, Slave table descriptors are read-only. On AVR, the library uses <code>PROGMEM</code> and <code>MB_TABLE_READ</code>.
+Store writable values in writable memory. <code>MB_USE_PACKED_TABLE</code> packs descriptor fields. The actual
+savings depend on alignment and the target build.</p>
+<p>Size the <code>mbInit(...)</code> reply buffer for the device’s replies, up to 256 bytes for RTU or 260 for TCP.
+Initialization accepts a minimum of 12 bytes. A shared request/reply buffer requires
+<code>MB_SHARED_FRAME_BUFFER</code> and both clear options disabled. Partial overlap is always invalid.</p>
+<h2 id="addresses-broadcast-writes-and-service-state">Addresses, broadcast writes and service state</h2>
+<p>Set the RTU address with <code>mbInit(...)</code> or <code>mbSetAddress(...)</code> in the range <code>1..247</code>. A zero in an
+additional-address slot means the slot is unused. Duplicate addresses are rejected. The core accepts a
+TCP Unit Identifier without applying this filter.</p>
+<p>With <code>MB_FEATURE_BROADCAST_RANGES</code>, a broadcast write must lie entirely within the ranges permitted by
+<code>MbBroadcastRegRule</code> / <code>MbBroadcastBitRule</code>. If an area has no such table, broadcast writes to that area
+are prohibited. The core sends no reply to RTU address <code>0</code>, including on failure.</p>
+<p><code>MB_FEATURE_SERVICE_STATE</code> adds <code>MB_SERVICE_STATE_NORMAL</code>, <code>MB_SERVICE_STATE_BUSY</code> and
+<code>MB_SERVICE_STATE_ACKNOWLEDGE</code>. Set the state with <code>mbSetServiceState(...)</code>. The core checks it after
+write admission and the pre-request hook, before data access.</p>
+<h2 id="table-and-value-validation">Table and value validation</h2>
+<p><code>MB_DISABLE_TABLE_VALIDATION</code> disables semantic map validation during construction. Other settings
+control write value checks. Do not retain disabled rule types in an active map. With table validation
+enabled, the builder rejects the map. With it disabled, encountering an unsupported rule rejects the
+write. With <code>MB_DISABLE_VALUE_VALIDATION</code>, do not supply value validation tables.</p>
+<p>If register or bit callbacks are disabled, the corresponding callback descriptor forms do not compile.
+Direct pointers remain available. Disabling a category removes its function codes. The descriptor macros
+remain available so that profiles can share map source.</p>
+<h2 id="checking-a-build-profile">Checking a build profile</h2>
+<p>Check that all modules use the same settings, that types fit and that the map is valid. Then measure the
+size of the complete application on the target. Check project options and the linker map for the
+selected platform. <a href="../../examples/profiles/index.en.html">Profile examples</a>.</p>
+</main></div></body></html>

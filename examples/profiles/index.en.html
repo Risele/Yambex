@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration profile examples · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="configuration-profile-examples">Configuration profile examples</h1>
+<p><a href="index.html">Русский</a></p>
+<p>Use these headers as starting points. Check each profile against the device map and integration
+requirements.</p>
+<div aria-labelledby="configuration-profile-examples" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">File</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nano_min.h</code></td>
+<td>RTU, Holding Registers and register callbacks, with reduced diagnostics, access features and bit support.</td>
+</tr>
+<tr>
+<td><code>stm32_balanced.h</code></td>
+<td>RTU, counters, access control, callbacks and reads from an external buffer.</td>
+</tr>
+<tr>
+<td><code>diagnostic_full.h</code></td>
+<td>Detailed logging, per-function counters and additional diagnostics.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check the header for the exact feature set. Choose one profile for the entire C and C++ build:</p>
+<pre><code class="language-text">-Iexamples/profiles -DYAMBEX_PROJECT_CONFIG_HEADER=nano_min.h
+</code></pre>
+<p>The header first includes <code>&lt;yambex_config.h&gt;</code>, then overrides settings with <code>#undef</code> / <code>#define</code>.
+Rebuild all modules after a change. The application supplies text log formatting. Enabling
+<code>MB_LOG_ENABLE</code> requires an implementation of <code>MB_LogRecord(...)</code>.</p>
+<p>Choose <code>MB_FEATURE_WRITE_GUARD</code> and <code>MB_SHARED_FRAME_BUFFER</code> to suit the device design. Shared-buffer
+mode is incompatible at compile time with <code>MB_CLEAR_INPUT_AFTER_PROCESS</code> and
+<code>MB_CLEAR_OUTPUT_AFTER_SEND</code>. The write guard needs an object binding and atomic acquisition callbacks
+as well as the feature macro.</p>
+<p><a href="../../docs/en/06-configuration.html">Configuration</a>,
+<a href="../../docs/en/technical/memory-and-flash.html">device memory accounting</a>.</p>
+</main></div></body></html>

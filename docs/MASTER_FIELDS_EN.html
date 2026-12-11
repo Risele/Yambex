@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing fields from one Master reply · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="publishing-fields-from-one-master-reply">Publishing fields from one Master reply</h1><details><summary>In this chapter</summary><ul><li><a href="#minimal-configuration">Minimal configuration</a></li><li><a href="#processing-one-reply">Processing one reply</a></li><li><a href="#lock-selection-and-version-consistency">Lock selection and version consistency</a></li><li><a href="#publish-hook">Publish hook</a></li><li><a href="#independent-type-list">Independent type list</a></li><li><a href="#static-group-plan">Static group plan</a></li></ul></details>
+<p><a href="MASTER_FIELDS_RU.html">Русский</a></p>
+<p>For one standard request that you have already prepared, enable <code>MB_FEATURE_MASTER_FIELDS</code>. It uses
+<code>MbMasterField</code> to validate and publish the reply without running a request group. For a sequence of
+requests, enable <code>MB_FEATURE_MASTER_GROUPS</code>. It automatically enables the same field processing. Both
+paths use the same conversions.</p>
+<p>Start with <a href="../examples/13_master_fields/index.en.html">example 13</a>. See the
+<a href="MASTER_GUIDE_EN.html">Master guide</a> for transport requirements and operation ownership.</p>
+<h2 id="minimal-configuration">Minimal configuration</h2>
+<p>Include <code>yambex_master_fields.h</code> and compile <code>mb_master.c</code>. For RTU, also compile <code>mb_crc.c</code>. Compile
+<code>mb_master_groups.c</code> for field processing. With groups disabled, this module omits
+<code>mbMasterGroupPrepare</code>, <code>MbMasterGroupRun</code> and the code that runs a sequence of requests.</p>
+<pre><code class="language-c">#include &lt;yambex_master_config.h&gt;
+#define MB_FEATURE_MASTER
+#define MB_FEATURE_MASTER_RTU
+#define MB_FEATURE_MASTER_FIELDS
+#define MB_FEATURE_MASTER_ACCESS_BINDING
+#define MB_FEATURE_MASTER_PUBLISH_HOOK
+#define YAMBEX_MASTER_TYPES(X) X(MB_TYPE_INT16)
+</code></pre>
+<p>Place these definitions in <code>YAMBEX_MASTER_CONFIG_HEADER</code>. Disable unused FC individually with
+<code>MB_MASTER_DISABLE_FCxx</code>. Omit <code>YAMBEX_MASTER_TYPES</code> to enable all types. Use the same configuration for
+all C and C++ translation units. An empty definition enables a feature. Setting it to <code>=0</code> causes a
+compilation error. Rebuild all translation units after changing the configuration.</p>
+<h2 id="processing-one-reply">Processing one reply</h2>
+<ol>
+<li>Declare the table with <code>MB_MASTER_TABLE(MbMasterField, fields)</code>. Use <code>MREG</code>, <code>MREG_MEMBER</code>,
+<code>MREG_HANDLER</code>, <code>MBIT</code> and the repetition macros.</li>
+<li>Call <code>mbMasterFieldsCheck</code> before starting transmission. Pass the FC, start address, quantity, device
+and a pointer to receive the required workspace size. This check does not read application values.
+The fields must cover the request in order. Use <code>MREG_SKIP</code> for permitted gaps.</li>
+<li>Zero-initialize <code>MbMasterFieldRun</code>. Set the optional lock, publication hook and notification
+callback. Start the request with <code>mbMasterStart</code> or <code>mbMasterStartPdu</code>, then attach the fields with
+<code>mbMasterFieldsBegin</code>. Check the return value before handing TX to the transport. If attachment
+fails, the owner cancels the operation that the core accepted and releases its result. Do not forward
+the request automatically after this failure.</li>
+<li>The owner services the transport, clock and core. <code>mbMasterFieldsPoll</code> retrieves the result of the
+accepted operation by its operation number. It does not accept a caller-supplied <code>MbMasterResult</code>.
+Give the operation one result consumer.</li>
+<li>The decoder converts the entire successful reply into the workspace. It checks all fields before
+changing application data. It then releases the core result.</li>
+<li>To publish, it briefly acquires the selected lock, checks the version, applies all fields, calls the
+metadata hook and releases the lock. It then calls <code>published</code> to notify the application. Calling
+<code>Poll</code> again does not reapply the reply.</li>
+</ol>
+<p>The single-reply API supports FC01–04. A group write uses the same field catalog and builds each frame
+while holding the lock for its source data. The application must decode replies to custom FC.</p>
+<p><code>MB_FIELDS_WAITING</code> means that the run is waiting for a result or for the lock. If the lock is busy, the
+function returns without waiting or generating Modbus exception <code>06</code>. With <code>MB_FIELDS_DECODE_ERROR</code>,
+previously published data retain their values even if the last field failed to decode. <code>MB_FIELDS_STALE</code>
+indicates a version mismatch or loss of ownership of the core operation. For <code>MB_FIELDS_REMOTE_ERROR</code>,
+the outcome and exception code are available in <code>run.outcome</code> and <code>run.exception</code>. Read these fields
+after receiving a result. They describe the last result received.</p>
+<p><code>mbMasterFieldsCancel</code> cancels only publication. While the result is pending, the owner must separately
+cancel, finish and release the core operation. The receive buffer is available for reuse after
+conversion. To bound the wait for the lock, the owner sets a deadline and cancels publication when it
+expires.</p>
+<p>One owner services the context sequentially. Field, locking and notification callbacks must not re-enter
+it. Use the device’s synchronization mechanism to forward cancellation requests from another thread to
+the owner. Keep the workspace, device, table, callback contexts and destinations valid until publication
+completes or is cancelled. The workspace must not overlap TX/RX, the destinations or any other active
+workspace. Keep tables and pointers unchanged during the operation, including when
+<code>MB_MASTER_TABLE_IN_RAM</code> is enabled.</p>
+<h2 id="lock-selection-and-version-consistency">Lock selection and version consistency</h2>
+<p>Without a separate binding, the run uses <code>MbMasterDevice.try_lock</code>, <code>unlock</code>, <code>ctx</code> and <code>version</code>. With
+<code>MB_FEATURE_MASTER_ACCESS_BINDING</code> enabled, the <code>run.access</code> fields in <code>MbMasterFieldRun</code> and
+<code>MbMasterGroupRun</code> accept an <code>MbMasterAccessBinding</code>:</p>
+<pre><code class="language-c">static const MbMasterAccessBinding measurements = {
+    TryMeasurements, UnlockMeasurements, &amp;measurementGuard, &amp;measurementVersion
+};
+/* Before Begin: */
+run.access = &amp;measurements;
+</code></pre>
+<p>Supply both lock callbacks or omit both. Attachment fails if only one callback is present. The lock
+context is separate from <code>device.ctx</code>, which is still passed to the value callbacks. Keep the binding
+and its contents unchanged until the run finishes. <code>NULL</code> selects the device’s lock.</p>
+<p>The run reads the version <strong>from the selected binding</strong>. <code>access.version=NULL</code> disables version checking
+for this binding. The binding does not inherit the device’s version. Use this setting only if the
+configuration is guaranteed to remain unchanged. If measurements and parameters use different mutexes,
+neither mutex protects a common version counter from writers using the other mutex. Provide a consistent
+scheme, such as a separate version counter for each area, updated under that area’s lock.</p>
+<p>For reads, the run acquires the lock only when publishing data. Conversion and <code>check</code> run outside the
+lock. Protect any settings they read or make those settings immutable. Checking the version later does
+not prevent a race when reading settings. For writes, the lock covers construction of one TX frame,
+including <code>get</code> and <code>check</code>. The run releases the lock before UART/TCP activity and between group
+requests.</p>
+<p>If several mutexes are needed, acquire them in a fixed order. On failure, release every mutex already
+acquired. If the acquire callback returns <code>false</code>, the library does not call <code>unlock</code>. Data producers
+and consumers must follow the same locking rules. The owner or the group deadline limits the wait for
+the lock.</p>
+<h2 id="publish-hook">Publish hook</h2>
+<p>With <code>MB_FEATURE_MASTER_PUBLISH_HOOK</code> enabled, set <code>run.publish_hook</code> and <code>run.publish_ctx</code>. The hook
+receives <code>MbMasterPublication</code>. It reports the table, starting index, entry count, applied field count,
+FC, path, operation number, connection generation, expected version and reply completion time.</p>
+<p>The order is fixed: acquire the lock, check the version, apply all fields, call <code>publish_hook</code>, release
+the lock, then call <code>published</code>. The hook does not run after a conversion error, cancellation or stale
+version. The hook cannot report failure. It must not wait for peripherals or acquire the same lock
+again.</p>
+<p>In <code>MB_GROUP_PUBLISH_RESPONSE</code> mode, the range covers only the current part. In
+<code>MB_GROUP_PUBLISH_COMPLETE</code> mode, the range covers the entire group. The operation number and timestamp
+refer to the last reply. <code>count</code> includes explicit gaps. <code>applied</code> excludes them. Reply completion time
+is separate from the time of the physical measurement. The information pointer is valid only during the
+call. On AVR, use <code>MB_MASTER_TABLE_READ</code> to read the descriptors even if the publication information
+resides in RAM.</p>
+<h2 id="independent-type-list">Independent type list</h2>
+<p><code>YAMBEX_MASTER_TYPES(X)</code> contains exact <code>MB_TYPE_*</code> identifiers or macros that expand to them. The
+Master dispatch code includes only the listed types. FC further limits which reads and writes are
+available. Numeric identifiers, the shared <code>MbValue</code> and Slave conversions remain unchanged. Select user
+types from the common <code>YAMBEX_USER_TYPES</code> catalog. Each type retains separate conversion functions for
+the two directions.</p>
+<p><code>MREG*</code> macros reject a disabled numeric type at compile time. For a descriptor built manually at run
+time, preparation rejects the disabled type before transmission. Bit fields and <code>MREG_BYTES</code> are
+independent of the numeric type list. A byte range has an explicit capacity. A numeric type cannot
+describe an arbitrary variable-length string. Native object size and register count are checked
+separately.</p>
+<h2 id="static-group-plan">Static group plan</h2>
+<p>For multiple requests, use the <a href="en/master-groups.html#static-group-plan">request groups chapter</a> to choose
+how to prepare the parts and when to publish their data.</p>
+</main></div></body></html>

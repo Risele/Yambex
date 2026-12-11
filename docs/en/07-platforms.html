@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platforms · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="platforms">Platforms</h1><details><summary>In this chapter</summary><ul><li><a href="#desktop">Desktop</a></li><li><a href="#arduino-avr">Arduino AVR</a></li><li><a href="#arduino-stm32">Arduino STM32</a></li><li><a href="#stm32-without-arduino">STM32 without Arduino</a></li><li><a href="#example-coverage">Example coverage</a></li></ul></details>
+<p><a href="../ru/07-platforms.html">Русский</a></p>
+<p>The tables and API are the same on all platforms. Build settings, static table placement, drivers and
+synchronization depend on the platform. The presence of example source code does not establish that a
+specific board has been tested.</p>
+<h2 id="desktop">Desktop</h2>
+<p>Use a computer to check maps, conversions and protocol errors. The examples generate requests and check
+replies without a UART. Start with <a href="../../examples/01_minimal_registers/index.en.html">example 01</a>. The
+example build commands use <code>\</code> for line continuation in Bash, for example under MSYS2 or WSL. PowerShell
+uses different syntax.</p>
+<h2 id="arduino-avr">Arduino AVR</h2>
+<p>Include <code>yambex.h</code> in the Slave program. The Arduino build compiles library files with the <code>.c</code>
+extension. Apply configuration options to the entire C/C++ build. A macro defined in one <code>.ino</code> has no
+effect on a separately compiled core.</p>
+<p>By default, <code>MB_TABLE_PRE</code> and <code>MB_TABLE_POST</code> place Slave table descriptors in flash memory. On AVR, do
+not read these descriptors as ordinary RAM. Store writable data in writable memory. Size <code>MbValue</code>, the
+buffers and the <code>BUFFERED</code> window for the device.</p>
+<p>The examples use NeoSWSerial. Check the source of each example for pins and baud rate. Install the
+transport library before building. When porting, check the available UART features, interrupt handling
+and buffer use.</p>
+<p>Choose Master descriptor storage independently with <code>MB_MASTER_TABLE_IN_RAM</code> and <code>MB_MASTER_TABLE</code>. See
+the <a href="../MASTER_GUIDE_EN.html#separate-configuration-and-descriptor-storage">Master guide</a>. For both AVR
+mechanisms that use <code>memcpy_P</code>, place descriptors within the first 64 KiB of flash. A desktop check
+cannot verify the actual AVR memory layout.</p>
+<h2 id="arduino-stm32">Arduino STM32</h2>
+<p>Select the board support package and UART option. Board settings, pin assignments, programming method
+and memory sizes depend on the model. Running a map example does not validate the RS-485 or USB CDC
+configuration.</p>
+<h2 id="stm32-without-arduino">STM32 without Arduino</h2>
+<p>The <code>STM32_bare_metal</code> files are integration templates. The application configures clocks, GPIO, UART,
+DMA, interrupts and RS-485 direction. It detects the end of each RTU frame and submits the frame to the
+core. Calculate the gap time and buffer sizes for the selected baud rate and supported requests.</p>
+<p>Do not process frames concurrently from an interrupt and the main task using the same <code>MbBase</code>.
+Coordinate reply transmission by DMA with reuse of the reply buffer. Give each interface its own
+<code>MbBase</code>. If two interfaces write shared data, use one <code>MbWriteGuard</code>.</p>
+<h2 id="example-coverage">Example coverage</h2>
+<div aria-labelledby="example-coverage" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Topics</th>
+<th scope="col">Desktop</th>
+<th scope="col">Arduino AVR</th>
+<th scope="col">Arduino STM32</th>
+<th scope="col">STM32 without Arduino</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01</code>–<code>07</code></td>
+<td>Source available</td>
+<td>Source available</td>
+<td>Source available</td>
+<td>Template available</td>
+</tr>
+<tr>
+<td><code>08</code></td>
+<td>Source available</td>
+<td>No example listed</td>
+<td>No example listed</td>
+<td>No example listed</td>
+</tr>
+</tbody>
+</table></div>
+<p>For each platform, select an <a href="../../examples/index.en.html">example by task</a>. On the board, check frame
+boundaries, RS-485 direction control and buffer lifetime through DMA completion. For TCP, check handling
+of unconsumed stream bytes and connection loss.</p>
+<p><a href="09-rtu-stream-check.html">RTU integration</a> · <a href="tcp-integration.html">TCP integration</a></p>
+</main></div></body></html>
