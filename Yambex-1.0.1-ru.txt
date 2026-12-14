@@ -1,33 +1,136 @@
 ========================================================================
 README.md
 
-# Yambex 1.0.0
+# Yambex
 
-Yambex — библиотека Modbus для встраиваемых систем на C. В роли Slave она связывает регистры и биты с полями приложения. В роли Master формирует запросы, проверяет ответы и сообщает приложению результат. Роли можно использовать отдельно или вместе. Обе работают с Modbus RTU и Modbus TCP. UART, сокеты, часы и синхронизацию предоставляет прошивка.
+**Yet Another Modbus (Extended)** — библиотека Modbus RTU и Modbus TCP на языке C для встраиваемых систем.
 
-| Что вы хотите сделать | Куда перейти |
+[Slave](README.md#slave) и [Master](README.md#master) работают независимо. Обе роли поддерживают RTU и TCP. В прошивку можно включить одну роль или обе. Выделение памяти — статическое. Каждой независимой линии нужны отдельный экземпляр и буферы.
+
+Yambex формирует запросы и ответы, проверяет и обрабатывает кадры Modbus. Приложение само принимает и отправляет данные через последовательный порт или TCP-сокет.
+
+[Примеры](examples/README.md) · [Руководство](docs/README.md) · [Подключение и API](README.md#подключение-и-api) · [Расход памяти и испытания](docs/ru/technical/measurements.md)
+
+## Slave
+
+- **[Карта данных](docs/ru/03-register-model.md).** Доступ по указателям или через функции обратного вызова (callback).
+- **[Массивы и структуры](docs/ru/03-register-model.md#поля-массива-структур).** В карту можно включить массив или его часть, поля вложенных структур и массивы внутри них. Одноимённые поля массива структур можно разместить в соседних регистрах независимо от расположения полей в памяти.
+- **[Типы данных](docs/ru/04-data-types-and-callbacks.md).** Целые числа, числа с плавающей точкой, строки, битовые поля и пользовательские типы. Порядок байтов на шине настраивается. Для 32-битных значений доступны `ABCD`, `BADC`, `CDAB` и `DCBA`.
+- **[Уровни доступа](docs/ru/05-access-and-validation.md).** Для чтения и записи можно задать разные уровни и сроки их действия. Приложение может изменить уровень по любому событию, например при повороте сервисного ключа или после [ввода кода](examples/03_access_control/README.md). Предусмотрены режим «только чтение» (`RO`) и встроенные коды отказа `0x02` и `0x03`.
+- **[Валидаторы](docs/ru/05-access-and-validation.md).** Проверка значений по диапазону, списку, битовой маске или правилу приложения.
+- **[Обработчики после записи (Post-write)](docs/ru/08-post-write-handlers.md).** После попытки отправить ответ библиотека передаёт обработчику результат записи. Например, при успешной записи обработчик устанавливает флаг, а основной цикл по этому флагу сохраняет настройки во флеш-памяти.
+- **[Несколько адресов RTU](docs/ru/slave-api.md).** Один экземпляр обслуживает основной адрес и до 32 дополнительных адресов.
+- **[Доступ к данным запроса и ответа](docs/ru/slave-api.md).** Функции обратного вызова могут читать биты и регистры из запроса и записывать их в ответ через API библиотеки.
+- **[Непрямой доступ к входному буферу](docs/ru/technical/protocol-pipeline.md).** Библиотека читает готовый кадр по смещению через функцию приложения. Кадр может находиться в кольцевом буфере или буфере DMA.
+- **[Расчёт CRC на лету](docs/ru/09-rtu-stream-check.md).** Контрольную сумму кадра RTU можно вычислять по мере поступления байтов.
+
+### Поддерживаемые коды функций (FC)
+
+| Область данных | Коды функций и операции |
 | --- | --- |
-| Выбрать роль и понять адресацию | [Как устроен обмен](docs/ru/00-overview.md) |
-| Открыть переменную устройства для чтения и записи | [Первый ответ Slave](docs/ru/01-quick-start.md) |
-| Прочитать регистры другого прибора | [Первый запрос Master](docs/ru/01-master-quick-start.md) |
-| Найти главу, параметр или код исключения | [Оглавление документации](docs/README.md) |
+| Coils | FC01 — чтение, FC05 — запись одного бита, FC15 — запись группы битов |
+| Discrete Inputs | FC02 — чтение |
+| Holding Registers | FC03 — чтение, FC06 — запись одного регистра, FC16 — запись группы регистров |
+| Input Registers | FC04 — чтение |
+| [Дополнительные команды](docs/ru/11-custom-function-codes.md) | Собственные коды функций, например [FC65](examples/09_custom_function_codes/README.md) |
 
-## Что входит в комплект
+### Как выбрать режим записи
 
-Чтобы читать руководство в браузере, распакуйте архив целиком и откройте `index.html` в корне комплекта. Чтобы читать полное русское руководство в текстовом редакторе, откройте `Yambex-1.0.0-ru.txt`.
+Один запрос FC15 или FC16 может изменить несколько значений. При сборке выберите [режим записи](docs/ru/write-policies.md) с учётом способа доступа к данным и того, допустима ли частичная запись.
 
-В полном архиве библиотеки есть справочник для языковых моделей. Откройте `llms.txt` в корне архива, выберите тему и приложите её к вопросу в ChatGPT или локальном Qwen. Для Codex и Claude Code откройте распакованный каталог как проект.
+| Режим | Когда использовать | Что произойдёт при ошибке |
+| --- | --- | --- |
+| `PREVALIDATE` | Рекомендуется для записи через функции обратного вызова. Сначала библиотека проверяет все значения. | Если проверка не пройдена, запись не начинается. При ошибке применения уже внесённые изменения сохраняются. |
+| `BUFFERED` | Рекомендуется для полей с прямым доступом. Буфер должен вмещать весь запрос. | Если подготовить весь запрос не удалось, прямые поля сохраняют прежние значения. |
+| `DIRECT` | Самый простой режим. Подходит, если допустима частичная запись. | Отката нет. Уже записанные значения сохраняются. |
 
-Исходники и публичные заголовки находятся в `src/`. Точка входа Slave — [yambex.h](src/yambex.h), Master — [yambex_master.h](src/yambex_master.h). В `docs/` находятся руководства и справочники. В `examples/` находятся программы для компьютера и заготовки для прошивки. Файлы `library.properties` и `keywords.txt` используются в среде Arduino.
+Режим действует в пределах одного запроса. За откат действий функций обратного вызова отвечает приложение. Ошибка отправки ответа не отменяет запись.
 
-Публичные заголовки пригодны для C99 и C++. Ядро работает с памятью приложения без динамического выделения. Встроены FC01, FC02, FC03, FC04, FC05, FC06, FC15 и FC16. Диапазоны, ограничения конфигурации и правила добавления команд приведены в [спецификации](docs/SPECIFICATION.md).
+### Пример — массив структур
 
-[Примеры по задачам](examples/README.md) · [Лицензия MIT](LICENSE)
+В [примере 15](examples/15_channel_map/main.c) структура `Channel` описывает один канал. Массив `device.ch` хранит данные трёх каналов. Ниже приведены объявление массива и две таблицы карты Modbus.
+
+```c
+#define NCH 3
+typedef struct {
+    uint16_t status;
+    float value;
+    uint8_t enabled, alarm;
+    struct { float limit[2]; uint16_t delay; } config;
+} Channel;
+
+static struct {
+    uint16_t mode;
+    uint16_t offsets[NCH];
+    Channel ch[NCH];
+} device;
+
+static MB_TABLE(MbInputRegItem, inputs) = {
+    IREG_FIELD_A(0, MB_TYPE_UINT16, device.ch, status, NCH),
+    IREG_FIELD_A(3, MB_TYPE_FLOAT, device.ch, value, NCH),
+};
+static MB_TABLE(MbHoldingRegItem, settings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &device.mode),
+    HREG_A(1, MB_TYPE_UINT16, device.offsets, NCH),
+    HREG_FIELD_A_F(4, MB_TYPE_FLOAT, device.ch, config.limit[0], NCH, 1),
+    HREG_FIELD_A_F(10, MB_TYPE_FLOAT, device.ch, config.limit[1], NCH, 1),
+    HREG_FIELD_A_FROM(16, MB_TYPE_UINT16, device.ch, config.delay, 1, 2),
+};
+```
+
+Один запрос FC04 читает регистры 3–8 и возвращает три значения `value` подряд. В Holding Registers адреса 4–9 соответствуют первому порогу `config.limit[0]` каждого канала, а адреса 10–15 — второму. По адресам 16 и 17 доступны только задержки второго и третьего каналов.
+
+## Master
+
+- **[Одиночные запросы](docs/ru/master-api.md).** Чтение и запись по RTU и TCP с проверкой ответа и контролем времени ожидания.
+- **[Запись ответа в структуру](docs/MASTER_FIELDS_RU.md).** Полученные значения можно поместить непосредственно в поля приложения.
+- **[Профили приборов и группы запросов](docs/ru/master-groups.md).** Один профиль подходит для нескольких приборов одной модели. Данные можно обновлять после каждого ответа или после получения всей группы.
+- **[Очередь заданий](docs/ru/master-executor.md) и [периодический опрос](docs/ru/master-poll.md).** Задания на одной линии выполняются последовательно. Для каждого задания можно задать свой период.
+- **[Поиск устройств](docs/ru/master-discovery.md).** Master опрашивает заданный диапазон адресов по профилям приборов.
+
+### Пример — два датчика одной модели
+
+В [примере 11](examples/11_master_integration/main.c) регистр 0 содержит измеренное значение, а регистр 1 — состояние датчика.
+
+```c
+typedef struct { uint16_t value, status; } SensorData;
+
+static MB_MASTER_TABLE(MbMasterField, fields) = {
+    MREG_MEMBER(0, MB_TYPE_UINT16, SensorData, value),
+    MREG_MEMBER(1, MB_TYPE_UINT16, SensorData, status)
+};
+```
+
+У датчиков общее описание полей. У каждого датчика свой экземпляр `SensorData`.
+
+## Подключение и API
+
+| Роль | Заголовочный файл | Первый обмен | Справочник |
+| --- | --- | --- | --- |
+| Slave | [yambex.h](src/yambex.h) | [Ответ на запрос](docs/ru/01-quick-start.md) | [API Slave](docs/ru/slave-api.md) |
+| Master | [yambex_master.h](src/yambex_master.h) | [Чтение регистров](docs/ru/01-master-quick-start.md) | [API Master](docs/ru/master-api.md) |
+
+- **[Настройка при сборке](docs/ru/06-configuration.md).** Можно отключить ненужные области данных, проверки, статистику и журналирование. Такая гибкость требует знакомства со встроенным [макро-API](docs/ru/technical/macro-dispatch.md). Он используется для настройки библиотеки и описания карт.
+- **[Modbus RTU](docs/ru/09-rtu-stream-check.md).** Приложение определяет границы кадра. Обработчик Slave получает полный кадр и не собирает его из фрагментов. [Master](docs/MASTER_GUIDE_RU.md) может принимать ответ RTU частями.
+- **[Modbus TCP](docs/ru/tcp-integration.md).** Обработчик получает готовый кадр. Для сборки кадров из потока TCP приложение может использовать отдельный модуль `MbTcpFramer`.
+- **[Мультипротокольность](docs/ru/technical/measurements.md).** Modbus RTU может делить одну линию с другим протоколом. Доступ к линии распределяет приложение.
+- **[Синхронизация](examples/reference/mb_sync_patterns.c).** Готовые хуки до и после обработки запроса позволяют захватить и освободить мьютекс. В комплекте есть [адаптер для FreeRTOS](examples/reference/mb_freertos_mutex.c).
+- **[Журналирование](src/yambex_config.h).** Шесть уровней детализации — `ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE` и `BUS`. Приложение выбирает, куда выводить сообщения.
+
+## Примеры и документация
+
+- [Каталог примеров](examples/README.md) — 30 сценариев для ПК, скетчи Arduino и примеры для STM32.
+- [Расход Flash и RAM](docs/ru/technical/measurements.md) — размеры для разных конфигураций, результаты проверок на ПК и испытаний на платах с указанием версий.
+- [Спецификация](docs/SPECIFICATION.md) · [Коды ошибок](docs/error_codes.md) · [Диаграммы обмена](docs/UML_DIAGRAMS.md) · [Материалы для ИИ](llms.txt).
+
+В распакованном архиве откройте `index.html` для чтения руководства или `Yambex-examples.html` для поиска по примерам и исходному коду.
+
+[Лицензия MIT](LICENSE)
 
 ========================================================================
 docs/README.md
 
-# Документация Yambex 1.0.0
+# Документация Yambex 1.0.1
 
 При первом знакомстве начните с введения, затем выполните быстрый старт для своей роли. Каждый быстрый старт содержит команды сборки и ожидаемый результат. Для справки выберите тему в таблицах ниже.
 
@@ -708,6 +811,8 @@ static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
 
 ## Поля массива структур
 
+В [примере 15](examples/15_channel_map/README.md) одноимённые поля трёх каналов занимают соседние регистры. В [main.c](examples/15_channel_map/main.c) показаны структура `Channel`, массив каналов и таблицы карты Modbus.
+
 Один макрос заменяет повторяющиеся строки с прямыми указателями:
 
 ```c
@@ -784,6 +889,49 @@ IREG_FIELD_A_FROM(addr, type, array, field, first, count)
 
 [Устройство развёртки](docs/ru/technical/macro-dispatch.md#развёртка-полей-массива)
 описано отдельно.
+
+### Подключение скаляра, массива и вложенного поля
+
+```c
+#include "yambex.h"
+
+typedef struct { float limit; } ChannelSettings;
+typedef struct {
+    uint16_t status;
+    ChannelSettings settings;
+} Channel;
+
+static uint16_t mode;
+static uint16_t samples[3];
+static Channel channels[2];
+
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(40, 1, MB_TYPE_UINT16, &mode),
+    HREG_A(41, MB_TYPE_UINT16, samples, 3),
+    HREG_FIELD_A_F(44, MB_TYPE_FLOAT, channels, settings.limit, 2, 1),
+};
+static MB_TABLE(MbRegValidationRule, checks) = {
+    VREG_RANGE_F(44, 4, 0.0f, 100.0f),
+};
+MB_DEFINE_MAP(channelMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+```
+
+Адрес 40 соответствует `mode`, адреса 41–43 — трём элементам `samples`, а пары 44–45
+и 46–47 — полям `channels[0].settings.limit` и `channels[1].settings.limit`. Шаг между
+полями в памяти равен `sizeof(Channel)` байт с учётом выравнивания. В карте шаг равен
+двум регистрам по ширине `MB_TYPE_FLOAT`. Если по спецификации устройства второе поле
+начинается с адреса 52, задайте две строки `HREG_F` с адресами 44 и 52 или используйте
+`MB_TABLE_REPEAT` с явным расчётом адресов. Для такой карты задайте отдельное правило
+на два регистра по каждому адресу, чтобы диапазоны правил покрывали только поля карты.
+
+После успешного `mbInit` вызовите `MB_BIND_MAP(&mb, channelMap)` и прервите инициализацию
+при ошибке привязки. Статические таблицы C++11 с прямым доступом проверяются при
+компиляции, обычный построитель проверяет описатели при привязке, если включена
+проверка таблиц. При записи `write_full=1` требует оба регистра каждого затронутого
+поля `limit`. При включённой проверке диапазонов `VREG_RANGE_F` проверяет каждое
+декодированное значение отдельно, включая обе границы.
 
 ### Составное поле зарегистрированного типа
 
@@ -1346,6 +1494,15 @@ int8_t codec(void* storage, uint16_t word_count);
 `-DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h`. Увеличьте
 `MB_LONGEST_TYPE_BYTES` в общей конфигурации; не смешивайте разные каталоги
 в одной программе.
+
+Задайте положительное число регистров `words`. Предел каталога равен
+`MB_MAX_REGS_PER_REQ` в сборке только со Slave и 125 при включённом Master.
+Нативная структура с учётом выравнивания должна помещаться и в
+`MB_LONGEST_TYPE_BYTES`, и в `2 * words` байт. Макросы Slave для полей массива
+структур дополнительно требуют `2 * words <= MB_LONGEST_TYPE_BYTES`.
+Отдельно проверьте предел запроса для выбранной функции и устройства, так как
+одно типизированное значение должно помещаться в один запрос. Резервные байты
+представления Modbus задавайте явно в функции преобразования.
 
 ## Структуры и массивы структур
 
@@ -2947,6 +3104,11 @@ docs/ru/master-groups.md
 
 # Группы запросов Master
 
+Группа описывает поля одного устройства и строит запросы Modbus для передачи этих полей.
+Если одну линию используют несколько заданий, доступ к ней распределяет [исполнитель](docs/ru/master-executor.md).
+[Планировщик опроса](docs/ru/master-poll.md) задаёт периодичность заданий. Эти уровни связывает приложение.
+Оно же выбирает путь обмена для каждого запуска группы.
+
 ## Читаемые группы и один профиль на разных линиях
 
 ```c
@@ -3002,6 +3164,12 @@ C99 без соответствующих средств размер и изм�
 Перекрытие, неупорядоченная карта и выход за адрес `65535` отклоняются.
 Для записи `function=5/6` выбирает одиночную либо множественную функцию по размеру
 части; `15/16` принудительно использует множественную форму даже для одного элемента.
+
+Например, для части RTU FC03 из двух регистров нужно 8 байт TX на запрос и 9 байт RX
+на успешный ответ с учётом адреса устройства и CRC. Это ёмкости для кадров.
+Для публикации чтения нужна отдельная рабочая память под нативные значения,
+размер которой сообщает построитель. В TCP полный кадр RX предоставляет транспорт
+и сохраняет его до освобождения ядром Master.
 
 Перед первым использованием обнулите `MbMasterGroupRun`. `mbMasterGroupBegin`
 связывает план, устройство, выбранный путь, рабочую память и ожидаемую версию.
@@ -3135,6 +3303,20 @@ docs/ru/master-executor.md
 
 Исполнитель передаёт следующему заданию линию, когда завершилось предыдущее. Владелец линии обрабатывает события транспорта, истечение сроков и отмену. Включите `MB_FEATURE_EXECUTOR`, а для статической очереди FreeRTOS дополнительно включите `MB_FEATURE_EXECUTOR_FREERTOS`. Группу связывает с исполнителем `mbMasterGroupProtocol`.
 
+На общей шине RTU назначьте один исполнитель и один экземпляр `MbMaster` владельцу
+физической линии. Для каждого устройства задайте свой путь с адресом устройства.
+Такие пути могут использовать один экземпляр Master и его буферы TX/RX.
+Периодические и внеочередные запросы передавайте через одного владельца.
+
+Сроки охватывают разные интервалы. Все значения указаны в микросекундах.
+
+| Настройка | Интервал |
+| --- | --- |
+| `MbExecutorJob.start_timeout_us` | От `enqueued_us` до запуска задания. Ноль отключает ограничение ожидания в очереди. |
+| `mbMasterGroupBegin(..., now_us, timeout_us)` | От начала группы до завершения всех частей, включая ожидание защиты данных и продолжений. Если группа начата до постановки задания, время в очереди также входит в этот срок. |
+| `MbMasterEndpoint.total_timeout_us` | От запуска одной операции Master, включая передачу. |
+| `MbMasterEndpoint.response_timeout_us` | От завершения передачи до ответа на эту операцию. |
+
 ## Порядок заданий и FreeRTOS
 
 Перед `mbExecutorPoll` передайте накопленные аппаратные события через
@@ -3194,11 +3376,22 @@ docs/ru/master-poll.md
 Одна задача не накапливает копии. Пропущенные периоды пропускаются с сохранением
 фазы. Функция `offer` только ставит задание и не вызывает `mbMasterPollerComplete` синхронно.
 Приложение обязательно вызывает `mbMasterPollerComplete` для каждого принятого задания, включая
-отменённое. Настройка доступности задаётся отдельно в `MbPollDevice`; после
-порога ошибок один запрос проверяет устройство через заданный интервал.
+отменённое. Если задание выполняет группу из нескольких запросов, завершайте
+задачу опроса после завершения всей группы. При `MB_GROUP_MORE` задача остаётся
+в работе.
 
+Свяжите задачи одного устройства с общим `MbPollDevice`, чтобы они учитывали
+ошибки совместно. Ненулевой `failure_limit` включает учёт и требует положительного
+`probe_interval_ms`. Каждое принятое задание, завершённое с `success=false`,
+увеличивает счётчик, в том числе при локальной отмене с таким результатом.
+Отказ в `offer` оставляет задачу готовой к постановке и не увеличивает счётчик.
+При достижении порога устройство помечается недоступным. После `next_probe_ms`
+планировщик предлагает ближайшую готовую задачу как пробную. Одновременно
+выполняется одна такая проверка. Неудачная проверка запускает новый интервал,
+а успешное завершение сбрасывает счётчик и восстанавливает обычный опрос.
+Задания других устройств остаются доступны по своим расписаниям.
 
-Например, при `next_ms=100` и `period_ms=20` вызов `mbMasterPollerStep` в 145 мс предлагает одну задачу. Если очередь приняла её, следующее время равно 160 мс, а счётчик `skipped` увеличивается на 2. При отказе очереди задача остаётся доступной для следующего вызова. Передайте фактический исход принятой задачи в `mbMasterPollerComplete`. Для внеочередного опроса используйте `mbMasterPollerRequest`. Он возвращает 1, если задача уже выполняется.
+Например, при `next_ms=100` и `period_ms=20` вызов `mbMasterPollerStep` в 145 мс предлагает одну задачу. Если очередь приняла её, следующее время равно 160 мс, а счётчик `skipped` увеличивается на 2. При отказе очереди задача остаётся доступной для следующего вызова. Передайте фактический исход принятой задачи в `mbMasterPollerComplete`. При успехе `mbMasterPollerRequest` возвращает 0 и устанавливает `next_ms` в переданное время. От него отсчитываются следующие периоды. Ограничения проб для недоступного устройства сохраняются. Пока задание находится в очереди или выполняется, функция возвращает 1 и не создаёт вторую копию. При нулевом указателе или отключённой задаче результат равен −1.
 
 [Поля задачи и объявления функций](src/yambex_master_poll.h) · [Очередь линии](docs/ru/master-executor.md)
 
@@ -3668,8 +3861,7 @@ if (mbSetWriteGuard(&rtu_port, &write_guard) != 0 ||
 | Таймер доступа работает отдельно | Нет одновременного изменения того же `MbBase`. |
 
 Проверки на компьютере подтверждают контракт ядра. Планировщик, прерывания,
-драйверы и нагрузку проверяют отдельно на конкретном изделии. Текущая аппаратная
-серия отложена. Далее: [модель регистров](docs/ru/03-register-model.md),
+драйверы и нагрузку проверяют отдельно на конкретном изделии. Границы проверки приведены в [матрице испытаний](docs/ru/technical/measurements.md). Далее: [модель регистров](docs/ru/03-register-model.md),
 [типы](docs/ru/04-data-types-and-callbacks.md), [диагностика](docs/ru/practice/09-testing-and-diagnostics.md).
 
 ## Границы запросов и конкурентного доступа
@@ -3686,6 +3878,12 @@ if (mbSetWriteGuard(&rtu_port, &write_guard) != 0 ||
 [Совмещение ролей в приложении](examples/11_master_integration/coexist.c) · [RTU](docs/ru/09-rtu-stream-check.md) · [TCP](docs/ru/tcp-integration.md)
 
 [Диаграмма «Одновременная запись через два интерфейса»](docs/UML_DIAGRAMS.md#одновременная-запись-через-два-интерфейса).
+
+### Что защищает приложение
+
+Сериализуйте обращения к одному экземпляру. Отдельные экземпляры могут ссылаться на общие данные. Для согласованного чтения нескольких полей обеспечьте снимок или общую блокировку. Для TCP ведите состояние разбора потока по каждому соединению. Число соединений само по себе не определяет число объектов `MbBase`.
+
+Политика `BUFFERED` откладывает изменение прямого хранилища. Она не отменяет внешние эффекты уже вызванного setter. Уровни доступа ограничивают операции над картой. Подлинность удалённого узла должна проверять внешняя система.
 
 ========================================================================
 docs/ru/09-rtu-stream-check.md
@@ -3965,7 +4163,7 @@ static uint8_t before_request(MbBase* mb,
 ========================================================================
 docs/SPECIFICATION.md
 
-# Функции и ограничения Yambex 1.0.0
+# Функции и ограничения Yambex 1.0.1
 
 ## 1. Область применения
 
@@ -4335,6 +4533,10 @@ CRC, константы и каталог типов. TCP-ядро приним�
 отключение построителя не отменяет проверки ресурсов при запуске.
 Точный договор слоёв: [поля](docs/MASTER_FIELDS_RU.md) и [планы групп](docs/ru/master-groups.md).
 Точный договор, источники и ограничения: [руководство](docs/MASTER_GUIDE_RU.md).
+
+## Область проверки
+
+[Матрица проверок и измерений](docs/ru/technical/measurements.md) отделяет компоновку для Cortex-M4 от выполнения на ПК и испытаний Slave на платах. В тесте FC01 и FC02 одно поле BITFIELD8 занимает один адрес 65535. В ответ попадает младший бит, остальные биты байта ответа равны нулю.
 
 ========================================================================
 docs/ru/06-configuration.md
@@ -5363,27 +5565,90 @@ examples/README.md
 
 # Примеры Yambex
 
-Для первого обмена без платы пройдите [инструкцию Slave](docs/ru/01-quick-start.md) или [инструкцию Master](docs/ru/01-master-quick-start.md). Команды сборки в примерах рассчитаны на Bash.
+**Начните с задачи.** Для первого ответа Slave выберите 01, для массива структур без функций — 15, для произвольного формата данных — 07 или `types`, для опроса двух приборов — 11. Пример 13 показывает обратную задачу — как Master публикует результат в поля приложения.
 
-| Пример | Что подключить | Что проверить |
-| --- | --- | --- |
-| [01. Минимальная карта](examples/01_minimal_registers/README.md) | Два поля температуры | FC06 изменяет регистр 0, FC03 возвращает 250. |
-| [02. Типы данных](examples/02_datatypes/README.md) | Встроенные типы, строку и прикладную структуру | Сопоставьте байты ответов с представлением каждого поля. |
-| [03. Доступ](examples/03_access_control/README.md) | Уровни чтения и записи | Сравните ответ для разрешённого и запрещённого доступа. |
-| [04. Функции приложения](examples/04_callbacks/README.md) | Вычисляемое чтение и запись с проверкой | Проверьте переданный контекст и состояние после записи. |
-| [05. Строки](examples/05_strings/README.md) | Строку в окне регистров | Проверьте заполнение свободных байтов и результат записи. |
-| [06. Биты](examples/06_coils_bits/README.md) | Coils и Discrete Inputs | Сравните биты ответа с логическими полями приложения. |
-| [07. Массив структур](examples/07_struct_array_callbacks/README.md) | Адресацию полей через функции | По адресу запроса определите изменённый элемент. |
-| [08. Приём RTU](examples/08_rx_buffer_pipeline/README.md) | Линейный или кольцевой буфер | Сравните обработку одного кадра при двух способах хранения. |
-| [09. Прикладная команда](examples/09_custom_function_codes/README.md) | Таблицу команд изделия | Проверьте ответ функции и отказ при недопустимом запросе. |
-| [11. Две линии Master](examples/11_master_integration/README.md) | Общий профиль и два экземпляра | При чтении значения двух устройств равны 41 и 42. Сравните публикацию по частям и после всей группы. |
-| [12. Постоянная карта](examples/12_static_map/README.md) | Описание таблиц и привязку карты | Проверьте чтение поля после подключения карты. |
-| [13. Поля одного ответа](examples/13_master_fields/README.md) | Публикацию 15 полей под защитой | Пока защита занята, данные ожидают публикации. После освобождения приходит одно уведомление. |
-| [14. Поле и правила](examples/14_xmacro/README.md) | Единое описание карты и проверок | Проверьте запись по адресу 65535 и отказ при недопустимом значении. |
+## Запуск на ПК
 
-Для примеров 01–07 доступны варианты `PC`, `Arduino_AVR`, `Arduino_STM32` и `STM32_bare_metal`. На компьютере кадры передаются в памяти. Для платы укажите выводы, настройте последовательный порт и подключите драйверы изделия.
+Из корня комплекта с Python 3.10+ и GCC/G++ в PATH выполните
 
-[Синхронизация и сборка кадров TCP](examples/reference/README.md) · [Профили сборки](examples/profiles/README.md) · [Примеры для компьютера](examples/pc/README.md) · [Arduino](examples/arduino/README.md) · [Каркас для микроконтроллера](examples/mcu/mcu_example.c)
+```sh
+python examples/run.py --list
+python examples/run.py 15 fields bits types
+python examples/run.py 11 11-async poll coexist
+python examples/run.py
+```
+
+Последняя команда собирает и запускает все 30 сценариев. [Скрипт](examples/run.py) использует временный каталог, раздельные настройки сборки и код возврата программы. Команды не открывают COM-порты и сетевые соединения. ID в таблицах — аргументы скрипта. В колонке «Код» открывается исходник. Файлы в `tests/core` содержат исполняемые проверки с ожидаемыми значениями. Перед переносом на плату замените имитацию транспорта и синхронизации драйверами приложения.
+
+## Карта устройства и обмен Slave
+
+| ID | Что изучить | Код | Что проверить |
+| --- | --- | --- | --- |
+| `01` | [Два регистра температуры](examples/01_minimal_registers/README.md) | [minimal_registers_pc.cpp](examples/01_minimal_registers/PC/minimal_registers_pc.cpp) | FC06 → FC03, результат 250 |
+| `02` | [Числа, строки и структура](examples/02_datatypes/README.md) | [datatypes_pc.cpp](examples/02_datatypes/PC/datatypes_pc.cpp) | После записи давление равно 1200 |
+| `03` | [Уровни доступа](examples/03_access_control/README.md) | [access_control_pc.cpp](examples/03_access_control/PC/access_control_pc.cpp) | Запись до и после разрешения, сброс уровня по таймеру |
+| `04` | [Функции приложения](examples/04_callbacks/README.md) | [callbacks_pc.cpp](examples/04_callbacks/PC/callbacks_pc.cpp) | Разрешённая уставка и отказ при недопустимой |
+| `05` | [Строковые поля](examples/05_strings/README.md) | [strings_pc.cpp](examples/05_strings/PC/strings_pc.cpp) | Прямая запись имени, метка через функцию |
+| `06` | [Биты и маски](examples/06_coils_bits/README.md) | [coils_bits_pc.cpp](examples/06_coils_bits/PC/coils_bits_pc.cpp) | FC01, FC02, защита записи, маска 0x35 |
+| `08` | [Сборка RTU](examples/08_rx_buffer_pipeline/README.md) | [rx_buffer_pipeline_pc.cpp](examples/08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp) | Неполный кадр, CRC, чужой адрес и переход через край кольцевого буфера |
+| `09` | [Пользовательские команды](examples/09_custom_function_codes/README.md) | [custom_functions.c](examples/09_custom_function_codes/template/custom_functions.c) | Исполняемый тест шаблона FC65 и подмножества FC20 |
+| `12` | [Постоянная карта](examples/12_static_map/README.md) | [main.c](examples/12_static_map/main.c) | Сборка ядра C и таблиц C++11 |
+| `14` | [X-macro](examples/14_xmacro/README.md) | [main.c](examples/14_xmacro/main.c) | Поля и правила из одного списка, адрес 65535 |
+
+## Структуры, массивы и генерация
+
+| ID | Что изучить | Код | Что проверить |
+| --- | --- | --- | --- |
+| `15` | [Карта из README](examples/15_channel_map/README.md) | [main.c](examples/15_channel_map/main.c) | Три канала, два порога, окно массива, четыре адресных пространства |
+| `07` | [Структуры через функции](examples/07_struct_array_callbacks/README.md) | [structure_array_callbacks_pc.cpp](examples/07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp) | Частичная запись влажности, базовый адрес 300 и смещение 7 |
+| `fields` | [Поля массива](tests/core/test_field_arrays.c) | [test_field_arrays.c](tests/core/test_field_arrays.c) | Сравнение с ручной таблицей, окна и адрес 65535 |
+| `bits` | [Повторяющиеся правила](tests/core/test_bit_fields_and_repeated_rules.c) | [test_bit_fields_and_repeated_rules.c](tests/core/test_bit_fields_and_repeated_rules.c) | Битовые поля, доступ, проверка, постобработка и рассылка |
+| `types` | [Собственный тип](tests/core/test_user_field_arrays.c) | [test_user_field_arrays.c](tests/core/test_user_field_arrays.c) | Одна структура, форматы из 4 и 5 регистров |
+| `10-minimal` | [Готовая карта C](examples/10_project_generator/README.md) | [main.c](examples/10_project_generator/minimal/main.c) | Инициализация и обмен для простой карты |
+| `10-structured` | [Готовая карта C++](examples/10_project_generator/README.md) | [main.cpp](examples/10_project_generator/structured/main.cpp) | Идентификатор, температура, влажность и счётчик |
+
+## Master, планирование и совместная работа
+
+| ID | Что изучить | Код | Что проверить |
+| --- | --- | --- | --- |
+| `11` | [Две линии](examples/11_master_integration/README.md) | [main.c](examples/11_master_integration/main.c) | Общий профиль, два устройства, публикация по частям и целиком |
+| `11-async` | [Асинхронная очередь](examples/11_master_integration/README.md) | [async_line.c](examples/11_master_integration/async_line.c) | Заполненная очередь, отмена, срок и восстановление |
+| `13` | [Публикация 15 полей](examples/13_master_fields/README.md) | [main.c](examples/13_master_fields/main.c) | FC03 с адреса 999, одна публикация после снятия блокировки |
+| `master` | [Одиночный запрос](tests/core/test_master.c) | [test_master.c](tests/core/test_master.c) | RTU, TCP, тайм-аут, отмена и исключения |
+| `groups` | [Группы полей](tests/core/test_master_groups.c) | [test_master_groups.c](tests/core/test_master_groups.c) | Прямые указатели, мьютекс и преобразование типов |
+| `poll` | [Планировщик](tests/core/test_master_services.c) | [test_master_services.c](tests/core/test_master_services.c) | Повторное подключение, планирование и поиск устройств |
+| `coexist` | [Master и Slave](tests/core/test_master_coexist.c) | [test_master_coexist.c](tests/core/test_master_coexist.c) | Совместная работа RTU/TCP и ответ Busy |
+
+## Транспорт, синхронизация и дополнительные программы
+
+| ID | Что изучить | Код | Что проверить |
+| --- | --- | --- | --- |
+| `framer` | [Разбор MBAP](tests/core/test_tcp_framer.c) | [test_tcp_framer.c](tests/core/test_tcp_framer.c) | Проверка границ TCP-кадра |
+| `tcp` | [Сборка TCP](examples/reference/README.md) | [test_reference_integration.c](tests/core/test_reference_integration.c) | Фрагменты, неверная длина и полный запрос |
+| `sync` | [Блокировка данных](examples/reference/README.md) | [test_sync_patterns.c](tests/core/test_sync_patterns.c) | Защита общей памяти и снимок значений |
+| `pc-multi_instance` | [Два экземпляра](examples/pc/README.md) | [multi_instance_pc.cpp](examples/pc/multi_instance_pc.cpp) | Один общий регистр и независимые контексты |
+| `pc-minimal_datatypes` | [Смешанная карта](examples/pc/README.md) | [minimal_datatypes_pc.cpp](examples/pc/minimal_datatypes_pc.cpp) | Типы, доступ, строки и функции |
+| `pc-structure_array_callbacks` | [Массив каналов](examples/pc/README.md) | [structure_array_callbacks_pc.cpp](examples/pc/structure_array_callbacks_pc.cpp) | Чтение двух записей, частичное обновление одной |
+
+## Платы и заготовки интеграции
+
+Для 01–07 доступны три варианта помимо ПК. Ссылки открывают конкретный скетч или исходник. Для сборки сохраните соседние файлы и проверьте настройки проекта. На этой ревизии испытания на платах отложены.
+
+| Пример | Arduino AVR | Arduino STM32 | STM32 без ОС |
+| --- | --- | --- | --- |
+| 01 | [Arduino_AVR.ino](examples/01_minimal_registers/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/01_minimal_registers/Arduino_STM32/Arduino_STM32.ino) | [minimal_registers_stm32.c](examples/01_minimal_registers/STM32_bare_metal/minimal_registers_stm32.c) |
+| 02 | [Arduino_AVR.ino](examples/02_datatypes/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/02_datatypes/Arduino_STM32/Arduino_STM32.ino) | [datatypes_stm32.c](examples/02_datatypes/STM32_bare_metal/datatypes_stm32.c) |
+| 03 | [Arduino_AVR.ino](examples/03_access_control/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/03_access_control/Arduino_STM32/Arduino_STM32.ino) | [access_control_stm32.c](examples/03_access_control/STM32_bare_metal/access_control_stm32.c) |
+| 04 | [Arduino_AVR.ino](examples/04_callbacks/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/04_callbacks/Arduino_STM32/Arduino_STM32.ino) | [callbacks_stm32.c](examples/04_callbacks/STM32_bare_metal/callbacks_stm32.c) |
+| 05 | [Arduino_AVR.ino](examples/05_strings/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/05_strings/Arduino_STM32/Arduino_STM32.ino) | [strings_stm32.c](examples/05_strings/STM32_bare_metal/strings_stm32.c) |
+| 06 | [Arduino_AVR.ino](examples/06_coils_bits/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/06_coils_bits/Arduino_STM32/Arduino_STM32.ino) | [coils_bits_stm32.c](examples/06_coils_bits/STM32_bare_metal/coils_bits_stm32.c) |
+| 07 | [Arduino_AVR.ino](examples/07_struct_array_callbacks/Arduino_AVR/Arduino_AVR.ino) | [Arduino_STM32.ino](examples/07_struct_array_callbacks/Arduino_STM32/Arduino_STM32.ino) | [structure_array_callbacks_stm32.c](examples/07_struct_array_callbacks/STM32_bare_metal/structure_array_callbacks_stm32.c) |
+
+- [Arduino](examples/arduino/README.md) — два отдельных скетча и [проверка сборки STM32](examples/arduino/stm32_compile_smoke/stm32_compile_smoke.ino). Для AVR проверьте зависимость NeoSWSerial.
+- [Каркас микроконтроллера](examples/mcu/mcu_example.c) · [Профили сборки](examples/profiles/README.md) · [Мьютекс FreeRTOS](examples/reference/mb_freertos_mutex.c) · [Блокировка диапазона](examples/reference/mb_range_mutex.c).
+- [Исполнитель FreeRTOS](examples/11_master_integration/freertos_line.c) · [Master и Slave на разных линиях](examples/11_master_integration/coexist.c) · [FC03 прибора](examples/11_master_integration/rid_single.c) · [Приём TCP](examples/11_master_integration/tcp_receive.c).
+- [FC65 на C](examples/09_custom_function_codes/custom_function_codes.c) · [FC65 на C++](examples/09_custom_function_codes/custom_function_codes.cpp) · [Шаблон FC20 и FC65](examples/09_custom_function_codes/template/custom_functions.h).
+- [Границы проведённых проверок](docs/ru/technical/measurements.md) · [Полный перечень файлов](examples/inventory.csv) · [Основное описание](README.md#русский).
 
 ========================================================================
 docs/ru/practice/09-testing-and-diagnostics.md
@@ -5422,7 +5687,7 @@ docs/ru/practice/README.md
 ========================================================================
 docs/ru/README.md
 
-# Руководство Yambex 1.0.0
+# Руководство Yambex 1.0.1
 
 Для первого подключения выберите [быстрый старт Slave](docs/ru/01-quick-start.md) или [быстрый старт Master](docs/ru/01-master-quick-start.md). Все главы, примеры и справочники перечислены в [оглавлении](docs/README.md).
 
@@ -6088,6 +6353,98 @@ Modbus берётся из `words`, а размер в памяти — чере
   таблиц.
 
 ========================================================================
+docs/ru/technical/measurements.md
+
+# Память и проверенные конфигурации
+
+Исходники `70ec261d61d5cfb908869e4d3b577c7bcf983444`. Контрольная сумма дерева `src`, макросы и сохранённые при компоновке функции приведены в [результатах -On](docs/measurements/iar-On.json) и [результатах -Ohz](docs/measurements/iar-Ohz.json).
+
+## Сборки для Cortex-M4
+
+IAR ICCARM и ILINK 9.70.1.475, Arm EABI, little-endian, 32-битные указатели, C в режиме IAR с расширениями `-e`, `NDEBUG`, без LTO. Цель задана ядром без привязки к конкретному МК. Все размеры в байтах. Для каждого режима из суммы кода и констант ILINK вычтена такая же сумма для пустой функции входа. Сумма сверена с размещёнными секциями ELF.
+
+| Профиль | Δ Flash -On | Δ Flash -Ohz | MbBase | MbTableMap | MbMaster |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| empty | 0 | 0 | — | — | — |
+| holding | 17638 | 9330 | 128 | 28 | — |
+| slave | 27102 | 14446 | 128 | 96 | — |
+| prevalidate | 28170 | 15474 | 128 | 96 | — |
+| buffered | 30018 | 16506 | 400 | 96 | — |
+| slave_tcp_rtu | 28026 | 15214 | 136 | 96 | — |
+| master_rtu03 | 3630 | 2366 | — | — | 160 |
+| master_tcp03 | 2772 | 1720 | — | — | 168 |
+| master_rtu | 4470 | 2906 | — | — | 160 |
+| master | 4894 | 3306 | — | — | 168 |
+| groups | 10450 | 7046 | — | — | 168 |
+| executor | 11262 | 7782 | — | — | 168 |
+| poller | 12654 | 8694 | — | — | 168 |
+| combined | 42706 | 25170 | 400 | 96 | 168 |
+
+Профиль `holding` оставляет только Holding Registers. В `slave` доступны все четыре таблицы RTU и прямая запись. Профиль `slave_tcp_rtu` добавляет TCP. Суффикс `03` оставляет из стандартных функций Master только FC03. Вариант `master` поддерживает оба транспорта и восемь стандартных функций. Строки `groups`, `executor` и `poller` последовательно добавляют службы Master. В `combined` к ним подключён Slave RTU/TCP с буферизированной записью.
+
+Ключ `--keep` удерживает выбранные точки входа. В итог входят подтянутые функции DLib. Измерительный массив размеров компилируется отдельно. Во всех пробах статическая RAM компоновщика равна нулю, поскольку приложение ещё не выделило объекты. Таблица показывает их `sizeof`. В ней не учтены стек, код запуска, линии связи, очереди, ОС, данные приложения и внешние буферы.
+
+Для двух независимых Slave RTU с прямой записью нужно 2 × 128 = 256 байт только на экземпляры. В `buffered` окно 262 байта уже входит в 400 байт. Описатель Holding занимает 16 байт, данные размещаются отдельно. В `poller` объекты `MbMasterPoller`, `MbPollTask` и `MbExecutor` занимают 16, 56 и 64 байта соответственно. Для N задач планировщик и массив задач требуют 16 + 56 × N байт без очереди и контекстов.
+
+## Проверки и область применимости
+
+| Среда | Сборка | Выполнение | Плата |
+| --- | --- | --- | --- |
+| Windows x64, GCC/G++ 15.2 | C99, C11, C++11 | Семь наборов Master и совместной работы, две линии в памяти, проверки Slave | Нет |
+| Ubuntu x86_64, WSL2 | GCC/G++ 13.3.0, ASan, UBSan | Буферизованная запись, обработка кадров и матрица конфигураций | Нет |
+| Ubuntu x86_64, WSL2 | Clang/Clang++ 18.1.3 | API C и C++, статические карты, синхронизация и пользовательские функции | Нет |
+| STM32F407, FreeRTOS и lwIP | IAR 9.30.1, Yambex 1.0.0 | Полная сборка прошивки и сверка BIN с ELF, без запуска | Нет |
+| IAR Cortex-M4 | Сборка и компоновка | Без выполнения | Нет |
+| IAR Cortex-M4, FreeRTOS 10.3.1 | Адаптер очереди, заголовки IAR ARM_CM4F | Без запуска планировщика | Нет |
+| STM32F407, 168 МГц, FreeRTOS и lwIP | Историческая | 4 TCP-клиента, RTU Slave, RTU Master и HTTP | Да, Yambex r8 `1ab8ef3592b24` |
+| Nano ATmega328P, RTU 19 200 | Историческая | 48/48 для трёх политик записи | Да, `707b75a174f8` |
+| STM32F103C8, 72 МГц, RTU 115 200 | Историческая | 60/60 в четырёх профилях, ещё 3/3 при повторе | Да, `707b75a174f8` |
+
+Результаты Nano и STM32F103C8 относятся к снимку Slave `src-2a4702ac4078`. На Nano отдельная диагностическая сборка BUFFERED исчерпала запас SRAM при максимальном FC15, после чего контрольное чтение осталось без ответа. Успех функциональных проверок не гарантирует запас стека. Для Yambex 1.0.1 повторные испытания на платах и измерения запаса стека задач FreeRTOS отложены. Результаты стенда ниже относятся к r8.
+
+В Ubuntu первые две цели GCC прошли на `ae5d017`, матрица GCC и проверка Clang — на `8efae0f`. Каталог `src/` в обеих ревизиях одинаков. В полном дереве разработки выполните `make run-write-policy-buffered-sanitized run-frame-property run-sanitizer-matrix` и отдельно `make run-clang-portability`. Clang также скомпилировал и частично скомпоновал профили `nano_min`, `stm32_balanced` и `diagnostic_full` для x86_64.
+
+## Одновременная работа на STM32F407
+
+В испытании 21 октября 2026 года участвовала Yambex r8 (`1ab8ef3592b24`). Прошивка выделяла по одному `MbBase` на каждый из четырёх TCP-клиентов. У каждого клиента были отдельный разборщик потока и два буфера по 260 байт. Одна задача обслуживала все четыре сокета lwIP. Пятый `MbBase` обслуживал внешнюю линию USART1, RTU 38 400 бод, 8N1.
+
+Для внутренних линий USART2 и USART3 приложение создало два `MbExecutor` с отдельными очередями FreeRTOS по четыре задания. На USART2 один `MbMaster` читал регистры по FC03 и делил линию с другим протоколом. Прибор на USART3 в этой серии был отключён. Четыре TCP-клиента, RTU-клиент и HTTP-клиент на ПК начали чтение по общему сигналу.
+
+| Интерфейс | Запросы | Максимум одного запроса на ПК, мс |
+| --- | ---: | ---: |
+| Modbus TCP | 4 × 120 | 35,47 |
+| Modbus RTU | 80 | 20,02 |
+| HTTP | 120 | 80,04 |
+
+Серия завершилась без ошибок. Интервал между первым и последним из 40 снимков состояния составил 15,72 с. Во всех снимках возраст данных обоих внутренних приборов был меньше 2 с. Время на ПК включает транспорт и планирование. Такой короткий прогон не устанавливает предельную пропускную способность.
+
+Карта IAR 9.30.1 показывает 299 209 байт Flash и 111 358 байт статической RAM всей прошивки. На объектные модули Yambex с `-Ohz` приходится 12 414 байт Flash. Приложение хранит состояния и буферы. Например, массив четырёх TCP-клиентов занимает 2 720 байт в составе этой RAM. Минимальный наблюдавшийся остаток кучи FreeRTOS составил 8 320 байт, стека задачи внутреннего обмена — 896 байт. Эти данные относятся к конкретной сборке r8. Исходники изделия в комплект не входят.
+
+## Время работы на ПК
+
+Медиана девяти серий в мкс на вызов `mbProcessFrame` с тестовой функцией отправки. Windows x64, GCC 15.2, C99, `-O2`, QueryPerformanceCounter, 600 вызовов для прогрева. Указано число операций в одной серии. Эти [наблюдения](docs/measurements/windows.csv) зависят от загрузки ПК и не характеризуют задержку линии или МК.
+
+| Запрос | Вызовов | DIRECT | PREVALIDATE | BUFFERED |
+| --- | ---: | ---: | ---: | ---: |
+| FC06_1 | 200000 | 0.127 | 0.167 | 0.181 |
+| FC16_8 | 90000 | 0.319 | 0.332 | 0.467 |
+| FC16_123 | 12000 | 2.903 | 2.897 | 4.296 |
+| FC15_1968 | 2500 | 7.821 | 8.098 | 7.019 |
+
+## Как повторить
+
+Из корня полного комплекта библиотеки или дерева разработки запустите команды с Python 3.10 или новее. Для примеров нужны GCC и G++, для времени — Windows и GCC. Укажите путь к ICCARM вместо имени файла. Результаты компоновки, карты и JSON появятся в заданных каталогах, выборки времени — в `build/policy-timing`.
+
+```text
+python tests/core/check_release_examples.py
+python tests/core/measure_profiles.py --iar iccarm.exe --out build/profiles
+python tests/core/measure_profiles.py --iar iccarm.exe --size --out build/profiles-size
+python tests/core/time_write_policy.py
+```
+
+См. [проверку примеров](tests/core/check_release_examples.py), [сборку профилей](tests/core/measure_profiles.py) и [замер времени](tests/core/time_write_policy.py). Для полного дерева разработки доступны также `python tests/core/run_master_checks.py`, `python tests/core/run_master_matrix.py` и `make run-write-policy-buffered-sanitized` в среде с ASan и UBSan.
+
+========================================================================
 docs/ru/technical/memory-and-flash.md
 
 # Память и время выполнения
@@ -6146,6 +6503,8 @@ docs/ru/technical/memory-and-flash.md
 Проверяйте минимальные и предельные кадры, ошибки, многорегистровые типы,
 функции приложения, два интерфейса и выбранную политику записи.
 Профилирование времени не должно включать непредусмотренную задержку журнала.
+
+См. [размеры объектов, профили сборки и стендовые проверки](docs/ru/technical/measurements.md).
 
 ========================================================================
 docs/ru/technical/protocol-pipeline.md
@@ -7225,6 +7584,8 @@ gcc -Wall -Wextra -std=c11 \
 Подробное объяснение:
 [структуры и массивы](docs/ru/04-data-types-and-callbacks.md).
 
+Для сравнения см. [карту трёх каналов](README.md). Клиент читает три состояния подряд по FC04, хотя между соседними полями состояния в памяти находятся другие данные канала.
+
 ========================================================================
 examples/07_struct_array_callbacks/STM32_bare_metal/README.md
 
@@ -7372,6 +7733,28 @@ FC65 с возвратом принятого числа и ограниченн
 При `MB_FEATURE_WRITE_GUARD` она участвует в общем допуске, а занятый второй
 интерфейс получает `0x06`. Разрешение `MB_CUSTOM_FUNCTION_ALLOW_BROADCAST`
 задаётся независимо. Права и смысл собственной команды реализует приложение.
+
+========================================================================
+examples/10_project_generator/README.md
+
+# 10. Готовые проекты генератора
+
+Из корня комплекта
+
+```sh
+python examples/run.py 10-minimal 10-structured
+```
+
+В комплект входят два сохранённых проекта. Запускаются готовые исходники. Повторная генерация и работа GUI в эту проверку не входят.
+
+| Проект | Описание | Исходники | Манифест |
+| --- | --- | --- | --- |
+| `10-minimal` | C, прямой доступ к регистрам | [main.c](examples/10_project_generator/minimal/main.c) · [карта](examples/10_project_generator/minimal/generated/generated_minimal_maps.c) | [JSON](examples/10_project_generator/minimal/project.json) |
+| `10-structured` | C++, составная запись канала | [main.cpp](examples/10_project_generator/structured/main.cpp) · [тип](examples/10_project_generator/structured/native_types.h) · [карта](examples/10_project_generator/structured/generated/generated_structured_maps.cpp) | [JSON](examples/10_project_generator/structured/project.json) |
+
+Сохранённые файлы в `generated` относятся к формату вывода 2. Манифесты ссылаются на схему полного дерева разработки. Генератор и схема не нужны для запуска готовых программ и не входят в этот архив. Проверка готовых программ не подтверждает воспроизводимость повторной генерации.
+
+[Все примеры](examples/README.md)
 
 ========================================================================
 examples/11_master_integration/ASYNC_LINE_RU.md
@@ -7774,14 +8157,31 @@ gcc -std=c99 -O2 -Wall -Wextra -Werror -Isrc -Iexamples/14_xmacro \
 Полный договор: [единое описание полей](docs/ru/technical/x-macro.md).
 
 ========================================================================
+examples/15_channel_map/README.md
+
+# 15. Поля трёх каналов
+
+Из корня комплекта
+
+```sh
+python examples/run.py 15
+```
+
+[main.c](examples/15_channel_map/main.c) содержит карту из [README](README.md#русский) и локальный обмен RTU с проверкой CRC. Все четыре таблицы используют одну прикладную структуру. Чтение FC04 от адреса 3 на шесть регистров возвращает 1, 2 и 3. Запись FC16 по адресам 6–7 изменяет только первый порог канала с индексом 1. FC06 для половины порога и FC16 со значением 101 отклоняются. Holding 16 изменяет задержку второго канала. Отдельно проверяются массив поправок, Coils и Discrete Inputs.
+
+Сравните с [примером 07](examples/07_struct_array_callbacks/README.md), где обработчик сам вычисляет номер элемента из смещения. [Описание макросов](docs/ru/03-register-model.md).
+
+[Все примеры](examples/README.md)
+
+========================================================================
 examples/arduino/README.md
 
 # Дополнительные примеры Arduino
 
 Для первого запуска используйте отдельные каталоги `Arduino_AVR` или
 `Arduino_STM32` в [примере 01](examples/01_minimal_registers/README.md).
-В этом каталоге также сохранены `minimal_two_registers_arduino.ino` и
-`minimal_datatypes_arduino.ino` с соответствующими файлами карты.
+В этом каталоге также сохранены [minimal_two_registers_arduino.ino](examples/arduino/minimal_two_registers_arduino/minimal_two_registers_arduino.ino) и
+[minimal_datatypes_arduino.ino](examples/arduino/minimal_datatypes_arduino/minimal_datatypes_arduino.ino) с соответствующими файлами карты.
 
 Минимальный вариант открывает `uint16_t` по адресу `0` и `float` по `1..2`.
 Полный вариант показывает встроенные типы, функции приложения, строки
@@ -7800,6 +8200,8 @@ examples/arduino/README.md
 Подготовка платы и настройки сборки описаны в руководствах:
 [платформы](docs/ru/07-platforms.md),
 [конфигурация](docs/ru/06-configuration.md).
+
+Проверочный скетч [STM32](examples/arduino/stm32_compile_smoke/stm32_compile_smoke.ino).
 
 ========================================================================
 examples/pc/README.md
@@ -7860,6 +8262,8 @@ C- и C++-сборки:
 
 [Конфигурация](docs/ru/06-configuration.md),
 [учёт памяти изделия](docs/ru/technical/memory-and-flash.md).
+
+Профили из [измерений для Cortex-M4](docs/ru/technical/measurements.md) заданы отдельными наборами макросов. Их размеры нельзя переносить на эти три заголовка без повторной сборки.
 
 ========================================================================
 examples/reference/README.md

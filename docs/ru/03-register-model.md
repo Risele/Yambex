@@ -273,6 +273,8 @@ static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
 
 ## Поля массива структур
 
+В [примере 15](../../examples/15_channel_map/README.md) одноимённые поля трёх каналов занимают соседние регистры. В [main.c](../../examples/15_channel_map/main.c) показаны структура `Channel`, массив каналов и таблицы карты Modbus.
+
 Один макрос заменяет повторяющиеся строки с прямыми указателями:
 
 ```c
@@ -349,6 +351,49 @@ IREG_FIELD_A_FROM(addr, type, array, field, first, count)
 
 [Устройство развёртки](technical/macro-dispatch.md#развёртка-полей-массива)
 описано отдельно.
+
+### Подключение скаляра, массива и вложенного поля
+
+```c
+#include "yambex.h"
+
+typedef struct { float limit; } ChannelSettings;
+typedef struct {
+    uint16_t status;
+    ChannelSettings settings;
+} Channel;
+
+static uint16_t mode;
+static uint16_t samples[3];
+static Channel channels[2];
+
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(40, 1, MB_TYPE_UINT16, &mode),
+    HREG_A(41, MB_TYPE_UINT16, samples, 3),
+    HREG_FIELD_A_F(44, MB_TYPE_FLOAT, channels, settings.limit, 2, 1),
+};
+static MB_TABLE(MbRegValidationRule, checks) = {
+    VREG_RANGE_F(44, 4, 0.0f, 100.0f),
+};
+MB_DEFINE_MAP(channelMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+```
+
+Адрес 40 соответствует `mode`, адреса 41–43 — трём элементам `samples`, а пары 44–45
+и 46–47 — полям `channels[0].settings.limit` и `channels[1].settings.limit`. Шаг между
+полями в памяти равен `sizeof(Channel)` байт с учётом выравнивания. В карте шаг равен
+двум регистрам по ширине `MB_TYPE_FLOAT`. Если по спецификации устройства второе поле
+начинается с адреса 52, задайте две строки `HREG_F` с адресами 44 и 52 или используйте
+`MB_TABLE_REPEAT` с явным расчётом адресов. Для такой карты задайте отдельное правило
+на два регистра по каждому адресу, чтобы диапазоны правил покрывали только поля карты.
+
+После успешного `mbInit` вызовите `MB_BIND_MAP(&mb, channelMap)` и прервите инициализацию
+при ошибке привязки. Статические таблицы C++11 с прямым доступом проверяются при
+компиляции, обычный построитель проверяет описатели при привязке, если включена
+проверка таблиц. При записи `write_full=1` требует оба регистра каждого затронутого
+поля `limit`. При включённой проверке диапазонов `VREG_RANGE_F` проверяет каждое
+декодированное значение отдельно, включая обе границы.
 
 ### Составное поле зарегистрированного типа
 

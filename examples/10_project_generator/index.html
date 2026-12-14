@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Готовые проекты генератора · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">К содержанию страницы</a>
+<header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
+<span class="version">1.0.1</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
+<main id="content"><h1 id="10-готовые-проекты-генератора">10. Готовые проекты генератора</h1>
+<p><a href="index.en.html">English</a></p>
+<p>Из корня комплекта</p>
+<pre><code class="language-sh">python examples/run.py 10-minimal 10-structured
+</code></pre>
+<p>В комплект входят два сохранённых проекта. Запускаются готовые исходники. Повторная генерация и работа GUI в эту проверку не входят.</p>
+<div aria-labelledby="10-готовые-проекты-генератора" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Проект</th>
+<th scope="col">Описание</th>
+<th scope="col">Исходники</th>
+<th scope="col">Манифест</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>10-minimal</code></td>
+<td>C, прямой доступ к регистрам</td>
+<td><a href="minimal/main.c">main.c</a> · <a href="minimal/generated/generated_minimal_maps.c">карта</a></td>
+<td><a href="minimal/project.json">JSON</a></td>
+</tr>
+<tr>
+<td><code>10-structured</code></td>
+<td>C++, составная запись канала</td>
+<td><a href="structured/main.cpp">main.cpp</a> · <a href="structured/native_types.h">тип</a> · <a href="structured/generated/generated_structured_maps.cpp">карта</a></td>
+<td><a href="structured/project.json">JSON</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Сохранённые файлы в <code>generated</code> относятся к формату вывода 2. Манифесты ссылаются на схему полного дерева разработки. Генератор и схема не нужны для запуска готовых программ и не входят в этот архив. Проверка готовых программ не подтверждает воспроизводимость повторной генерации.</p>
+<p><a href="../index.html">Все примеры</a></p>
+</main></div></body></html>

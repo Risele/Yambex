@@ -3,13 +3,13 @@
 <title>Additional Arduino examples · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="additional-arduino-examples">Additional Arduino examples</h1>
 <p><a href="index.html">Русский</a></p>
 <p>For your first run, use the separate <code>Arduino_AVR</code> or <code>Arduino_STM32</code> directory in
 <a href="../01_minimal_registers/index.en.html">example 01</a>. This directory also contains
-<code>minimal_two_registers_arduino.ino</code> and <code>minimal_datatypes_arduino.ino</code> with their respective map files.</p>
+<a href="minimal_two_registers_arduino/minimal_two_registers_arduino.ino">minimal_two_registers_arduino.ino</a> and <a href="minimal_datatypes_arduino/minimal_datatypes_arduino.ino">minimal_datatypes_arduino.ino</a> with their respective map files.</p>
 <p>The minimal version exposes <code>uint16_t</code> at <code>0</code> and <code>float</code> at <code>1..2</code>. The full version demonstrates
 built-in types, callbacks, strings and assignment of access levels through a register. Supply
 authentication separately for the device.</p>
@@ -21,4 +21,5 @@ not affect the core.</p>
 <p>The application configures the board and RS-485 interface and manages buffer ownership. For board
 preparation and build settings, see <a href="../../docs/en/07-platforms.html">platforms</a> and
 <a href="../../docs/en/06-configuration.html">configuration</a>.</p>
+<p>Compile check <a href="stm32_compile_smoke/stm32_compile_smoke.ino">STM32</a>.</p>
 </main></div></body></html>

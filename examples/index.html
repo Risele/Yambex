@@ -3,87 +3,312 @@
 <title>Примеры Yambex · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
 <body><a class="skip" href="#content">К содержанию страницы</a>
 <header><div class="bar"><a class="brand" href="../yambex.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../index.html">Оглавление</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../index.html">Оглавление</a></div></header>
 <div class="layout"><aside><nav aria-label="Темы руководства"><a href="../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
-<main id="content"><h1 id="примеры-yambex">Примеры Yambex</h1>
+<main id="content"><h1 id="примеры-yambex">Примеры Yambex</h1><p><a href="../Yambex-examples.html">Интерактивный каталог примеров</a></p><details><summary>Разделы главы</summary><ul><li><a href="#%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA-%D0%BD%D0%B0-%D0%BF%D0%BA">Запуск на ПК</a></li><li><a href="#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0-%D0%B8-%D0%BE%D0%B1%D0%BC%D0%B5%D0%BD-slave">Карта устройства и обмен Slave</a></li><li><a href="#%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80%D1%8B-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B-%D0%B8-%D0%B3%D0%B5%D0%BD%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D1%8F">Структуры, массивы и генерация</a></li><li><a href="#master-%D0%BF%D0%BB%D0%B0%D0%BD%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-%D0%B8-%D1%81%D0%BE%D0%B2%D0%BC%D0%B5%D1%81%D1%82%D0%BD%D0%B0%D1%8F-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B0">Master, планирование и совместная работа</a></li><li><a href="#%D1%82%D1%80%D0%B0%D0%BD%D1%81%D0%BF%D0%BE%D1%80%D1%82-%D1%81%D0%B8%D0%BD%D1%85%D1%80%D0%BE%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F-%D0%B8-%D0%B4%D0%BE%D0%BF%D0%BE%D0%BB%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC%D1%8B">Транспорт, синхронизация и дополнительные программы</a></li><li><a href="#%D0%BF%D0%BB%D0%B0%D1%82%D1%8B-%D0%B8-%D0%B7%D0%B0%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B8-%D0%B8%D0%BD%D1%82%D0%B5%D0%B3%D1%80%D0%B0%D1%86%D0%B8%D0%B8">Платы и заготовки интеграции</a></li></ul></details>
 <p><a href="index.en.html">English</a></p>
-<p>Для первого обмена без платы пройдите <a href="../docs/ru/01-quick-start.html">инструкцию Slave</a> или <a href="../docs/ru/01-master-quick-start.html">инструкцию Master</a>. Команды сборки в примерах рассчитаны на Bash.</p>
-<div aria-labelledby="примеры-yambex" class="table-wrap" role="region" tabindex="0"><table>
+<p><strong>Начните с задачи.</strong> Для первого ответа Slave выберите 01, для массива структур без функций — 15, для произвольного формата данных — 07 или <code>types</code>, для опроса двух приборов — 11. Пример 13 показывает обратную задачу — как Master публикует результат в поля приложения.</p>
+<h2 id="запуск-на-пк">Запуск на ПК</h2>
+<p>Из корня комплекта с Python 3.10+ и GCC/G++ в PATH выполните</p>
+<pre><code class="language-sh">python examples/run.py --list
+python examples/run.py 15 fields bits types
+python examples/run.py 11 11-async poll coexist
+python examples/run.py
+</code></pre>
+<p>Последняя команда собирает и запускает все 30 сценариев. <a href="run.py">Скрипт</a> использует временный каталог, раздельные настройки сборки и код возврата программы. Команды не открывают COM-порты и сетевые соединения. ID в таблицах — аргументы скрипта. В колонке «Код» открывается исходник. Файлы в <code>tests/core</code> содержат исполняемые проверки с ожидаемыми значениями. Перед переносом на плату замените имитацию транспорта и синхронизации драйверами приложения.</p>
+<h2 id="карта-устройства-и-обмен-slave">Карта устройства и обмен Slave</h2>
+<div aria-labelledby="карта-устройства-и-обмен-slave" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Пример</th>
-<th scope="col">Что подключить</th>
+<th scope="col">ID</th>
+<th scope="col">Что изучить</th>
+<th scope="col">Код</th>
 <th scope="col">Что проверить</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="01_minimal_registers/index.html">01. Минимальная карта</a></td>
-<td>Два поля температуры</td>
-<td>FC06 изменяет регистр 0, FC03 возвращает 250.</td>
+<td><code>01</code></td>
+<td><a href="01_minimal_registers/index.html">Два регистра температуры</a></td>
+<td><a href="01_minimal_registers/PC/minimal_registers_pc.cpp">minimal_registers_pc.cpp</a></td>
+<td>FC06 → FC03, результат 250</td>
 </tr>
 <tr>
-<td><a href="02_datatypes/index.html">02. Типы данных</a></td>
-<td>Встроенные типы, строку и прикладную структуру</td>
-<td>Сопоставьте байты ответов с представлением каждого поля.</td>
+<td><code>02</code></td>
+<td><a href="02_datatypes/index.html">Числа, строки и структура</a></td>
+<td><a href="02_datatypes/PC/datatypes_pc.cpp">datatypes_pc.cpp</a></td>
+<td>После записи давление равно 1200</td>
 </tr>
 <tr>
-<td><a href="03_access_control/index.html">03. Доступ</a></td>
-<td>Уровни чтения и записи</td>
-<td>Сравните ответ для разрешённого и запрещённого доступа.</td>
+<td><code>03</code></td>
+<td><a href="03_access_control/index.html">Уровни доступа</a></td>
+<td><a href="03_access_control/PC/access_control_pc.cpp">access_control_pc.cpp</a></td>
+<td>Запись до и после разрешения, сброс уровня по таймеру</td>
 </tr>
 <tr>
-<td><a href="04_callbacks/index.html">04. Функции приложения</a></td>
-<td>Вычисляемое чтение и запись с проверкой</td>
-<td>Проверьте переданный контекст и состояние после записи.</td>
+<td><code>04</code></td>
+<td><a href="04_callbacks/index.html">Функции приложения</a></td>
+<td><a href="04_callbacks/PC/callbacks_pc.cpp">callbacks_pc.cpp</a></td>
+<td>Разрешённая уставка и отказ при недопустимой</td>
 </tr>
 <tr>
-<td><a href="05_strings/index.html">05. Строки</a></td>
-<td>Строку в окне регистров</td>
-<td>Проверьте заполнение свободных байтов и результат записи.</td>
+<td><code>05</code></td>
+<td><a href="05_strings/index.html">Строковые поля</a></td>
+<td><a href="05_strings/PC/strings_pc.cpp">strings_pc.cpp</a></td>
+<td>Прямая запись имени, метка через функцию</td>
 </tr>
 <tr>
-<td><a href="06_coils_bits/index.html">06. Биты</a></td>
-<td>Coils и Discrete Inputs</td>
-<td>Сравните биты ответа с логическими полями приложения.</td>
+<td><code>06</code></td>
+<td><a href="06_coils_bits/index.html">Биты и маски</a></td>
+<td><a href="06_coils_bits/PC/coils_bits_pc.cpp">coils_bits_pc.cpp</a></td>
+<td>FC01, FC02, защита записи, маска 0x35</td>
 </tr>
 <tr>
-<td><a href="07_struct_array_callbacks/index.html">07. Массив структур</a></td>
-<td>Адресацию полей через функции</td>
-<td>По адресу запроса определите изменённый элемент.</td>
+<td><code>08</code></td>
+<td><a href="08_rx_buffer_pipeline/index.html">Сборка RTU</a></td>
+<td><a href="08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp">rx_buffer_pipeline_pc.cpp</a></td>
+<td>Неполный кадр, CRC, чужой адрес и переход через край кольцевого буфера</td>
 </tr>
 <tr>
-<td><a href="08_rx_buffer_pipeline/index.html">08. Приём RTU</a></td>
-<td>Линейный или кольцевой буфер</td>
-<td>Сравните обработку одного кадра при двух способах хранения.</td>
+<td><code>09</code></td>
+<td><a href="09_custom_function_codes/index.html">Пользовательские команды</a></td>
+<td><a href="09_custom_function_codes/template/custom_functions.c">custom_functions.c</a></td>
+<td>Исполняемый тест шаблона FC65 и подмножества FC20</td>
 </tr>
 <tr>
-<td><a href="09_custom_function_codes/index.html">09. Прикладная команда</a></td>
-<td>Таблицу команд изделия</td>
-<td>Проверьте ответ функции и отказ при недопустимом запросе.</td>
+<td><code>12</code></td>
+<td><a href="12_static_map/index.html">Постоянная карта</a></td>
+<td><a href="12_static_map/main.c">main.c</a></td>
+<td>Сборка ядра C и таблиц C++11</td>
 </tr>
 <tr>
-<td><a href="11_master_integration/index.html">11. Две линии Master</a></td>
-<td>Общий профиль и два экземпляра</td>
-<td>При чтении значения двух устройств равны 41 и 42. Сравните публикацию по частям и после всей группы.</td>
-</tr>
-<tr>
-<td><a href="12_static_map/index.html">12. Постоянная карта</a></td>
-<td>Описание таблиц и привязку карты</td>
-<td>Проверьте чтение поля после подключения карты.</td>
-</tr>
-<tr>
-<td><a href="13_master_fields/index.html">13. Поля одного ответа</a></td>
-<td>Публикацию 15 полей под защитой</td>
-<td>Пока защита занята, данные ожидают публикации. После освобождения приходит одно уведомление.</td>
-</tr>
-<tr>
-<td><a href="14_xmacro/index.html">14. Поле и правила</a></td>
-<td>Единое описание карты и проверок</td>
-<td>Проверьте запись по адресу 65535 и отказ при недопустимом значении.</td>
+<td><code>14</code></td>
+<td><a href="14_xmacro/index.html">X-macro</a></td>
+<td><a href="14_xmacro/main.c">main.c</a></td>
+<td>Поля и правила из одного списка, адрес 65535</td>
 </tr>
 </tbody>
 </table></div>
-<p>Для примеров 01–07 доступны варианты <code>PC</code>, <code>Arduino_AVR</code>, <code>Arduino_STM32</code> и <code>STM32_bare_metal</code>. На компьютере кадры передаются в памяти. Для платы укажите выводы, настройте последовательный порт и подключите драйверы изделия.</p>
-<p><a href="reference/index.html">Синхронизация и сборка кадров TCP</a> · <a href="profiles/index.html">Профили сборки</a> · <a href="pc/index.html">Примеры для компьютера</a> · <a href="arduino/index.html">Arduino</a> · <a href="mcu/mcu_example.c">Каркас для микроконтроллера</a></p>
+<h2 id="структуры-массивы-и-генерация">Структуры, массивы и генерация</h2>
+<div aria-labelledby="структуры-массивы-и-генерация" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Что изучить</th>
+<th scope="col">Код</th>
+<th scope="col">Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>15</code></td>
+<td><a href="15_channel_map/index.html">Карта из README</a></td>
+<td><a href="15_channel_map/main.c">main.c</a></td>
+<td>Три канала, два порога, окно массива, четыре адресных пространства</td>
+</tr>
+<tr>
+<td><code>07</code></td>
+<td><a href="07_struct_array_callbacks/index.html">Структуры через функции</a></td>
+<td><a href="07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp">structure_array_callbacks_pc.cpp</a></td>
+<td>Частичная запись влажности, базовый адрес 300 и смещение 7</td>
+</tr>
+<tr>
+<td><code>fields</code></td>
+<td><a href="../tests/core/test_field_arrays.c">Поля массива</a></td>
+<td><a href="../tests/core/test_field_arrays.c">test_field_arrays.c</a></td>
+<td>Сравнение с ручной таблицей, окна и адрес 65535</td>
+</tr>
+<tr>
+<td><code>bits</code></td>
+<td><a href="../tests/core/test_bit_fields_and_repeated_rules.c">Повторяющиеся правила</a></td>
+<td><a href="../tests/core/test_bit_fields_and_repeated_rules.c">test_bit_fields_and_repeated_rules.c</a></td>
+<td>Битовые поля, доступ, проверка, постобработка и рассылка</td>
+</tr>
+<tr>
+<td><code>types</code></td>
+<td><a href="../tests/core/test_user_field_arrays.c">Собственный тип</a></td>
+<td><a href="../tests/core/test_user_field_arrays.c">test_user_field_arrays.c</a></td>
+<td>Одна структура, форматы из 4 и 5 регистров</td>
+</tr>
+<tr>
+<td><code>10-minimal</code></td>
+<td><a href="10_project_generator/index.html">Готовая карта C</a></td>
+<td><a href="10_project_generator/minimal/main.c">main.c</a></td>
+<td>Инициализация и обмен для простой карты</td>
+</tr>
+<tr>
+<td><code>10-structured</code></td>
+<td><a href="10_project_generator/index.html">Готовая карта C++</a></td>
+<td><a href="10_project_generator/structured/main.cpp">main.cpp</a></td>
+<td>Идентификатор, температура, влажность и счётчик</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="master-планирование-и-совместная-работа">Master, планирование и совместная работа</h2>
+<div aria-labelledby="master-планирование-и-совместная-работа" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Что изучить</th>
+<th scope="col">Код</th>
+<th scope="col">Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>11</code></td>
+<td><a href="11_master_integration/index.html">Две линии</a></td>
+<td><a href="11_master_integration/main.c">main.c</a></td>
+<td>Общий профиль, два устройства, публикация по частям и целиком</td>
+</tr>
+<tr>
+<td><code>11-async</code></td>
+<td><a href="11_master_integration/index.html">Асинхронная очередь</a></td>
+<td><a href="11_master_integration/async_line.c">async_line.c</a></td>
+<td>Заполненная очередь, отмена, срок и восстановление</td>
+</tr>
+<tr>
+<td><code>13</code></td>
+<td><a href="13_master_fields/index.html">Публикация 15 полей</a></td>
+<td><a href="13_master_fields/main.c">main.c</a></td>
+<td>FC03 с адреса 999, одна публикация после снятия блокировки</td>
+</tr>
+<tr>
+<td><code>master</code></td>
+<td><a href="../tests/core/test_master.c">Одиночный запрос</a></td>
+<td><a href="../tests/core/test_master.c">test_master.c</a></td>
+<td>RTU, TCP, тайм-аут, отмена и исключения</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td><a href="../tests/core/test_master_groups.c">Группы полей</a></td>
+<td><a href="../tests/core/test_master_groups.c">test_master_groups.c</a></td>
+<td>Прямые указатели, мьютекс и преобразование типов</td>
+</tr>
+<tr>
+<td><code>poll</code></td>
+<td><a href="../tests/core/test_master_services.c">Планировщик</a></td>
+<td><a href="../tests/core/test_master_services.c">test_master_services.c</a></td>
+<td>Повторное подключение, планирование и поиск устройств</td>
+</tr>
+<tr>
+<td><code>coexist</code></td>
+<td><a href="../tests/core/test_master_coexist.c">Master и Slave</a></td>
+<td><a href="../tests/core/test_master_coexist.c">test_master_coexist.c</a></td>
+<td>Совместная работа RTU/TCP и ответ Busy</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="транспорт-синхронизация-и-дополнительные-программы">Транспорт, синхронизация и дополнительные программы</h2>
+<div aria-labelledby="транспорт-синхронизация-и-дополнительные-программы" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Что изучить</th>
+<th scope="col">Код</th>
+<th scope="col">Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>framer</code></td>
+<td><a href="../tests/core/test_tcp_framer.c">Разбор MBAP</a></td>
+<td><a href="../tests/core/test_tcp_framer.c">test_tcp_framer.c</a></td>
+<td>Проверка границ TCP-кадра</td>
+</tr>
+<tr>
+<td><code>tcp</code></td>
+<td><a href="reference/index.html">Сборка TCP</a></td>
+<td><a href="../tests/core/test_reference_integration.c">test_reference_integration.c</a></td>
+<td>Фрагменты, неверная длина и полный запрос</td>
+</tr>
+<tr>
+<td><code>sync</code></td>
+<td><a href="reference/index.html">Блокировка данных</a></td>
+<td><a href="../tests/core/test_sync_patterns.c">test_sync_patterns.c</a></td>
+<td>Защита общей памяти и снимок значений</td>
+</tr>
+<tr>
+<td><code>pc-multi_instance</code></td>
+<td><a href="pc/index.html">Два экземпляра</a></td>
+<td><a href="pc/multi_instance_pc.cpp">multi_instance_pc.cpp</a></td>
+<td>Один общий регистр и независимые контексты</td>
+</tr>
+<tr>
+<td><code>pc-minimal_datatypes</code></td>
+<td><a href="pc/index.html">Смешанная карта</a></td>
+<td><a href="pc/minimal_datatypes_pc.cpp">minimal_datatypes_pc.cpp</a></td>
+<td>Типы, доступ, строки и функции</td>
+</tr>
+<tr>
+<td><code>pc-structure_array_callbacks</code></td>
+<td><a href="pc/index.html">Массив каналов</a></td>
+<td><a href="pc/structure_array_callbacks_pc.cpp">structure_array_callbacks_pc.cpp</a></td>
+<td>Чтение двух записей, частичное обновление одной</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="платы-и-заготовки-интеграции">Платы и заготовки интеграции</h2>
+<p>Для 01–07 доступны три варианта помимо ПК. Ссылки открывают конкретный скетч или исходник. Для сборки сохраните соседние файлы и проверьте настройки проекта. На этой ревизии испытания на платах отложены.</p>
+<div aria-labelledby="платы-и-заготовки-интеграции" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Пример</th>
+<th scope="col">Arduino AVR</th>
+<th scope="col">Arduino STM32</th>
+<th scope="col">STM32 без ОС</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td><a href="01_minimal_registers/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="01_minimal_registers/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="01_minimal_registers/STM32_bare_metal/minimal_registers_stm32.c">minimal_registers_stm32.c</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="02_datatypes/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="02_datatypes/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="02_datatypes/STM32_bare_metal/datatypes_stm32.c">datatypes_stm32.c</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="03_access_control/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="03_access_control/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="03_access_control/STM32_bare_metal/access_control_stm32.c">access_control_stm32.c</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="04_callbacks/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="04_callbacks/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="04_callbacks/STM32_bare_metal/callbacks_stm32.c">callbacks_stm32.c</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td><a href="05_strings/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="05_strings/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="05_strings/STM32_bare_metal/strings_stm32.c">strings_stm32.c</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td><a href="06_coils_bits/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="06_coils_bits/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="06_coils_bits/STM32_bare_metal/coils_bits_stm32.c">coils_bits_stm32.c</a></td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="07_struct_array_callbacks/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="07_struct_array_callbacks/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="07_struct_array_callbacks/STM32_bare_metal/structure_array_callbacks_stm32.c">structure_array_callbacks_stm32.c</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><a href="arduino/index.html">Arduino</a> — два отдельных скетча и <a href="arduino/stm32_compile_smoke/stm32_compile_smoke.ino">проверка сборки STM32</a>. Для AVR проверьте зависимость NeoSWSerial.</li>
+<li><a href="mcu/mcu_example.c">Каркас микроконтроллера</a> · <a href="profiles/index.html">Профили сборки</a> · <a href="reference/mb_freertos_mutex.c">Мьютекс FreeRTOS</a> · <a href="reference/mb_range_mutex.c">Блокировка диапазона</a>.</li>
+<li><a href="11_master_integration/freertos_line.c">Исполнитель FreeRTOS</a> · <a href="11_master_integration/coexist.c">Master и Slave на разных линиях</a> · <a href="11_master_integration/rid_single.c">FC03 прибора</a> · <a href="11_master_integration/tcp_receive.c">Приём TCP</a>.</li>
+<li><a href="09_custom_function_codes/custom_function_codes.c">FC65 на C</a> · <a href="09_custom_function_codes/custom_function_codes.cpp">FC65 на C++</a> · <a href="09_custom_function_codes/template/custom_functions.h">Шаблон FC20 и FC65</a>.</li>
+<li><a href="../docs/ru/technical/measurements.html">Границы проведённых проверок</a> · <a href="inventory.csv">Полный перечень файлов</a> · <a href="../yambex.html">Основное описание</a>.</li>
+</ul>
 </main></div></body></html>

@@ -1,0 +1,42 @@
+# Yambex 1.0.1 · Examples by task
+
+Run `python3 examples/run.py --list` at the package root to see the application files. The runner needs Python 3.10+ and GCC/G++ on PATH. Supply one or more IDs, e.g. `python3 examples/run.py 15 07 fields`. No arguments runs all host cases. A source under tests/core is an executable check. Use its expected values to interpret the result.
+
+## Host scenarios
+
+- `01` [Temperature registers](../../examples/01_minimal_registers/PC/minimal_registers_pc.cpp) — FC06 → FC03 returns 250
+- `02` [Numbers, strings and a structure](../../examples/02_datatypes/PC/datatypes_pc.cpp) — Pressure reads back as 1200
+- `03` [Access levels](../../examples/03_access_control/PC/access_control_pc.cpp) — Write before and after authorization, then expire access
+- `04` [Callbacks](../../examples/04_callbacks/PC/callbacks_pc.cpp) — Accept a valid setpoint and reject an invalid one
+- `05` [Strings](../../examples/05_strings/PC/strings_pc.cpp) — Direct name storage and a callback label
+- `06` [Bits and masks](../../examples/06_coils_bits/PC/coils_bits_pc.cpp) — FC01, FC02, guarded writes, mask 0x35
+- `08` [RTU stream](../../examples/08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp) — Partial frame, bad CRC, wrong address and ring wrap
+- `09` [Custom functions](../../examples/09_custom_function_codes/template/custom_functions.c) — Executable test of the FC65 template and an FC20 subset
+- `12` [Static map](../../examples/12_static_map/main.c) — C core linked with C++11 tables
+- `14` [X-macros](../../examples/14_xmacro/main.c) — One list for fields and rules, address 65535
+- `15` [README map](../../examples/15_channel_map/main.c) — Three channels, two limits, an array slice and four address spaces
+- `07` [Callback-based records](../../examples/07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp) — Partial humidity write, base address 300 and offset 7
+- `fields` [Field arrays](../../tests/core/test_field_arrays.c) — Compare with explicit rows, slices and address 65535
+- `bits` [Repeated rules](../../tests/core/test_bit_fields_and_repeated_rules.c) — Bit fields, access, validation, post-write handling and broadcast
+- `types` [Custom type](../../tests/core/test_user_field_arrays.c) — One native structure, four- and five-register wire formats
+- `10-minimal` [Generated C map](../../examples/10_project_generator/minimal/main.c) — Initialize and exercise a simple generated map
+- `10-structured` [Generated C++ map](../../examples/10_project_generator/structured/main.cpp) — Sensor ID, temperature, humidity and pulse count
+- `11` [Two lines](../../examples/11_master_integration/main.c) — Shared profile, two devices, partial and whole-group publication
+- `11-async` [Async queue](../../examples/11_master_integration/async_line.c) — Full queue, cancellation, deadline and recovery
+- `13` [Publishing 15 fields](../../examples/13_master_fields/main.c) — FC03 at 999, one publication when the lock becomes available
+- `master` [Single request](../../tests/core/test_master.c) — RTU, TCP, timeout, cancellation and exceptions
+- `groups` [Field groups](../../tests/core/test_master_groups.c) — Live pointers, mutexes and wire conversion
+- `poll` [Scheduler](../../tests/core/test_master_services.c) — Reconnect, scheduling and discovery
+- `coexist` [Master and Slave](../../tests/core/test_master_coexist.c) — Concurrent roles, RTU/TCP and a Busy response
+- `framer` [MBAP framing](../../tests/core/test_tcp_framer.c) — TCP frame boundaries
+- `tcp` [TCP accumulator](../../tests/core/test_reference_integration.c) — Fragments, bad lengths and a complete request
+- `sync` [Data locking](../../tests/core/test_sync_patterns.c) — Shared storage lock and snapshot
+- `pc-multi_instance` [Two instances](../../examples/pc/multi_instance_pc.cpp) — A shared register and separate contexts
+- `pc-minimal_datatypes` [Mixed map](../../examples/pc/minimal_datatypes_pc.cpp) — Data types, access, strings and callbacks
+- `pc-structure_array_callbacks` [Channel array](../../examples/pc/structure_array_callbacks_pc.cpp) — Read two records and update part of one
+
+## Hardware and generated sources
+
+The [catalog](../../examples/README.en.md) lists seven sets of AVR, Arduino STM32 and bare-metal STM32 variants. The [Arduino folder](../../examples/arduino/README.en.md) also has two separate sketches and an STM32 compile check. [FreeRTOS](../../examples/11_master_integration/freertos_line.c) needs an application port. The [generator examples](../../examples/10_project_generator/README.en.md) compile existing C and C++ files. Passing a host case establishes neither generator reproducibility nor board behavior.
+
+[Russian catalog](../../examples/README.md) · [File inventory](../../examples/inventory.csv) · [Host runner](../../examples/run.py) · [Evidence](../en/technical/measurements.md).

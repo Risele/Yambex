@@ -1,0 +1,108 @@
+{
+  "$schema": "../../../tools/configurator/yambex-project.schema.json",
+  "schema_version": 3,
+  "project": {
+    "id": "generated-structured-example",
+    "name": "Generated structure-array callback example",
+    "description": "A packed mixed-field SensorChannel array exposed through a generated user type and callbacks."
+  },
+  "build_profile": {
+    "preset_id": "pc-full",
+    "options": {
+      "MB_FEATURE_STATS": false,
+      "MB_FEATURE_ACCESS_CONTROL": false,
+      "MB_FEATURE_ACCESS_TIMEOUT": false,
+      "MB_FEATURE_HOLES": false,
+      "MB_FEATURE_FULL_ACCESS_POLICY": false,
+      "MB_FEATURE_REG_CALLBACKS": true,
+      "MB_FEATURE_BIT_CALLBACKS": false,
+      "MB_FEATURE_REQUEST_HOOKS": false,
+      "MB_DISABLE_INPUT_REGS": true,
+      "MB_DISABLE_COILS": true,
+      "MB_DISABLE_DISCRETE_INPUTS": true,
+      "MB_CRC_LOOKUP_TABLE": false,
+      "MB_LONGEST_TYPE_BYTES": 14,
+      "MB_LONGEST_BIT_TYPE_BYTES": 1,
+      "MB_WRITE_POLICY": "MB_WRITE_POLICY_DIRECT"
+    }
+  },
+  "application_includes": [
+    { "path": "application.h", "style": "local" }
+  ],
+  "types": {
+    "wire_aliases": {},
+    "includes": [
+      { "path": "native_types.h", "style": "local" }
+    ],
+    "user_types": [
+      {
+        "id": "sensor-channel",
+        "symbol": "GENERATED_SENSOR_CHANNEL",
+        "numeric_id": 128,
+        "native_type": "GeneratedSensorChannel",
+        "native_size_bytes": 14,
+        "value_member": "generated_sensor_channel",
+        "register_count": 7,
+        "to_wire": "generatedSensorChannelCodec",
+        "from_wire": "generatedSensorChannelCodec"
+      }
+    ]
+  },
+  "maps": [
+    {
+      "id": "sensor-map",
+      "name": "Sensor channel map",
+      "c_symbol": "g_generated_sensor_map",
+      "sections": [
+        { "id": "holding-registers", "name": "Holding Registers", "table_name": "holding_registers", "start_address": 300 }
+      ],
+      "tables": {
+        "holding_registers": [
+          {
+            "id": "sensor-channels",
+            "section_id": "holding-registers",
+            "name": "Three mixed-field sensor channels",
+            "address": 300,
+            "mapping": { "kind": "array", "element_count": 3 },
+            "data_type": "MB_TYPE_GENERATED_SENSOR_CHANNEL",
+            "storage": null,
+            "getter": "generatedReadSensorChannel",
+            "setter": "generatedWriteSensorChannel"
+          }
+        ]
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "sensor-rtu",
+      "name": "Sensor RTU port",
+      "c_symbol": "g_generated_structured_mb",
+      "map_id": "sensor-map",
+      "primary_address": 1,
+      "initial_protocol": "rtu",
+      "output_buffer_symbol": "g_generated_structured_output",
+      "output_buffer_size": 128,
+      "send_function": "generatedStructuredSend",
+      "send_context": null,
+      "user_context": "g_generated_plant",
+      "custom_functions": []
+    }
+  ],
+  "output": {
+    "directory": "generated",
+    "language": "cpp",
+    "map_mode": "runtime",
+    "symbol_prefix": "generatedStructured",
+    "line_endings": "lf",
+    "files": {
+      "config_header": "generated_structured_config.h",
+      "types_header": "generated_structured_types.h",
+      "maps_header": "generated_structured_maps.h",
+      "maps_source": "generated_structured_maps.cpp",
+      "init_header": "generated_structured_init.h",
+      "init_source": "generated_structured_init.cpp",
+      "report": "generated_structured_report.md"
+    }
+  }
+}

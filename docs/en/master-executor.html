@@ -3,7 +3,7 @@
 <title>Request queue and line executor · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="request-queue-and-line-executor">Request queue and line executor</h1>
 <p><a href="../ru/master-executor.html">Русский</a></p>
@@ -11,6 +11,36 @@
 transport events, expired deadlines and cancellations. Enable <code>MB_FEATURE_EXECUTOR</code>. To use a static
 FreeRTOS queue, also enable <code>MB_FEATURE_EXECUTOR_FREERTOS</code>. <code>mbMasterGroupProtocol</code> connects the group
 to the executor.</p>
+<p>On a shared RTU bus, give one executor and one <code>MbMaster</code> instance ownership of the physical
+line. Each device has its own endpoint with a unit address and can use the same Master instance and
+its TX/RX buffers. Put periodic and on-demand requests through that same line owner.</p>
+<p>The time limits cover different intervals, all in microseconds.</p>
+<div aria-labelledby="request-queue-and-line-executor" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Interval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MbExecutorJob.start_timeout_us</code></td>
+<td>Time from <code>enqueued_us</code> to job start. Zero disables this queue deadline.</td>
+</tr>
+<tr>
+<td><code>mbMasterGroupBegin(..., now_us, timeout_us)</code></td>
+<td>Time from group begin across all parts, including waits for data locks and continuations. A group begun before submission also spends this budget in the queue.</td>
+</tr>
+<tr>
+<td><code>MbMasterEndpoint.total_timeout_us</code></td>
+<td>Time from the start of one Master operation, including transmission.</td>
+</tr>
+<tr>
+<td><code>MbMasterEndpoint.response_timeout_us</code></td>
+<td>Time from completed transmission to the reply for that operation.</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="job-order-and-freertos">Job order and FreeRTOS</h2>
 <p>Before calling <code>mbExecutorPoll</code>, deliver pending hardware events through <code>mbExecutorEvent</code> with their
 original timestamps. The executor checks deadlines before calling <code>MbMasterGroupJob.service</code>. This

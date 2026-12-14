@@ -3,7 +3,7 @@
 <title>Representing register and bit data · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="representing-register-and-bit-data">Representing register and bit data</h1><details><summary>In this chapter</summary><ul><li><a href="#built-in-register-types">Built-in register types</a></li><li><a href="#mb_type_string-strings">MB_TYPE_STRING strings</a></li><li><a href="#accessing-a-value">Accessing a value</a></li><li><a href="#bit-values">Bit values</a></li><li><a href="#application-defined-types">Application-defined types</a></li><li><a href="#structures-and-arrays-of-structures">Structures and arrays of structures</a></li></ul></details>
 <p><a href="../ru/04-data-types-and-callbacks.html">Русский</a></p>
@@ -230,6 +230,12 @@ alone does not establish the numeric format. Check alignment, padding and reserv
 application.</p>
 <p>Pass <code>-Iapplication</code> and <code>-DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h</code> to every module. Increase
 <code>MB_LONGEST_TYPE_BYTES</code> in the common configuration. Use the same catalog throughout the program.</p>
+<p>Choose a positive <code>words</code> count. The catalog limit is <code>MB_MAX_REGS_PER_REQ</code> in a Slave-only build
+and 125 when Master is enabled. The native structure, including padding, must fit in both
+<code>MB_LONGEST_TYPE_BYTES</code> and <code>2 * words</code> bytes. The Slave field-array macros also require
+<code>2 * words &lt;= MB_LONGEST_TYPE_BYTES</code>. Check the request limit for the intended function and
+device separately, since a single typed value must fit in one request. Encode reserved wire bytes
+explicitly in the codec.</p>
 <h2 id="structures-and-arrays-of-structures">Structures and arrays of structures</h2>
 <p>Use <code>HREG_FIELD_A(...)</code> / <code>IREG_FIELD_A(...)</code> for the same scalar or registered compound field across a
 structure array. The macros generate ordinary descriptors with direct pointers. See the

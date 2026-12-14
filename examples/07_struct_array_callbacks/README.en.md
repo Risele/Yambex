@@ -149,3 +149,5 @@ gcc -Wall -Wextra -std=c11 \
 ```
 
 For details, see [structures and arrays](../../docs/en/04-data-types-and-callbacks.md).
+
+Compare the [three-channel map](../../README.md#english). FC04 reads three consecutive status words even though other channel data separates adjacent status fields in memory.

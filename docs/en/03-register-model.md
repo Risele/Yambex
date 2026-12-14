@@ -253,6 +253,8 @@ application-defined type, see the [type guide](04-data-types-and-callbacks.md).
 
 ## Fields in an array of structures
 
+In [example 15](../../examples/15_channel_map/README.en.md), consecutive registers hold the values of the same field across three channels. See [main.c](../../examples/15_channel_map/main.c) for the `Channel` structure, the channel array and the Modbus tables.
+
 Use one macro for repeated entries with direct pointers:
 
 ```c
@@ -318,6 +320,48 @@ other C compilers, the caller must enforce this requirement. Check indices insid
 `threshold[0]`. The macros do not check nested array bounds.
 
 See [Macro expansion](technical/macro-dispatch.md#expanding-fields-of-an-array) for details.
+
+### Binding a scalar, an array and a nested field
+
+```c
+#include "yambex.h"
+
+typedef struct { float limit; } ChannelSettings;
+typedef struct {
+    uint16_t status;
+    ChannelSettings settings;
+} Channel;
+
+static uint16_t mode;
+static uint16_t samples[3];
+static Channel channels[2];
+
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(40, 1, MB_TYPE_UINT16, &mode),
+    HREG_A(41, MB_TYPE_UINT16, samples, 3),
+    HREG_FIELD_A_F(44, MB_TYPE_FLOAT, channels, settings.limit, 2, 1),
+};
+static MB_TABLE(MbRegValidationRule, checks) = {
+    VREG_RANGE_F(44, 4, 0.0f, 100.0f),
+};
+MB_DEFINE_MAP(channelMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+```
+
+Address 40 selects `mode`, 41–43 select the three samples, and 44–45 and 46–47 select
+`channels[0].settings.limit` and `channels[1].settings.limit`, respectively. The native
+distance between the two limits is `sizeof(Channel)` bytes, including any padding. The wire
+addresses advance by two registers because the type is `MB_TYPE_FLOAT`. If a device specification
+puts the second limit at 52, declare two `HREG_F` rows at 44 and 52 or use `MB_TABLE_REPEAT` with
+explicit address arithmetic. In that case, declare a separate two-register validation rule at each
+address so that the rule ranges cover only mapped values.
+
+Call `MB_BIND_MAP(&mb, channelMap)` after a successful `mbInit` and stop initialization if binding
+fails. Map preparation checks descriptor layout at compile time for directly addressable static
+C++11 tables, or at binding in the ordinary builder with table validation enabled. During a write,
+`write_full=1` requires both registers of each affected limit. `VREG_RANGE_F` checks each decoded
+limit independently against the inclusive bounds with register range validation enabled.
 
 ### Composite field with a registered type
 

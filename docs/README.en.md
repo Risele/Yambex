@@ -1,4 +1,4 @@
-# Yambex 1.0.0 documentation
+# Yambex 1.0.1 documentation
 
 [Русский](README.md)
 

@@ -1,54 +1,175 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yambex 1.0.0 · Yambex</title><link rel="stylesheet" href="guide.css"></head>
+<title>Yambex · Yambex</title><link rel="stylesheet" href="guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="index.en.html#first-connection">First connection</a><a href="index.en.html#slave-map-and-writes">Slave map and writes</a><a href="index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="index.en.html#firmware-integration">Firmware integration</a><a href="index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
-<main id="content"><h1 id="yambex-100">Yambex 1.0.0</h1>
+<main id="content"><h1 id="yambex">Yambex</h1><p><a href="Yambex-examples.en.html">Interactive example catalog</a></p><details><summary>In this chapter</summary><ul><li><a href="#modbus-slave">Modbus Slave</a></li><li><a href="#modbus-master">Modbus Master</a></li><li><a href="#integration-and-api">Integration and API</a></li><li><a href="#examples-and-documentation">Examples and documentation</a></li></ul></details>
 <p><a href="yambex.html">Русский</a></p>
-<p>Yambex is an embedded C library for Modbus. A Slave maps registers and bits to application fields. A
-Master builds requests, validates replies and reports the result to the application. Use either role
-alone or both together. Both support Modbus RTU and Modbus TCP. The firmware supplies the UART, sockets,
-clock and synchronization.</p>
-<div aria-labelledby="yambex-100" class="table-wrap" role="region" tabindex="0"><table>
+<p><strong>Yet Another Modbus (Extended)</strong> is a C library for Modbus RTU and Modbus TCP on embedded systems.</p>
+<p>The <a href="#modbus-slave">Slave</a> and <a href="#modbus-master">Master</a> roles operate independently. Both support RTU and TCP. You can build either role or both into your firmware. Memory allocation is static. Each independent communication link needs its own instance and buffers.</p>
+<p>Yambex builds requests and responses and validates incoming Modbus frames before processing them. The application sends and receives data over a serial port or TCP socket.</p>
+<p><a href="examples/index.en.html">Examples</a> · <a href="index.en.html">User guide</a> · <a href="#integration-and-api">Integration and API</a> · <a href="docs/en/technical/measurements.html">Memory usage and tests</a></p>
+<h2 id="modbus-slave">Modbus Slave</h2>
+<ul>
+<li><strong><a href="docs/en/03-register-model.html">Data map</a>.</strong> Access data through pointers or callbacks.</li>
+<li><strong><a href="docs/en/03-register-model.html#fields-in-an-array-of-structures">Arrays and structures</a>.</strong> Map an entire array, a slice, nested structure members or arrays within structures. In an array of structures, you can map the same member of each element to consecutive registers regardless of the memory layout.</li>
+<li><strong><a href="docs/en/04-data-types-and-callbacks.html">Data types</a>.</strong> Integers, floating-point numbers, strings, bit fields and custom types. Byte order on the wire is configurable. For 32-bit values, choose <code>ABCD</code>, <code>BADC</code>, <code>CDAB</code> or <code>DCBA</code>.</li>
+<li><strong><a href="docs/en/05-access-and-validation.html">Access levels</a>.</strong> Set separate levels and expiration times for reads and writes. The application can change a level in response to any event, such as turning a service key or <a href="examples/03_access_control/index.en.html">entering a code</a>. Yambex supports read-only access (<code>RO</code>) and built-in exception codes <code>0x02</code> and <code>0x03</code> for denied requests.</li>
+<li><strong><a href="docs/en/05-access-and-validation.html">Validators</a>.</strong> Check values against a range, a list, a bit mask or an application-defined rule.</li>
+<li><strong><a href="docs/en/08-post-write-handlers.html">Post-write handlers</a>.</strong> After attempting to send the response, Yambex passes the write result to the handler. For example, after a successful write, the handler can set a flag so the main loop saves the settings to flash.</li>
+<li><strong><a href="docs/en/slave-api.html">Multiple RTU addresses</a>.</strong> One instance can serve a primary address and up to 32 additional addresses.</li>
+<li><strong><a href="docs/en/slave-api.html">Request and response data</a>.</strong> Callbacks can use the library API to read bits and registers from the request and write them to the response.</li>
+<li><strong><a href="docs/en/technical/protocol-pipeline.html">Indirect access to the input buffer</a>.</strong> Yambex calls an application function to read a complete frame by offset. The frame can reside in a ring buffer or a DMA buffer.</li>
+<li><strong><a href="docs/en/09-rtu-stream-check.html">Incremental CRC calculation</a>.</strong> You can calculate the CRC of an RTU frame as the bytes arrive.</li>
+</ul>
+<h3 id="supported-function-codes-fc">Supported function codes (FC)</h3>
+<div aria-labelledby="modbus-slave" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Task</th>
-<th scope="col">Where to start</th>
+<th scope="col">Data area</th>
+<th scope="col">Function codes and operations</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Choose a role and understand addressing</td>
-<td><a href="docs/en/00-overview.html">How the exchange works</a></td>
+<td>Coils</td>
+<td>FC01 read, FC05 write a single coil, FC15 write multiple coils</td>
 </tr>
 <tr>
-<td>Expose a device variable for reading and writing</td>
-<td><a href="docs/en/01-quick-start.html">First Slave reply</a></td>
+<td>Discrete Inputs</td>
+<td>FC02 read</td>
 </tr>
 <tr>
-<td>Read registers from another device</td>
-<td><a href="docs/en/01-master-quick-start.html">First Master request</a></td>
+<td>Holding Registers</td>
+<td>FC03 read, FC06 write a single register, FC16 write multiple registers</td>
 </tr>
 <tr>
-<td>Find a chapter, setting or exception code</td>
-<td><a href="index.en.html">Documentation contents</a></td>
+<td>Input Registers</td>
+<td>FC04 read</td>
+</tr>
+<tr>
+<td><a href="docs/en/11-custom-function-codes.html">Custom functions</a></td>
+<td>Define your own function codes, such as <a href="examples/09_custom_function_codes/index.en.html">FC65</a></td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="package-contents">Package contents</h2>
-<p>To read the guide in a browser, extract the entire archive and open <code>index.en.html</code> in the package root.
-To read the complete English guide in a text editor, open <code>Yambex-1.0.0-en.txt</code>.</p>
-<p>The full library archive includes a reference for language models. Open <code>llms.txt</code> in the package root
-and attach the relevant topic to your question in ChatGPT or a local Qwen chat. For Codex or Claude
-Code, open the extracted directory as a project.</p>
-<p>The <code>src/</code> directory contains the sources and public headers. Include <a href="src/yambex.h">yambex.h</a> for Slave
-or <a href="src/yambex_master.h">yambex_master.h</a> for Master. The <code>docs/</code> directory contains guides and
-references. The <code>examples/</code> directory contains desktop examples and firmware templates. Arduino uses
-<code>library.properties</code> and <code>keywords.txt</code>.</p>
-<p>The public headers support C99 and C++. The core uses application-owned memory without dynamic
-allocation. Built-in functions are FC01, FC02, FC03, FC04, FC05, FC06, FC15 and FC16. See the
-<a href="docs/SPECIFICATION.en.html">specification</a> for ranges, configuration limits and custom functions.</p>
-<p><a href="examples/index.en.html">Examples by task</a> · <a href="LICENSE">MIT license</a></p>
+<h3 id="choosing-a-write-policy">Choosing a write policy</h3>
+<p>A single FC15 or FC16 request can change several values. Choose a <a href="docs/en/write-policies.html">write policy</a> at build time based on how you access the data and whether partial writes are acceptable.</p>
+<div aria-labelledby="modbus-slave" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Policy</th>
+<th scope="col">When to use it</th>
+<th scope="col">What happens on failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PREVALIDATE</code></td>
+<td>Recommended for writes through callbacks. Yambex validates all values before applying any changes.</td>
+<td>If validation fails, the write never starts. If a failure occurs while applying changes, earlier changes remain in effect.</td>
+</tr>
+<tr>
+<td><code>BUFFERED</code></td>
+<td>Recommended for fields accessed directly through pointers. The buffer must hold the entire request.</td>
+<td>If Yambex cannot stage the entire request, direct fields retain their original values.</td>
+</tr>
+<tr>
+<td><code>DIRECT</code></td>
+<td>The simplest option. Use it when partial writes are acceptable.</td>
+<td>There is no rollback. Earlier changes remain in effect.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The policy applies to one request at a time. The application is responsible for reversing any side effects of callbacks. Failure to send the response does not undo the write.</p>
+<h3 id="example--an-array-of-structures">Example — an array of structures</h3>
+<p>In <a href="examples/15_channel_map/main.c">example 15</a>, each <code>Channel</code> structure describes one channel. The <code>device.ch</code> array holds data for three channels. The following code declares the array and two Modbus tables.</p>
+<pre><code class="language-c">#define NCH 3
+typedef struct {
+    uint16_t status;
+    float value;
+    uint8_t enabled, alarm;
+    struct { float limit[2]; uint16_t delay; } config;
+} Channel;
+
+static struct {
+    uint16_t mode;
+    uint16_t offsets[NCH];
+    Channel ch[NCH];
+} device;
+
+static MB_TABLE(MbInputRegItem, inputs) = {
+    IREG_FIELD_A(0, MB_TYPE_UINT16, device.ch, status, NCH),
+    IREG_FIELD_A(3, MB_TYPE_FLOAT, device.ch, value, NCH),
+};
+static MB_TABLE(MbHoldingRegItem, settings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;device.mode),
+    HREG_A(1, MB_TYPE_UINT16, device.offsets, NCH),
+    HREG_FIELD_A_F(4, MB_TYPE_FLOAT, device.ch, config.limit[0], NCH, 1),
+    HREG_FIELD_A_F(10, MB_TYPE_FLOAT, device.ch, config.limit[1], NCH, 1),
+    HREG_FIELD_A_FROM(16, MB_TYPE_UINT16, device.ch, config.delay, 1, 2),
+};
+</code></pre>
+<p>One FC04 request reads registers 3–8 and returns all three <code>value</code> fields in sequence. Holding registers 4–9 map to the first threshold (<code>config.limit[0]</code>) of each channel. Registers 10–15 map to the second threshold. Registers 16 and 17 expose the delays for the second and third channels only.</p>
+<h2 id="modbus-master">Modbus Master</h2>
+<ul>
+<li><strong><a href="docs/en/master-api.html">Individual requests</a>.</strong> Read and write over RTU and TCP with response validation and timeout handling.</li>
+<li><strong><a href="docs/MASTER_FIELDS_EN.html">Mapping responses to structures</a>.</strong> Store received values directly in application fields.</li>
+<li><strong><a href="docs/en/master-groups.html">Device profiles and request groups</a>.</strong> Reuse one profile for multiple devices of the same model. Update data after each response or when the entire group is complete.</li>
+<li><strong><a href="docs/en/master-executor.html">Job queue</a> and <a href="docs/en/master-poll.html">periodic polling</a>.</strong> Jobs on the same link run in sequence. Each job can have its own polling interval.</li>
+<li><strong><a href="docs/en/master-discovery.html">Device discovery</a>.</strong> The Master uses device profiles to scan a specified address range.</li>
+</ul>
+<h3 id="example--two-sensors-of-the-same-model">Example — two sensors of the same model</h3>
+<p>In <a href="examples/11_master_integration/main.c">example 11</a>, register 0 holds the measured value and register 1 holds the sensor status.</p>
+<pre><code class="language-c">typedef struct { uint16_t value, status; } SensorData;
+
+static MB_MASTER_TABLE(MbMasterField, fields) = {
+    MREG_MEMBER(0, MB_TYPE_UINT16, SensorData, value),
+    MREG_MEMBER(1, MB_TYPE_UINT16, SensorData, status)
+};
+</code></pre>
+<p>Both sensors share the same field definitions. Each sensor has its own <code>SensorData</code> instance.</p>
+<h2 id="integration-and-api">Integration and API</h2>
+<div aria-labelledby="integration-and-api" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Role</th>
+<th scope="col">Header</th>
+<th scope="col">First exchange</th>
+<th scope="col">Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slave</td>
+<td><a href="src/yambex.h">yambex.h</a></td>
+<td><a href="docs/en/01-quick-start.html">Respond to a request</a></td>
+<td><a href="docs/en/slave-api.html">Slave API</a></td>
+</tr>
+<tr>
+<td>Master</td>
+<td><a href="src/yambex_master.h">yambex_master.h</a></td>
+<td><a href="docs/en/01-master-quick-start.html">Read registers</a></td>
+<td><a href="docs/en/master-api.html">Master API</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong><a href="docs/en/06-configuration.html">Build-time configuration</a>.</strong> Disable unused data areas, checks, statistics and logging. This flexibility requires familiarity with the built-in <a href="docs/en/technical/macro-dispatch.html">macro API</a> for configuring the library and defining maps.</li>
+<li><strong><a href="docs/en/09-rtu-stream-check.html">Modbus RTU</a>.</strong> The application determines frame boundaries. The Slave handler takes a complete frame and does not assemble fragments. The <a href="docs/MASTER_GUIDE_EN.html">Master</a> can receive an RTU response in chunks.</li>
+<li><strong><a href="docs/en/tcp-integration.html">Modbus TCP</a>.</strong> The handler takes a complete frame. The application can use the separate <code>MbTcpFramer</code> module to assemble frames from a TCP stream.</li>
+<li><strong><a href="docs/en/technical/measurements.html">Sharing a link with another protocol</a>.</strong> Modbus RTU can share a communication link with another protocol. The application coordinates access to the link.</li>
+<li><strong><a href="examples/reference/mb_sync_patterns.c">Synchronization</a>.</strong> Built-in hooks let you acquire a mutex before processing a request and release it afterwards. The package includes a <a href="examples/reference/mb_freertos_mutex.c">FreeRTOS adapter</a>.</li>
+<li><strong><a href="src/yambex_config.h">Logging</a>.</strong> Six log levels are available — <code>ERROR</code>, <code>WARN</code>, <code>INFO</code>, <code>DEBUG</code>, <code>TRACE</code> and <code>BUS</code>. The application chooses where to send log messages.</li>
+</ul>
+<h2 id="examples-and-documentation">Examples and documentation</h2>
+<ul>
+<li><a href="examples/index.en.html">Example catalog</a> — 30 host scenarios, Arduino sketches and STM32 examples.</li>
+<li><a href="docs/en/technical/measurements.html">Flash and RAM usage</a> — memory usage by configuration, host test results and board tests with version details.</li>
+<li><a href="docs/SPECIFICATION.en.html">Specification</a> · <a href="docs/error_codes.en.html">Error codes</a> · <a href="docs/UML_DIAGRAMS.en.html">Exchange diagrams</a> · <a href="llms.txt">AI resources</a>.</li>
+</ul>
+<p>After extracting the archive, open <code>index.en.html</code> to read the guide or <code>Yambex-examples.en.html</code> to search the examples and source code.</p>
+<p><a href="LICENSE">MIT license</a></p>
 </main></div></body></html>

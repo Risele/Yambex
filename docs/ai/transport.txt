@@ -1,4 +1,4 @@
-# Yambex 1.0.0 · RTU and TCP
+# Yambex 1.0.1 · RTU and TCP
 
 RTU: the driver detects frame boundaries from line timing. Give Slave the complete frame, including the CRC. Use mbRtuStreamCheckResult to screen incoming frames. MB_RTU_STREAM_PROCESSABLE allows further processing and can still lead to an exception reply. RTU address 0 is broadcast. Slave sends no reply.
 
@@ -9,3 +9,7 @@ Slave over TCP: enable MB_ENABLE_TCP. After mbInit, select MB_MODE_TCP with mbSe
 Master over TCP: pass the operation token and a nonzero connection generation to mbMasterOnTcpFrame. Change the generation on reconnect. Check mbMasterRetainsTcpFrame before releasing the frame. For direct RTU reception into RX, check buffer ownership before starting DMA.
 
 [RTU framing](../en/09-rtu-stream-check.md) · [TCP](../en/tcp-integration.md) · [Framer header](../../src/yambex_tcp_framer.h) · [Master receive example](../../examples/11_master_integration/tcp_receive.c).
+
+## Reproduce a transport question
+
+Run `python3 examples/run.py 08 framer tcp pc-multi_instance coexist`. [Frame tests](../../tests/core/test_tcp_framer.c) exercise stream boundaries. [Coexistence](../../examples/11_master_integration/coexist.c) uses separate lines. Each independent line needs its own context and buffers. Each TCP connection needs independent framing state. Serialize access to shared application data. The host runner does not exercise a physical UART or a live TCP peer.

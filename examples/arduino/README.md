@@ -4,8 +4,8 @@
 
 Для первого запуска используйте отдельные каталоги `Arduino_AVR` или
 `Arduino_STM32` в [примере 01](../01_minimal_registers/README.md).
-В этом каталоге также сохранены `minimal_two_registers_arduino.ino` и
-`minimal_datatypes_arduino.ino` с соответствующими файлами карты.
+В этом каталоге также сохранены [minimal_two_registers_arduino.ino](minimal_two_registers_arduino/minimal_two_registers_arduino.ino) и
+[minimal_datatypes_arduino.ino](minimal_datatypes_arduino/minimal_datatypes_arduino.ino) с соответствующими файлами карты.
 
 Минимальный вариант открывает `uint16_t` по адресу `0` и `float` по `1..2`.
 Полный вариант показывает встроенные типы, функции приложения, строки
@@ -24,3 +24,5 @@
 Подготовка платы и настройки сборки описаны в руководствах:
 [платформы](../../docs/ru/07-platforms.md),
 [конфигурация](../../docs/ru/06-configuration.md).
+
+Проверочный скетч [STM32](stm32_compile_smoke/stm32_compile_smoke.ino).

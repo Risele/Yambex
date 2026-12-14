@@ -1,15 +1,24 @@
-# Yambex 1.0.0
-> Embedded C library for Modbus RTU and TCP. Slave exposes device data. Master polls devices. Both roles can run in one application. The application supplies memory, transport, timing and synchronization.
+# Yambex 1.0.1 · Modbus RTU and TCP for embedded C
 
-## Choose one topic
+Start with the [Russian](README.md#русский) or [English](README.md#english) section of the same README. The application owns storage, timing, transport and synchronization. Use the actual build configuration and public headers for exact signatures and enabled features. Slave and Master may coexist.
 
-- [Slave](docs/ai/slave.txt) — address spaces, register maps, function codes and the first request.
-- [Write policies](docs/ai/write.txt) — DIRECT, PREVALIDATE, BUFFERED, partial writes and shared data.
-- [Master](docs/ai/master.txt) — request lifecycle, TX/RX ownership, results, field mapping and polling.
-- [Transport](docs/ai/transport.txt) — RTU frame boundaries, TCP framing, DMA and reconnection.
+## Pick the smallest useful context
 
-For a chat without file access, attach the topic that matches the question. Add the linked C header when you need an exact signature. Build options determine which functions and structure members are available.
+- [Structures and arrays](docs/ai/structures.txt) — nested members, slices, register widths, flags, validation and a complete map from example 15.
+- [Slave](docs/ai/slave.txt) — first exchange, address spaces and the FC01/FC02 boundary at address 65535.
+- [Writes](docs/ai/write.txt) — full fields, permissions, validation, write policies, side effects and synchronization.
+- [Master](docs/ai/master.txt) — TX/RX ownership, results, multi-device polling and field mapping.
+- [Transport](docs/ai/transport.txt) — RTU frames, TCP streams, DMA and independent ports.
+- [Examples](docs/ai/examples.txt) — select a host case, a board template or an executable test by task.
 
-From the extracted package, run `graphify explain "mbMasterTakeResult" --graph graphify-out/graph.json`. Without Graphify, search the [graph](graphify-out/graph.json) for the name. Each record occupies one line. source_file is relative to the package root. source_location gives the line number. A mentions edge points from a document or example to a function. For other functions, search src/.
+For a chat without repository access, attach the topic and the relevant source file. Include the channel declaration, wire addresses, data types, build flags and expected request or response. For a firmware question specify the board, driver, runtime and ownership of shared buffers. Ask for missing word order, permissions or validation limits before assuming them.
 
-See the English [full guide](docs/README.en.md), [example index](examples/README.en.md) or [exception reference](docs/error_codes.en.md). Each page links to its Russian counterpart.
+## Source and verification
+
+[Russian catalog](examples/README.md) · [English catalog](examples/README.en.md) · [Runner](examples/run.py) · [Slave API](src/yambex.h) · [Master API](src/yambex_master.h) · [Guide](docs/README.en.md) · [Exceptions](docs/error_codes.en.md).
+
+Run `python3 examples/run.py --list` from the package root. Use `python3 examples/run.py 15 fields bits types` for mapping work. See the [README check](tests/core/check_release_examples.py) for the C99, C11 and C++11 map checks.
+
+In a distribution ZIP, [graph.json](graphify-out/graph.json) indexes documented functions and map macros. Try `graphify explain "mbMasterTakeResult" --graph graphify-out/graph.json` or search by symbol. A mentions edge records the first literal occurrence in a file. Check the header or implementation before inferring behavior. For symbols outside the graph search src/.
+
+Quote [measurements](docs/en/technical/measurements.md) with the revision, target, toolchain and profile. Host checks, firmware builds and tests on hardware are distinct. The STM32F407 firmware build for 1.0.0 has no corresponding board run in this package. The multichannel bench series used r8.

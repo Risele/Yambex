@@ -1,43 +1,175 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yambex 1.0.0 · Yambex</title><link rel="stylesheet" href="guide.css"></head>
+<title>Yambex · Yambex</title><link rel="stylesheet" href="guide.css"></head>
 <body><a class="skip" href="#content">К содержанию страницы</a>
 <header><div class="bar"><a class="brand" href="yambex.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="index.html">Оглавление</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="index.html">Оглавление</a></div></header>
 <div class="layout"><aside><nav aria-label="Темы руководства"><a href="index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
-<main id="content"><h1 id="yambex-100">Yambex 1.0.0</h1>
+<main id="content"><h1 id="yambex">Yambex</h1><p><a href="Yambex-examples.html">Интерактивный каталог примеров</a></p><details><summary>Разделы главы</summary><ul><li><a href="#slave">Slave</a></li><li><a href="#master">Master</a></li><li><a href="#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B8-api">Подключение и API</a></li><li><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D1%8B-%D0%B8-%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F">Примеры и документация</a></li></ul></details>
 <p><a href="yambex.en.html">English</a></p>
-<p>Yambex — библиотека Modbus для встраиваемых систем на C. В роли Slave она связывает регистры и биты с полями приложения. В роли Master формирует запросы, проверяет ответы и сообщает приложению результат. Роли можно использовать отдельно или вместе. Обе работают с Modbus RTU и Modbus TCP. UART, сокеты, часы и синхронизацию предоставляет прошивка.</p>
-<div aria-labelledby="yambex-100" class="table-wrap" role="region" tabindex="0"><table>
+<p><strong>Yet Another Modbus (Extended)</strong> — библиотека Modbus RTU и Modbus TCP на языке C для встраиваемых систем.</p>
+<p><a href="#slave">Slave</a> и <a href="#master">Master</a> работают независимо. Обе роли поддерживают RTU и TCP. В прошивку можно включить одну роль или обе. Выделение памяти — статическое. Каждой независимой линии нужны отдельный экземпляр и буферы.</p>
+<p>Yambex формирует запросы и ответы, проверяет и обрабатывает кадры Modbus. Приложение само принимает и отправляет данные через последовательный порт или TCP-сокет.</p>
+<p><a href="examples/index.html">Примеры</a> · <a href="index.html">Руководство</a> · <a href="#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B8-api">Подключение и API</a> · <a href="docs/ru/technical/measurements.html">Расход памяти и испытания</a></p>
+<h2 id="slave">Slave</h2>
+<ul>
+<li><strong><a href="docs/ru/03-register-model.html">Карта данных</a>.</strong> Доступ по указателям или через функции обратного вызова (callback).</li>
+<li><strong><a href="docs/ru/03-register-model.html#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">Массивы и структуры</a>.</strong> В карту можно включить массив или его часть, поля вложенных структур и массивы внутри них. Одноимённые поля массива структур можно разместить в соседних регистрах независимо от расположения полей в памяти.</li>
+<li><strong><a href="docs/ru/04-data-types-and-callbacks.html">Типы данных</a>.</strong> Целые числа, числа с плавающей точкой, строки, битовые поля и пользовательские типы. Порядок байтов на шине настраивается. Для 32-битных значений доступны <code>ABCD</code>, <code>BADC</code>, <code>CDAB</code> и <code>DCBA</code>.</li>
+<li><strong><a href="docs/ru/05-access-and-validation.html">Уровни доступа</a>.</strong> Для чтения и записи можно задать разные уровни и сроки их действия. Приложение может изменить уровень по любому событию, например при повороте сервисного ключа или после <a href="examples/03_access_control/index.html">ввода кода</a>. Предусмотрены режим «только чтение» (<code>RO</code>) и встроенные коды отказа <code>0x02</code> и <code>0x03</code>.</li>
+<li><strong><a href="docs/ru/05-access-and-validation.html">Валидаторы</a>.</strong> Проверка значений по диапазону, списку, битовой маске или правилу приложения.</li>
+<li><strong><a href="docs/ru/08-post-write-handlers.html">Обработчики после записи (Post-write)</a>.</strong> После попытки отправить ответ библиотека передаёт обработчику результат записи. Например, при успешной записи обработчик устанавливает флаг, а основной цикл по этому флагу сохраняет настройки во флеш-памяти.</li>
+<li><strong><a href="docs/ru/slave-api.html">Несколько адресов RTU</a>.</strong> Один экземпляр обслуживает основной адрес и до 32 дополнительных адресов.</li>
+<li><strong><a href="docs/ru/slave-api.html">Доступ к данным запроса и ответа</a>.</strong> Функции обратного вызова могут читать биты и регистры из запроса и записывать их в ответ через API библиотеки.</li>
+<li><strong><a href="docs/ru/technical/protocol-pipeline.html">Непрямой доступ к входному буферу</a>.</strong> Библиотека читает готовый кадр по смещению через функцию приложения. Кадр может находиться в кольцевом буфере или буфере DMA.</li>
+<li><strong><a href="docs/ru/09-rtu-stream-check.html">Расчёт CRC на лету</a>.</strong> Контрольную сумму кадра RTU можно вычислять по мере поступления байтов.</li>
+</ul>
+<h3 id="поддерживаемые-коды-функций-fc">Поддерживаемые коды функций (FC)</h3>
+<div aria-labelledby="slave" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Что вы хотите сделать</th>
-<th scope="col">Куда перейти</th>
+<th scope="col">Область данных</th>
+<th scope="col">Коды функций и операции</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Выбрать роль и понять адресацию</td>
-<td><a href="docs/ru/00-overview.html">Как устроен обмен</a></td>
+<td>Coils</td>
+<td>FC01 — чтение, FC05 — запись одного бита, FC15 — запись группы битов</td>
 </tr>
 <tr>
-<td>Открыть переменную устройства для чтения и записи</td>
-<td><a href="docs/ru/01-quick-start.html">Первый ответ Slave</a></td>
+<td>Discrete Inputs</td>
+<td>FC02 — чтение</td>
 </tr>
 <tr>
-<td>Прочитать регистры другого прибора</td>
-<td><a href="docs/ru/01-master-quick-start.html">Первый запрос Master</a></td>
+<td>Holding Registers</td>
+<td>FC03 — чтение, FC06 — запись одного регистра, FC16 — запись группы регистров</td>
 </tr>
 <tr>
-<td>Найти главу, параметр или код исключения</td>
-<td><a href="index.html">Оглавление документации</a></td>
+<td>Input Registers</td>
+<td>FC04 — чтение</td>
+</tr>
+<tr>
+<td><a href="docs/ru/11-custom-function-codes.html">Дополнительные команды</a></td>
+<td>Собственные коды функций, например <a href="examples/09_custom_function_codes/index.html">FC65</a></td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="что-входит-в-комплект">Что входит в комплект</h2>
-<p>Чтобы читать руководство в браузере, распакуйте архив целиком и откройте <code>index.html</code> в корне комплекта. Чтобы читать полное русское руководство в текстовом редакторе, откройте <code>Yambex-1.0.0-ru.txt</code>.</p>
-<p>В полном архиве библиотеки есть справочник для языковых моделей. Откройте <code>llms.txt</code> в корне архива, выберите тему и приложите её к вопросу в ChatGPT или локальном Qwen. Для Codex и Claude Code откройте распакованный каталог как проект.</p>
-<p>Исходники и публичные заголовки находятся в <code>src/</code>. Точка входа Slave — <a href="src/yambex.h">yambex.h</a>, Master — <a href="src/yambex_master.h">yambex_master.h</a>. В <code>docs/</code> находятся руководства и справочники. В <code>examples/</code> находятся программы для компьютера и заготовки для прошивки. Файлы <code>library.properties</code> и <code>keywords.txt</code> используются в среде Arduino.</p>
-<p>Публичные заголовки пригодны для C99 и C++. Ядро работает с памятью приложения без динамического выделения. Встроены FC01, FC02, FC03, FC04, FC05, FC06, FC15 и FC16. Диапазоны, ограничения конфигурации и правила добавления команд приведены в <a href="docs/SPECIFICATION.html">спецификации</a>.</p>
-<p><a href="examples/index.html">Примеры по задачам</a> · <a href="LICENSE">Лицензия MIT</a></p>
+<h3 id="как-выбрать-режим-записи">Как выбрать режим записи</h3>
+<p>Один запрос FC15 или FC16 может изменить несколько значений. При сборке выберите <a href="docs/ru/write-policies.html">режим записи</a> с учётом способа доступа к данным и того, допустима ли частичная запись.</p>
+<div aria-labelledby="slave" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Режим</th>
+<th scope="col">Когда использовать</th>
+<th scope="col">Что произойдёт при ошибке</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PREVALIDATE</code></td>
+<td>Рекомендуется для записи через функции обратного вызова. Сначала библиотека проверяет все значения.</td>
+<td>Если проверка не пройдена, запись не начинается. При ошибке применения уже внесённые изменения сохраняются.</td>
+</tr>
+<tr>
+<td><code>BUFFERED</code></td>
+<td>Рекомендуется для полей с прямым доступом. Буфер должен вмещать весь запрос.</td>
+<td>Если подготовить весь запрос не удалось, прямые поля сохраняют прежние значения.</td>
+</tr>
+<tr>
+<td><code>DIRECT</code></td>
+<td>Самый простой режим. Подходит, если допустима частичная запись.</td>
+<td>Отката нет. Уже записанные значения сохраняются.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Режим действует в пределах одного запроса. За откат действий функций обратного вызова отвечает приложение. Ошибка отправки ответа не отменяет запись.</p>
+<h3 id="пример--массив-структур">Пример — массив структур</h3>
+<p>В <a href="examples/15_channel_map/main.c">примере 15</a> структура <code>Channel</code> описывает один канал. Массив <code>device.ch</code> хранит данные трёх каналов. Ниже приведены объявление массива и две таблицы карты Modbus.</p>
+<pre><code class="language-c">#define NCH 3
+typedef struct {
+    uint16_t status;
+    float value;
+    uint8_t enabled, alarm;
+    struct { float limit[2]; uint16_t delay; } config;
+} Channel;
+
+static struct {
+    uint16_t mode;
+    uint16_t offsets[NCH];
+    Channel ch[NCH];
+} device;
+
+static MB_TABLE(MbInputRegItem, inputs) = {
+    IREG_FIELD_A(0, MB_TYPE_UINT16, device.ch, status, NCH),
+    IREG_FIELD_A(3, MB_TYPE_FLOAT, device.ch, value, NCH),
+};
+static MB_TABLE(MbHoldingRegItem, settings) = {
+    HREG(0, 1, MB_TYPE_UINT16, &amp;device.mode),
+    HREG_A(1, MB_TYPE_UINT16, device.offsets, NCH),
+    HREG_FIELD_A_F(4, MB_TYPE_FLOAT, device.ch, config.limit[0], NCH, 1),
+    HREG_FIELD_A_F(10, MB_TYPE_FLOAT, device.ch, config.limit[1], NCH, 1),
+    HREG_FIELD_A_FROM(16, MB_TYPE_UINT16, device.ch, config.delay, 1, 2),
+};
+</code></pre>
+<p>Один запрос FC04 читает регистры 3–8 и возвращает три значения <code>value</code> подряд. В Holding Registers адреса 4–9 соответствуют первому порогу <code>config.limit[0]</code> каждого канала, а адреса 10–15 — второму. По адресам 16 и 17 доступны только задержки второго и третьего каналов.</p>
+<h2 id="master">Master</h2>
+<ul>
+<li><strong><a href="docs/ru/master-api.html">Одиночные запросы</a>.</strong> Чтение и запись по RTU и TCP с проверкой ответа и контролем времени ожидания.</li>
+<li><strong><a href="docs/MASTER_FIELDS_RU.html">Запись ответа в структуру</a>.</strong> Полученные значения можно поместить непосредственно в поля приложения.</li>
+<li><strong><a href="docs/ru/master-groups.html">Профили приборов и группы запросов</a>.</strong> Один профиль подходит для нескольких приборов одной модели. Данные можно обновлять после каждого ответа или после получения всей группы.</li>
+<li><strong><a href="docs/ru/master-executor.html">Очередь заданий</a> и <a href="docs/ru/master-poll.html">периодический опрос</a>.</strong> Задания на одной линии выполняются последовательно. Для каждого задания можно задать свой период.</li>
+<li><strong><a href="docs/ru/master-discovery.html">Поиск устройств</a>.</strong> Master опрашивает заданный диапазон адресов по профилям приборов.</li>
+</ul>
+<h3 id="пример--два-датчика-одной-модели">Пример — два датчика одной модели</h3>
+<p>В <a href="examples/11_master_integration/main.c">примере 11</a> регистр 0 содержит измеренное значение, а регистр 1 — состояние датчика.</p>
+<pre><code class="language-c">typedef struct { uint16_t value, status; } SensorData;
+
+static MB_MASTER_TABLE(MbMasterField, fields) = {
+    MREG_MEMBER(0, MB_TYPE_UINT16, SensorData, value),
+    MREG_MEMBER(1, MB_TYPE_UINT16, SensorData, status)
+};
+</code></pre>
+<p>У датчиков общее описание полей. У каждого датчика свой экземпляр <code>SensorData</code>.</p>
+<h2 id="подключение-и-api">Подключение и API</h2>
+<div aria-labelledby="подключение-и-api" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Роль</th>
+<th scope="col">Заголовочный файл</th>
+<th scope="col">Первый обмен</th>
+<th scope="col">Справочник</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slave</td>
+<td><a href="src/yambex.h">yambex.h</a></td>
+<td><a href="docs/ru/01-quick-start.html">Ответ на запрос</a></td>
+<td><a href="docs/ru/slave-api.html">API Slave</a></td>
+</tr>
+<tr>
+<td>Master</td>
+<td><a href="src/yambex_master.h">yambex_master.h</a></td>
+<td><a href="docs/ru/01-master-quick-start.html">Чтение регистров</a></td>
+<td><a href="docs/ru/master-api.html">API Master</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong><a href="docs/ru/06-configuration.html">Настройка при сборке</a>.</strong> Можно отключить ненужные области данных, проверки, статистику и журналирование. Такая гибкость требует знакомства со встроенным <a href="docs/ru/technical/macro-dispatch.html">макро-API</a>. Он используется для настройки библиотеки и описания карт.</li>
+<li><strong><a href="docs/ru/09-rtu-stream-check.html">Modbus RTU</a>.</strong> Приложение определяет границы кадра. Обработчик Slave получает полный кадр и не собирает его из фрагментов. <a href="docs/MASTER_GUIDE_RU.html">Master</a> может принимать ответ RTU частями.</li>
+<li><strong><a href="docs/ru/tcp-integration.html">Modbus TCP</a>.</strong> Обработчик получает готовый кадр. Для сборки кадров из потока TCP приложение может использовать отдельный модуль <code>MbTcpFramer</code>.</li>
+<li><strong><a href="docs/ru/technical/measurements.html">Мультипротокольность</a>.</strong> Modbus RTU может делить одну линию с другим протоколом. Доступ к линии распределяет приложение.</li>
+<li><strong><a href="examples/reference/mb_sync_patterns.c">Синхронизация</a>.</strong> Готовые хуки до и после обработки запроса позволяют захватить и освободить мьютекс. В комплекте есть <a href="examples/reference/mb_freertos_mutex.c">адаптер для FreeRTOS</a>.</li>
+<li><strong><a href="src/yambex_config.h">Журналирование</a>.</strong> Шесть уровней детализации — <code>ERROR</code>, <code>WARN</code>, <code>INFO</code>, <code>DEBUG</code>, <code>TRACE</code> и <code>BUS</code>. Приложение выбирает, куда выводить сообщения.</li>
+</ul>
+<h2 id="примеры-и-документация">Примеры и документация</h2>
+<ul>
+<li><a href="examples/index.html">Каталог примеров</a> — 30 сценариев для ПК, скетчи Arduino и примеры для STM32.</li>
+<li><a href="docs/ru/technical/measurements.html">Расход Flash и RAM</a> — размеры для разных конфигураций, результаты проверок на ПК и испытаний на платах с указанием версий.</li>
+<li><a href="docs/SPECIFICATION.html">Спецификация</a> · <a href="docs/error_codes.html">Коды ошибок</a> · <a href="docs/UML_DIAGRAMS.html">Диаграммы обмена</a> · <a href="llms.txt">Материалы для ИИ</a>.</li>
+</ul>
+<p>В распакованном архиве откройте <code>index.html</code> для чтения руководства или <code>Yambex-examples.html</code> для поиска по примерам и исходному коду.</p>
+<p><a href="LICENSE">Лицензия MIT</a></p>
 </main></div></body></html>

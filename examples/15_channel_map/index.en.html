@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15. Three-channel field map · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="15-three-channel-field-map">15. Three-channel field map</h1>
+<p><a href="index.html">Русский</a></p>
+<p>From the package root</p>
+<pre><code class="language-sh">python examples/run.py 15
+</code></pre>
+<p><a href="main.c">main.c</a> contains the <a href="../../yambex.en.html">README map</a> and an in-memory RTU exchange with CRC checks. Four tables share one application structure. FC04 reads six registers at address 3 and returns 1, 2 and 3. FC16 at 6–7 changes only the first limit of channel index 1. FC06 for half a limit and FC16 with value 101 are rejected. Holding 16 updates the second channel delay. The example also checks the offsets array, Coils and Discrete Inputs.</p>
+<p>Compare <a href="../07_struct_array_callbacks/index.en.html">example 07</a>, where a callback computes the index from the offset. See the <a href="../../docs/en/03-register-model.html">mapping macros</a>.</p>
+<p><a href="../index.en.html">All examples</a></p>
+</main></div></body></html>

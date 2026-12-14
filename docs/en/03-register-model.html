@@ -3,7 +3,7 @@
 <title>Register and bit map · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="register-and-bit-map">Register and bit map</h1><details><summary>In this chapter</summary><ul><li><a href="#purpose">Purpose</a></li><li><a href="#declaring-a-table">Declaring a table</a></li><li><a href="#four-table-families">Four table families</a></li><li><a href="#what-a-table-entry-describes">What a table entry describes</a></li><li><a href="#pointers-getters-and-setters">Pointers, getters and setters</a></li><li><a href="#holding-registers">Holding Registers</a></li><li><a href="#input-registers">Input Registers</a></li><li><a href="#register-arrays">Register arrays</a></li><li><a href="#fields-in-an-array-of-structures">Fields in an array of structures</a></li><li><a href="#coils">Coils</a></li><li><a href="#discrete-inputs">Discrete Inputs</a></li><li><a href="#coils-and-discrete-inputs-arrays">Coils and Discrete Inputs arrays</a></li><li><a href="#bit-fields-in-an-array-of-structures">Bit fields in an array of structures</a></li><li><a href="#sorting-overlaps-and-table-size">Sorting, overlaps and table size</a></li><li><a href="#address-gaps-in-the-map">Address gaps in the map</a></li><li><a href="#partial-reads-and-writes">Partial reads and writes</a></li><li><a href="#macro-reference">Macro reference</a></li><li><a href="#common-errors">Common errors</a></li><li><a href="#binding-map-fields">Binding map fields</a></li></ul></details>
 <p><a href="../ru/03-register-model.html">Русский</a></p>
@@ -231,6 +231,7 @@ static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
 structure array, use <code>HREG_FIELD_A(...)</code> as described below. To transfer a whole structure as an
 application-defined type, see the <a href="04-data-types-and-callbacks.html">type guide</a>.</p>
 <h2 id="fields-in-an-array-of-structures">Fields in an array of structures</h2>
+<p>In <a href="../../examples/15_channel_map/index.en.html">example 15</a>, consecutive registers hold the values of the same field across three channels. See <a href="../../examples/15_channel_map/main.c">main.c</a> for the <code>Channel</code> structure, the channel array and the Modbus tables.</p>
 <p>Use one macro for repeated entries with direct pointers:</p>
 <pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem holdings[] MB_TABLE_POST = {
     HREG_FIELD_A(38, MB_TYPE_UINT16, deviceData.emcc, unit, 6),
@@ -286,6 +287,43 @@ Verify type compatibility separately. C++11 and GCC reject a pointer passed in p
 other C compilers, the caller must enforce this requirement. Check indices inside <code>field</code>, such as
 <code>threshold[0]</code>. The macros do not check nested array bounds.</p>
 <p>See <a href="technical/macro-dispatch.html#expanding-fields-of-an-array">Macro expansion</a> for details.</p>
+<h3 id="binding-a-scalar-an-array-and-a-nested-field">Binding a scalar, an array and a nested field</h3>
+<pre><code class="language-c">#include "yambex.h"
+
+typedef struct { float limit; } ChannelSettings;
+typedef struct {
+    uint16_t status;
+    ChannelSettings settings;
+} Channel;
+
+static uint16_t mode;
+static uint16_t samples[3];
+static Channel channels[2];
+
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(40, 1, MB_TYPE_UINT16, &amp;mode),
+    HREG_A(41, MB_TYPE_UINT16, samples, 3),
+    HREG_FIELD_A_F(44, MB_TYPE_FLOAT, channels, settings.limit, 2, 1),
+};
+static MB_TABLE(MbRegValidationRule, checks) = {
+    VREG_RANGE_F(44, 4, 0.0f, 100.0f),
+};
+MB_DEFINE_MAP(channelMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+</code></pre>
+<p>Address 40 selects <code>mode</code>, 41–43 select the three samples, and 44–45 and 46–47 select
+<code>channels[0].settings.limit</code> and <code>channels[1].settings.limit</code>, respectively. The native
+distance between the two limits is <code>sizeof(Channel)</code> bytes, including any padding. The wire
+addresses advance by two registers because the type is <code>MB_TYPE_FLOAT</code>. If a device specification
+puts the second limit at 52, declare two <code>HREG_F</code> rows at 44 and 52 or use <code>MB_TABLE_REPEAT</code> with
+explicit address arithmetic. In that case, declare a separate two-register validation rule at each
+address so that the rule ranges cover only mapped values.</p>
+<p>Call <code>MB_BIND_MAP(&amp;mb, channelMap)</code> after a successful <code>mbInit</code> and stop initialization if binding
+fails. Map preparation checks descriptor layout at compile time for directly addressable static
+C++11 tables, or at binding in the ordinary builder with table validation enabled. During a write,
+<code>write_full=1</code> requires both registers of each affected limit. <code>VREG_RANGE_F</code> checks each decoded
+limit independently against the inclusive bounds with register range validation enabled.</p>
 <h3 id="composite-field-with-a-registered-type">Composite field with a registered type</h3>
 <p>Given the following application catalog:</p>
 <pre><code class="language-c">#define YAMBEX_USER_TYPES(X) \

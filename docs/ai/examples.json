@@ -1,0 +1,507 @@
+{
+  "library": "Yambex 1.0.1",
+  "root": "package",
+  "command": "python3 examples/run.py <id>",
+  "host": [
+    {
+      "id": "01",
+      "sources": [
+        "examples/01_minimal_registers/PC/minimal_registers_pc.cpp",
+        "examples/01_minimal_registers/PC/pc_example_transport.c"
+      ],
+      "entry": "examples/01_minimal_registers/PC/minimal_registers_pc.cpp",
+      "ru": {
+        "topic": "Два регистра температуры",
+        "expect": "FC06 → FC03, результат 250"
+      },
+      "en": {
+        "topic": "Temperature registers",
+        "expect": "FC06 → FC03 returns 250"
+      }
+    },
+    {
+      "id": "02",
+      "sources": [
+        "examples/02_datatypes/PC/datatypes_pc.cpp",
+        "examples/02_datatypes/PC/pc_example_transport.c"
+      ],
+      "entry": "examples/02_datatypes/PC/datatypes_pc.cpp",
+      "ru": {
+        "topic": "Числа, строки и структура",
+        "expect": "После записи давление равно 1200"
+      },
+      "en": {
+        "topic": "Numbers, strings and a structure",
+        "expect": "Pressure reads back as 1200"
+      }
+    },
+    {
+      "id": "03",
+      "sources": [
+        "examples/03_access_control/PC/access_control_pc.cpp",
+        "examples/03_access_control/PC/pc_example_transport.c"
+      ],
+      "entry": "examples/03_access_control/PC/access_control_pc.cpp",
+      "ru": {
+        "topic": "Уровни доступа",
+        "expect": "Запись до и после разрешения, сброс уровня по таймеру"
+      },
+      "en": {
+        "topic": "Access levels",
+        "expect": "Write before and after authorization, then expire access"
+      }
+    },
+    {
+      "id": "04",
+      "sources": [
+        "examples/04_callbacks/PC/callbacks_pc.cpp",
+        "examples/04_callbacks/PC/pc_example_transport.c"
+      ],
+      "entry": "examples/04_callbacks/PC/callbacks_pc.cpp",
+      "ru": {
+        "topic": "Функции приложения",
+        "expect": "Разрешённая уставка и отказ при недопустимой"
+      },
+      "en": {
+        "topic": "Callbacks",
+        "expect": "Accept a valid setpoint and reject an invalid one"
+      }
+    },
+    {
+      "id": "05",
+      "sources": [
+        "examples/05_strings/PC/pc_example_transport.c",
+        "examples/05_strings/PC/strings_pc.cpp"
+      ],
+      "entry": "examples/05_strings/PC/strings_pc.cpp",
+      "ru": {
+        "topic": "Строковые поля",
+        "expect": "Прямая запись имени, метка через функцию"
+      },
+      "en": {
+        "topic": "Strings",
+        "expect": "Direct name storage and a callback label"
+      }
+    },
+    {
+      "id": "06",
+      "sources": [
+        "examples/06_coils_bits/PC/coils_bits_pc.cpp",
+        "examples/06_coils_bits/PC/pc_example_transport.c"
+      ],
+      "entry": "examples/06_coils_bits/PC/coils_bits_pc.cpp",
+      "ru": {
+        "topic": "Биты и маски",
+        "expect": "FC01, FC02, защита записи, маска 0x35"
+      },
+      "en": {
+        "topic": "Bits and masks",
+        "expect": "FC01, FC02, guarded writes, mask 0x35"
+      }
+    },
+    {
+      "id": "07",
+      "sources": [
+        "examples/07_struct_array_callbacks/PC/pc_example_transport.c",
+        "examples/07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp"
+      ],
+      "entry": "examples/07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp",
+      "ru": {
+        "topic": "Структуры через функции",
+        "expect": "Частичная запись влажности, базовый адрес 300 и смещение 7"
+      },
+      "en": {
+        "topic": "Callback-based records",
+        "expect": "Partial humidity write, base address 300 and offset 7"
+      }
+    },
+    {
+      "id": "08",
+      "sources": [
+        "examples/08_rx_buffer_pipeline/PC/pc_example_transport.c",
+        "examples/08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp",
+        "examples/08_rx_buffer_pipeline/PC/rx_buffer_transport.c"
+      ],
+      "entry": "examples/08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp",
+      "ru": {
+        "topic": "Сборка RTU",
+        "expect": "Неполный кадр, CRC, чужой адрес и переход через край кольцевого буфера"
+      },
+      "en": {
+        "topic": "RTU stream",
+        "expect": "Partial frame, bad CRC, wrong address and ring wrap"
+      }
+    },
+    {
+      "id": "09",
+      "sources": [
+        "examples/09_custom_function_codes/template/custom_functions.c",
+        "tests/core/test_custom_functions.c"
+      ],
+      "entry": "examples/09_custom_function_codes/template/custom_functions.c",
+      "ru": {
+        "topic": "Пользовательские команды",
+        "expect": "Исполняемый тест шаблона FC65 и подмножества FC20"
+      },
+      "en": {
+        "topic": "Custom functions",
+        "expect": "Executable test of the FC65 template and an FC20 subset"
+      }
+    },
+    {
+      "id": "10-minimal",
+      "sources": [
+        "examples/10_project_generator/minimal/main.c",
+        "examples/10_project_generator/minimal/application.c",
+        "examples/10_project_generator/minimal/generated/generated_minimal_init.c",
+        "examples/10_project_generator/minimal/generated/generated_minimal_maps.c"
+      ],
+      "entry": "examples/10_project_generator/minimal/main.c",
+      "ru": {
+        "topic": "Готовая карта C",
+        "expect": "Инициализация и обмен для простой карты"
+      },
+      "en": {
+        "topic": "Generated C map",
+        "expect": "Initialize and exercise a simple generated map"
+      }
+    },
+    {
+      "id": "10-structured",
+      "sources": [
+        "examples/10_project_generator/structured/main.cpp",
+        "examples/10_project_generator/structured/application.cpp",
+        "examples/10_project_generator/structured/generated/generated_structured_init.cpp",
+        "examples/10_project_generator/structured/generated/generated_structured_maps.cpp"
+      ],
+      "entry": "examples/10_project_generator/structured/main.cpp",
+      "ru": {
+        "topic": "Готовая карта C++",
+        "expect": "Идентификатор, температура, влажность и счётчик"
+      },
+      "en": {
+        "topic": "Generated C++ map",
+        "expect": "Sensor ID, temperature, humidity and pulse count"
+      }
+    },
+    {
+      "id": "11",
+      "sources": [
+        "examples/11_master_integration/main.c"
+      ],
+      "entry": "examples/11_master_integration/main.c",
+      "ru": {
+        "topic": "Две линии",
+        "expect": "Общий профиль, два устройства, публикация по частям и целиком"
+      },
+      "en": {
+        "topic": "Two lines",
+        "expect": "Shared profile, two devices, partial and whole-group publication"
+      }
+    },
+    {
+      "id": "11-async",
+      "sources": [
+        "examples/11_master_integration/async_line.c",
+        "tests/core/test_async_example.c"
+      ],
+      "entry": "examples/11_master_integration/async_line.c",
+      "ru": {
+        "topic": "Асинхронная очередь",
+        "expect": "Заполненная очередь, отмена, срок и восстановление"
+      },
+      "en": {
+        "topic": "Async queue",
+        "expect": "Full queue, cancellation, deadline and recovery"
+      }
+    },
+    {
+      "id": "12",
+      "sources": [
+        "examples/12_static_map/main.c",
+        "examples/12_static_map/device_map.cpp"
+      ],
+      "entry": "examples/12_static_map/main.c",
+      "ru": {
+        "topic": "Постоянная карта",
+        "expect": "Сборка ядра C и таблиц C++11"
+      },
+      "en": {
+        "topic": "Static map",
+        "expect": "C core linked with C++11 tables"
+      }
+    },
+    {
+      "id": "13",
+      "sources": [
+        "examples/13_master_fields/main.c"
+      ],
+      "entry": "examples/13_master_fields/main.c",
+      "ru": {
+        "topic": "Публикация 15 полей",
+        "expect": "FC03 с адреса 999, одна публикация после снятия блокировки"
+      },
+      "en": {
+        "topic": "Publishing 15 fields",
+        "expect": "FC03 at 999, one publication when the lock becomes available"
+      }
+    },
+    {
+      "id": "14",
+      "sources": [
+        "examples/14_xmacro/main.c"
+      ],
+      "entry": "examples/14_xmacro/main.c",
+      "ru": {
+        "topic": "X-macro",
+        "expect": "Поля и правила из одного списка, адрес 65535"
+      },
+      "en": {
+        "topic": "X-macros",
+        "expect": "One list for fields and rules, address 65535"
+      }
+    },
+    {
+      "id": "pc-minimal_datatypes",
+      "sources": [
+        "examples/pc/pc_master_side.c",
+        "examples/pc/minimal_datatypes_pc.cpp"
+      ],
+      "entry": "examples/pc/minimal_datatypes_pc.cpp",
+      "ru": {
+        "topic": "Смешанная карта",
+        "expect": "Типы, доступ, строки и функции"
+      },
+      "en": {
+        "topic": "Mixed map",
+        "expect": "Data types, access, strings and callbacks"
+      }
+    },
+    {
+      "id": "pc-multi_instance",
+      "sources": [
+        "examples/pc/pc_master_side.c",
+        "examples/pc/multi_instance_pc.cpp"
+      ],
+      "entry": "examples/pc/multi_instance_pc.cpp",
+      "ru": {
+        "topic": "Два экземпляра",
+        "expect": "Один общий регистр и независимые контексты"
+      },
+      "en": {
+        "topic": "Two instances",
+        "expect": "A shared register and separate contexts"
+      }
+    },
+    {
+      "id": "pc-structure_array_callbacks",
+      "sources": [
+        "examples/pc/pc_master_side.c",
+        "examples/pc/structure_array_callbacks_pc.cpp"
+      ],
+      "entry": "examples/pc/structure_array_callbacks_pc.cpp",
+      "ru": {
+        "topic": "Массив каналов",
+        "expect": "Чтение двух записей, частичное обновление одной"
+      },
+      "en": {
+        "topic": "Channel array",
+        "expect": "Read two records and update part of one"
+      }
+    },
+    {
+      "id": "fields",
+      "sources": [
+        "tests/core/test_field_arrays.c"
+      ],
+      "entry": "tests/core/test_field_arrays.c",
+      "ru": {
+        "topic": "Поля массива",
+        "expect": "Сравнение с ручной таблицей, окна и адрес 65535"
+      },
+      "en": {
+        "topic": "Field arrays",
+        "expect": "Compare with explicit rows, slices and address 65535"
+      }
+    },
+    {
+      "id": "bits",
+      "sources": [
+        "tests/core/test_bit_fields_and_repeated_rules.c"
+      ],
+      "entry": "tests/core/test_bit_fields_and_repeated_rules.c",
+      "ru": {
+        "topic": "Повторяющиеся правила",
+        "expect": "Битовые поля, доступ, проверка, постобработка и рассылка"
+      },
+      "en": {
+        "topic": "Repeated rules",
+        "expect": "Bit fields, access, validation, post-write handling and broadcast"
+      }
+    },
+    {
+      "id": "types",
+      "sources": [
+        "tests/core/test_user_field_arrays.c"
+      ],
+      "entry": "tests/core/test_user_field_arrays.c",
+      "ru": {
+        "topic": "Собственный тип",
+        "expect": "Одна структура, форматы из 4 и 5 регистров"
+      },
+      "en": {
+        "topic": "Custom type",
+        "expect": "One native structure, four- and five-register wire formats"
+      }
+    },
+    {
+      "id": "sync",
+      "sources": [
+        "examples/reference/mb_sync_patterns.c",
+        "tests/core/test_sync_patterns.c"
+      ],
+      "entry": "tests/core/test_sync_patterns.c",
+      "ru": {
+        "topic": "Блокировка данных",
+        "expect": "Защита общей памяти и снимок значений"
+      },
+      "en": {
+        "topic": "Data locking",
+        "expect": "Shared storage lock and snapshot"
+      }
+    },
+    {
+      "id": "15",
+      "sources": [
+        "examples/15_channel_map/main.c"
+      ],
+      "entry": "examples/15_channel_map/main.c",
+      "ru": {
+        "topic": "Карта из README",
+        "expect": "Три канала, два порога, окно массива, четыре адресных пространства"
+      },
+      "en": {
+        "topic": "README map",
+        "expect": "Three channels, two limits, an array slice and four address spaces"
+      }
+    },
+    {
+      "id": "tcp",
+      "sources": [
+        "examples/reference/mb_sync_patterns.c",
+        "examples/reference/mb_tcp_accumulator.c",
+        "tests/core/test_reference_integration.c"
+      ],
+      "entry": "tests/core/test_reference_integration.c",
+      "ru": {
+        "topic": "Сборка TCP",
+        "expect": "Фрагменты, неверная длина и полный запрос"
+      },
+      "en": {
+        "topic": "TCP accumulator",
+        "expect": "Fragments, bad lengths and a complete request"
+      }
+    },
+    {
+      "id": "framer",
+      "sources": [
+        "tests/core/test_tcp_framer.c"
+      ],
+      "entry": "tests/core/test_tcp_framer.c",
+      "ru": {
+        "topic": "Разбор MBAP",
+        "expect": "Проверка границ TCP-кадра"
+      },
+      "en": {
+        "topic": "MBAP framing",
+        "expect": "TCP frame boundaries"
+      }
+    },
+    {
+      "id": "master",
+      "sources": [
+        "tests/core/test_master.c"
+      ],
+      "entry": "tests/core/test_master.c",
+      "ru": {
+        "topic": "Одиночный запрос",
+        "expect": "RTU, TCP, тайм-аут, отмена и исключения"
+      },
+      "en": {
+        "topic": "Single request",
+        "expect": "RTU, TCP, timeout, cancellation and exceptions"
+      }
+    },
+    {
+      "id": "groups",
+      "sources": [
+        "tests/core/test_master_groups.c"
+      ],
+      "entry": "tests/core/test_master_groups.c",
+      "ru": {
+        "topic": "Группы полей",
+        "expect": "Прямые указатели, мьютекс и преобразование типов"
+      },
+      "en": {
+        "topic": "Field groups",
+        "expect": "Live pointers, mutexes and wire conversion"
+      }
+    },
+    {
+      "id": "poll",
+      "sources": [
+        "tests/core/test_master_services.c"
+      ],
+      "entry": "tests/core/test_master_services.c",
+      "ru": {
+        "topic": "Планировщик",
+        "expect": "Повторное подключение, планирование и поиск устройств"
+      },
+      "en": {
+        "topic": "Scheduler",
+        "expect": "Reconnect, scheduling and discovery"
+      }
+    },
+    {
+      "id": "coexist",
+      "sources": [
+        "tests/core/test_master_coexist.c"
+      ],
+      "entry": "tests/core/test_master_coexist.c",
+      "ru": {
+        "topic": "Master и Slave",
+        "expect": "Совместная работа RTU/TCP и ответ Busy"
+      },
+      "en": {
+        "topic": "Master and Slave",
+        "expect": "Concurrent roles, RTU/TCP and a Busy response"
+      }
+    }
+  ],
+  "board_sources": [
+    "examples/01_minimal_registers/Arduino_AVR/Arduino_AVR.ino",
+    "examples/01_minimal_registers/Arduino_STM32/Arduino_STM32.ino",
+    "examples/01_minimal_registers/STM32_bare_metal/minimal_registers_stm32.c",
+    "examples/02_datatypes/Arduino_AVR/Arduino_AVR.ino",
+    "examples/02_datatypes/Arduino_STM32/Arduino_STM32.ino",
+    "examples/02_datatypes/STM32_bare_metal/datatypes_stm32.c",
+    "examples/03_access_control/Arduino_AVR/Arduino_AVR.ino",
+    "examples/03_access_control/Arduino_STM32/Arduino_STM32.ino",
+    "examples/03_access_control/STM32_bare_metal/access_control_stm32.c",
+    "examples/04_callbacks/Arduino_AVR/Arduino_AVR.ino",
+    "examples/04_callbacks/Arduino_STM32/Arduino_STM32.ino",
+    "examples/04_callbacks/STM32_bare_metal/callbacks_stm32.c",
+    "examples/05_strings/Arduino_AVR/Arduino_AVR.ino",
+    "examples/05_strings/Arduino_STM32/Arduino_STM32.ino",
+    "examples/05_strings/STM32_bare_metal/strings_stm32.c",
+    "examples/06_coils_bits/Arduino_AVR/Arduino_AVR.ino",
+    "examples/06_coils_bits/Arduino_STM32/Arduino_STM32.ino",
+    "examples/06_coils_bits/STM32_bare_metal/coils_bits_stm32.c",
+    "examples/07_struct_array_callbacks/Arduino_AVR/Arduino_AVR.ino",
+    "examples/07_struct_array_callbacks/Arduino_STM32/Arduino_STM32.ino",
+    "examples/07_struct_array_callbacks/STM32_bare_metal/structure_array_callbacks_stm32.c",
+    "examples/arduino/minimal_datatypes_arduino/minimal_datatypes_arduino.ino",
+    "examples/arduino/minimal_two_registers_arduino/minimal_two_registers_arduino.ino",
+    "examples/arduino/stm32_compile_smoke/stm32_compile_smoke.ino"
+  ]
+}

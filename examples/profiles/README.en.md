@@ -28,3 +28,5 @@ as well as the feature macro.
 
 [Configuration](../../docs/en/06-configuration.md),
 [device memory accounting](../../docs/en/technical/memory-and-flash.md).
+
+The [Cortex-M4 measurements](../../docs/en/technical/measurements.md) use separate macro sets. Rebuild with these three headers before assigning sizes to them.

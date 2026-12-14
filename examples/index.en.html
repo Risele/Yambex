@@ -3,92 +3,312 @@
 <title>Yambex examples · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
-<main id="content"><h1 id="yambex-examples">Yambex examples</h1>
+<main id="content"><h1 id="yambex-examples">Yambex examples</h1><p><a href="../Yambex-examples.en.html">Interactive example catalog</a></p><details><summary>In this chapter</summary><ul><li><a href="#running-on-a-pc">Running on a PC</a></li><li><a href="#slave-maps-and-exchanges">Slave maps and exchanges</a></li><li><a href="#structures-arrays-and-generation">Structures, arrays and generation</a></li><li><a href="#master-scheduling-and-coexistence">Master, scheduling and coexistence</a></li><li><a href="#transport-synchronization-and-additional-programs">Transport, synchronization and additional programs</a></li><li><a href="#boards-and-integration-templates">Boards and integration templates</a></li></ul></details>
 <p><a href="index.html">Русский</a></p>
-<p>For a first exchange without a board, follow the <a href="../docs/en/01-quick-start.html">Slave quick start</a> or
-<a href="../docs/en/01-master-quick-start.html">Master quick start</a>. The example build commands use Bash.</p>
-<div aria-labelledby="yambex-examples" class="table-wrap" role="region" tabindex="0"><table>
+<p><strong>Start with a task.</strong> Use 01 for the first Slave response, 15 for directly mapped structure arrays, 07 or <code>types</code> for custom data layouts and 11 for polling two devices. Example 13 covers the other end of the exchange, publishing Master results to application fields.</p>
+<h2 id="running-on-a-pc">Running on a PC</h2>
+<p>Use Python 3.10+ and GCC/G++ on PATH. From the package root run</p>
+<pre><code class="language-sh">python examples/run.py --list
+python examples/run.py 15 fields bits types
+python examples/run.py 11 11-async poll coexist
+python examples/run.py
+</code></pre>
+<p>The last command builds and runs all 30 cases. The <a href="run.py">runner</a> uses a temporary directory, separate build configurations and process exit codes. The commands open no serial ports or network connections. Table IDs are runner arguments. Source links open the code. Files under <code>tests/core</code> are executable checks with expected values. Supply application drivers and synchronization before deploying to a board.</p>
+<h2 id="slave-maps-and-exchanges">Slave maps and exchanges</h2>
+<div aria-labelledby="slave-maps-and-exchanges" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Example</th>
-<th scope="col">What to connect</th>
+<th scope="col">ID</th>
+<th scope="col">Topic</th>
+<th scope="col">Source</th>
 <th scope="col">What to check</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="01_minimal_registers/index.en.html">01. Minimal map</a></td>
-<td>Two temperature fields</td>
-<td>FC06 changes register 0. FC03 reads back 250.</td>
+<td><code>01</code></td>
+<td><a href="01_minimal_registers/index.en.html">Temperature registers</a></td>
+<td><a href="01_minimal_registers/PC/minimal_registers_pc.cpp">minimal_registers_pc.cpp</a></td>
+<td>FC06 → FC03 returns 250</td>
 </tr>
 <tr>
-<td><a href="02_datatypes/index.en.html">02. Data types</a></td>
-<td>Built-in types, a string and an application structure</td>
-<td>Compare reply bytes with each field’s representation.</td>
+<td><code>02</code></td>
+<td><a href="02_datatypes/index.en.html">Numbers, strings and a structure</a></td>
+<td><a href="02_datatypes/PC/datatypes_pc.cpp">datatypes_pc.cpp</a></td>
+<td>Pressure reads back as 1200</td>
 </tr>
 <tr>
-<td><a href="03_access_control/index.en.html">03. Access control</a></td>
-<td>Read and write levels</td>
-<td>Compare the replies for allowed and denied access.</td>
+<td><code>03</code></td>
+<td><a href="03_access_control/index.en.html">Access levels</a></td>
+<td><a href="03_access_control/PC/access_control_pc.cpp">access_control_pc.cpp</a></td>
+<td>Write before and after authorization, then expire access</td>
 </tr>
 <tr>
-<td><a href="04_callbacks/index.en.html">04. Application callbacks</a></td>
-<td>Computed reads and validated writes</td>
-<td>Check the callback context and the state after a write.</td>
+<td><code>04</code></td>
+<td><a href="04_callbacks/index.en.html">Callbacks</a></td>
+<td><a href="04_callbacks/PC/callbacks_pc.cpp">callbacks_pc.cpp</a></td>
+<td>Accept a valid setpoint and reject an invalid one</td>
 </tr>
 <tr>
-<td><a href="05_strings/index.en.html">05. Strings</a></td>
-<td>A string in a register window</td>
-<td>Check the padding of unused bytes and the write result.</td>
+<td><code>05</code></td>
+<td><a href="05_strings/index.en.html">Strings</a></td>
+<td><a href="05_strings/PC/strings_pc.cpp">strings_pc.cpp</a></td>
+<td>Direct name storage and a callback label</td>
 </tr>
 <tr>
-<td><a href="06_coils_bits/index.en.html">06. Bits</a></td>
-<td>Coils and Discrete Inputs</td>
-<td>Compare the reply bits with the application’s Boolean fields.</td>
+<td><code>06</code></td>
+<td><a href="06_coils_bits/index.en.html">Bits and masks</a></td>
+<td><a href="06_coils_bits/PC/coils_bits_pc.cpp">coils_bits_pc.cpp</a></td>
+<td>FC01, FC02, guarded writes, mask 0x35</td>
 </tr>
 <tr>
-<td><a href="07_struct_array_callbacks/index.en.html">07. Array of structures</a></td>
-<td>Field addressing through callbacks</td>
-<td>Use the request address to identify the changed element.</td>
+<td><code>08</code></td>
+<td><a href="08_rx_buffer_pipeline/index.en.html">RTU stream</a></td>
+<td><a href="08_rx_buffer_pipeline/PC/rx_buffer_pipeline_pc.cpp">rx_buffer_pipeline_pc.cpp</a></td>
+<td>Partial frame, bad CRC, wrong address and ring wrap</td>
 </tr>
 <tr>
-<td><a href="08_rx_buffer_pipeline/index.en.html">08. Receiving RTU frames</a></td>
-<td>Contiguous or ring buffer</td>
-<td>Compare processing of the same frame in both storage layouts.</td>
+<td><code>09</code></td>
+<td><a href="09_custom_function_codes/index.en.html">Custom functions</a></td>
+<td><a href="09_custom_function_codes/template/custom_functions.c">custom_functions.c</a></td>
+<td>Executable test of the FC65 template and an FC20 subset</td>
 </tr>
 <tr>
-<td><a href="09_custom_function_codes/index.en.html">09. Custom function</a></td>
-<td>Device-specific function table</td>
-<td>Check the function reply and rejection of an invalid request.</td>
+<td><code>12</code></td>
+<td><a href="12_static_map/index.en.html">Static map</a></td>
+<td><a href="12_static_map/main.c">main.c</a></td>
+<td>C core linked with C++11 tables</td>
 </tr>
 <tr>
-<td><a href="11_master_integration/index.en.html">11. Two Master lines</a></td>
-<td>One shared profile and two instances</td>
-<td>The two devices return values 41 and 42. Compare per-part publication with whole-group publication.</td>
-</tr>
-<tr>
-<td><a href="12_static_map/index.en.html">12. Static map</a></td>
-<td>Table definition and map binding</td>
-<td>Check that the field can be read after binding.</td>
-</tr>
-<tr>
-<td><a href="13_master_fields/index.en.html">13. Fields from one reply</a></td>
-<td>Publishing 15 fields under a lock</td>
-<td>Publication waits while the lock is held. One notification follows release.</td>
-</tr>
-<tr>
-<td><a href="14_xmacro/index.en.html">14. Field and rules</a></td>
-<td>One definition for the map and its validation rules</td>
-<td>Check the write at address 65535 and rejection of an invalid value.</td>
+<td><code>14</code></td>
+<td><a href="14_xmacro/index.en.html">X-macros</a></td>
+<td><a href="14_xmacro/main.c">main.c</a></td>
+<td>One list for fields and rules, address 65535</td>
 </tr>
 </tbody>
 </table></div>
-<p>Examples 01–07 have <code>PC</code>, <code>Arduino_AVR</code>, <code>Arduino_STM32</code> and <code>STM32_bare_metal</code> versions. The desktop
-examples exchange frames in memory. For a board, select the pins, configure the serial port and connect
-the device drivers.</p>
-<p><a href="reference/index.en.html">Synchronization and TCP frame assembly</a> ·
-<a href="profiles/index.en.html">Build profiles</a> · <a href="pc/index.en.html">Desktop examples</a> ·
-<a href="arduino/index.en.html">Arduino</a> · <a href="mcu/mcu_example.c">Microcontroller template</a></p>
+<h2 id="structures-arrays-and-generation">Structures, arrays and generation</h2>
+<div aria-labelledby="structures-arrays-and-generation" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Topic</th>
+<th scope="col">Source</th>
+<th scope="col">What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>15</code></td>
+<td><a href="15_channel_map/index.en.html">README map</a></td>
+<td><a href="15_channel_map/main.c">main.c</a></td>
+<td>Three channels, two limits, an array slice and four address spaces</td>
+</tr>
+<tr>
+<td><code>07</code></td>
+<td><a href="07_struct_array_callbacks/index.en.html">Callback-based records</a></td>
+<td><a href="07_struct_array_callbacks/PC/structure_array_callbacks_pc.cpp">structure_array_callbacks_pc.cpp</a></td>
+<td>Partial humidity write, base address 300 and offset 7</td>
+</tr>
+<tr>
+<td><code>fields</code></td>
+<td><a href="../tests/core/test_field_arrays.c">Field arrays</a></td>
+<td><a href="../tests/core/test_field_arrays.c">test_field_arrays.c</a></td>
+<td>Compare with explicit rows, slices and address 65535</td>
+</tr>
+<tr>
+<td><code>bits</code></td>
+<td><a href="../tests/core/test_bit_fields_and_repeated_rules.c">Repeated rules</a></td>
+<td><a href="../tests/core/test_bit_fields_and_repeated_rules.c">test_bit_fields_and_repeated_rules.c</a></td>
+<td>Bit fields, access, validation, post-write handling and broadcast</td>
+</tr>
+<tr>
+<td><code>types</code></td>
+<td><a href="../tests/core/test_user_field_arrays.c">Custom type</a></td>
+<td><a href="../tests/core/test_user_field_arrays.c">test_user_field_arrays.c</a></td>
+<td>One native structure, four- and five-register wire formats</td>
+</tr>
+<tr>
+<td><code>10-minimal</code></td>
+<td><a href="10_project_generator/index.en.html">Generated C map</a></td>
+<td><a href="10_project_generator/minimal/main.c">main.c</a></td>
+<td>Initialize and exercise a simple generated map</td>
+</tr>
+<tr>
+<td><code>10-structured</code></td>
+<td><a href="10_project_generator/index.en.html">Generated C++ map</a></td>
+<td><a href="10_project_generator/structured/main.cpp">main.cpp</a></td>
+<td>Sensor ID, temperature, humidity and pulse count</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="master-scheduling-and-coexistence">Master, scheduling and coexistence</h2>
+<div aria-labelledby="master-scheduling-and-coexistence" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Topic</th>
+<th scope="col">Source</th>
+<th scope="col">What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>11</code></td>
+<td><a href="11_master_integration/index.en.html">Two lines</a></td>
+<td><a href="11_master_integration/main.c">main.c</a></td>
+<td>Shared profile, two devices, partial and whole-group publication</td>
+</tr>
+<tr>
+<td><code>11-async</code></td>
+<td><a href="11_master_integration/index.en.html">Async queue</a></td>
+<td><a href="11_master_integration/async_line.c">async_line.c</a></td>
+<td>Full queue, cancellation, deadline and recovery</td>
+</tr>
+<tr>
+<td><code>13</code></td>
+<td><a href="13_master_fields/index.en.html">Publishing 15 fields</a></td>
+<td><a href="13_master_fields/main.c">main.c</a></td>
+<td>FC03 at 999, one publication when the lock becomes available</td>
+</tr>
+<tr>
+<td><code>master</code></td>
+<td><a href="../tests/core/test_master.c">Single request</a></td>
+<td><a href="../tests/core/test_master.c">test_master.c</a></td>
+<td>RTU, TCP, timeout, cancellation and exceptions</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td><a href="../tests/core/test_master_groups.c">Field groups</a></td>
+<td><a href="../tests/core/test_master_groups.c">test_master_groups.c</a></td>
+<td>Live pointers, mutexes and wire conversion</td>
+</tr>
+<tr>
+<td><code>poll</code></td>
+<td><a href="../tests/core/test_master_services.c">Scheduler</a></td>
+<td><a href="../tests/core/test_master_services.c">test_master_services.c</a></td>
+<td>Reconnect, scheduling and discovery</td>
+</tr>
+<tr>
+<td><code>coexist</code></td>
+<td><a href="../tests/core/test_master_coexist.c">Master and Slave</a></td>
+<td><a href="../tests/core/test_master_coexist.c">test_master_coexist.c</a></td>
+<td>Concurrent roles, RTU/TCP and a Busy response</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="transport-synchronization-and-additional-programs">Transport, synchronization and additional programs</h2>
+<div aria-labelledby="transport-synchronization-and-additional-programs" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Topic</th>
+<th scope="col">Source</th>
+<th scope="col">What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>framer</code></td>
+<td><a href="../tests/core/test_tcp_framer.c">MBAP framing</a></td>
+<td><a href="../tests/core/test_tcp_framer.c">test_tcp_framer.c</a></td>
+<td>TCP frame boundaries</td>
+</tr>
+<tr>
+<td><code>tcp</code></td>
+<td><a href="reference/index.en.html">TCP accumulator</a></td>
+<td><a href="../tests/core/test_reference_integration.c">test_reference_integration.c</a></td>
+<td>Fragments, bad lengths and a complete request</td>
+</tr>
+<tr>
+<td><code>sync</code></td>
+<td><a href="reference/index.en.html">Data locking</a></td>
+<td><a href="../tests/core/test_sync_patterns.c">test_sync_patterns.c</a></td>
+<td>Shared storage lock and snapshot</td>
+</tr>
+<tr>
+<td><code>pc-multi_instance</code></td>
+<td><a href="pc/index.en.html">Two instances</a></td>
+<td><a href="pc/multi_instance_pc.cpp">multi_instance_pc.cpp</a></td>
+<td>A shared register and separate contexts</td>
+</tr>
+<tr>
+<td><code>pc-minimal_datatypes</code></td>
+<td><a href="pc/index.en.html">Mixed map</a></td>
+<td><a href="pc/minimal_datatypes_pc.cpp">minimal_datatypes_pc.cpp</a></td>
+<td>Data types, access, strings and callbacks</td>
+</tr>
+<tr>
+<td><code>pc-structure_array_callbacks</code></td>
+<td><a href="pc/index.en.html">Channel array</a></td>
+<td><a href="pc/structure_array_callbacks_pc.cpp">structure_array_callbacks_pc.cpp</a></td>
+<td>Read two records and update part of one</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="boards-and-integration-templates">Boards and integration templates</h2>
+<p>Examples 01–07 have three board variants in addition to the PC program. Each link opens the actual sketch or source file. Keep its supporting files and check project settings. Board runs for this revision are pending.</p>
+<div aria-labelledby="boards-and-integration-templates" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Example</th>
+<th scope="col">Arduino AVR</th>
+<th scope="col">Arduino STM32</th>
+<th scope="col">Bare-metal STM32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td><a href="01_minimal_registers/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="01_minimal_registers/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="01_minimal_registers/STM32_bare_metal/minimal_registers_stm32.c">minimal_registers_stm32.c</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="02_datatypes/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="02_datatypes/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="02_datatypes/STM32_bare_metal/datatypes_stm32.c">datatypes_stm32.c</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="03_access_control/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="03_access_control/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="03_access_control/STM32_bare_metal/access_control_stm32.c">access_control_stm32.c</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="04_callbacks/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="04_callbacks/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="04_callbacks/STM32_bare_metal/callbacks_stm32.c">callbacks_stm32.c</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td><a href="05_strings/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="05_strings/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="05_strings/STM32_bare_metal/strings_stm32.c">strings_stm32.c</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td><a href="06_coils_bits/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="06_coils_bits/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="06_coils_bits/STM32_bare_metal/coils_bits_stm32.c">coils_bits_stm32.c</a></td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="07_struct_array_callbacks/Arduino_AVR/Arduino_AVR.ino">Arduino_AVR.ino</a></td>
+<td><a href="07_struct_array_callbacks/Arduino_STM32/Arduino_STM32.ino">Arduino_STM32.ino</a></td>
+<td><a href="07_struct_array_callbacks/STM32_bare_metal/structure_array_callbacks_stm32.c">structure_array_callbacks_stm32.c</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><a href="arduino/index.en.html">Arduino</a> — two separate sketches and an <a href="arduino/stm32_compile_smoke/stm32_compile_smoke.ino">STM32 compile check</a>. Check the NeoSWSerial dependency for AVR.</li>
+<li><a href="mcu/mcu_example.c">MCU skeleton</a> · <a href="profiles/index.en.html">Build profiles</a> · <a href="reference/mb_freertos_mutex.c">FreeRTOS mutex</a> · <a href="reference/mb_range_mutex.c">Range locking</a>.</li>
+<li><a href="11_master_integration/freertos_line.c">FreeRTOS executor</a> · <a href="11_master_integration/coexist.c">Separate Master and Slave lines</a> · <a href="11_master_integration/rid_single.c">FC03 device read</a> · <a href="11_master_integration/tcp_receive.c">TCP receive</a>.</li>
+<li><a href="09_custom_function_codes/custom_function_codes.c">FC65 in C</a> · <a href="09_custom_function_codes/custom_function_codes.cpp">FC65 in C++</a> · <a href="09_custom_function_codes/template/custom_functions.h">FC20 and FC65 template</a>.</li>
+<li><a href="../docs/en/technical/measurements.html">Verification scope</a> · <a href="inventory.csv">Full file inventory</a> · <a href="../yambex.en.html">Library overview</a>.</li>
+</ul>
 </main></div></body></html>

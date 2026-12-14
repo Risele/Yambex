@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../tools/configurator/yambex-project.schema.json",
+  "schema_version": 3,
+  "project": {
+    "id": "generated-minimal-example",
+    "name": "Generated minimal register example",
+    "description": "A small real project using direct uint16 and float storage."
+  },
+  "build_profile": {
+    "preset_id": "nano-min",
+    "options": {
+      "MB_FEATURE_STATS": false,
+      "MB_FEATURE_ACCESS_CONTROL": false,
+      "MB_FEATURE_ACCESS_TIMEOUT": false,
+      "MB_FEATURE_HOLES": false,
+      "MB_FEATURE_FULL_ACCESS_POLICY": false,
+      "MB_FEATURE_REG_CALLBACKS": false,
+      "MB_FEATURE_BIT_CALLBACKS": false,
+      "MB_FEATURE_REQUEST_HOOKS": false,
+      "MB_DISABLE_INPUT_REGS": true,
+      "MB_DISABLE_COILS": true,
+      "MB_DISABLE_DISCRETE_INPUTS": true,
+      "MB_CRC_LOOKUP_TABLE": false,
+      "MB_LONGEST_TYPE_BYTES": 4,
+      "MB_LONGEST_BIT_TYPE_BYTES": 1,
+      "MB_WRITE_POLICY": "MB_WRITE_POLICY_DIRECT"
+    }
+  },
+  "application_includes": [
+    { "path": "application.h", "style": "local" }
+  ],
+  "types": {
+    "wire_aliases": {},
+    "includes": [],
+    "user_types": []
+  },
+  "maps": [
+    {
+      "id": "process-map",
+      "name": "Temperature map",
+      "c_symbol": "g_generated_minimal_map",
+      "sections": [
+        { "id": "holding-registers", "name": "Holding Registers", "table_name": "holding_registers", "start_address": 0 }
+      ],
+      "tables": {
+        "holding_registers": [
+          {
+            "id": "temperature-tenths",
+            "section_id": "holding-registers",
+            "name": "Temperature, tenths of degree C",
+            "address": 0,
+            "mapping": { "kind": "span", "register_count": 1 },
+            "data_type": "MB_TYPE_UINT16",
+            "storage": { "symbol": "g_generated_temperature_tenths" }
+          },
+          {
+            "id": "temperature-float",
+            "section_id": "holding-registers",
+            "name": "Temperature, float degrees C",
+            "address": 1,
+            "mapping": { "kind": "span", "register_count": 2 },
+            "data_type": "MB_TYPE_FLOAT",
+            "storage": { "symbol": "g_generated_temperature_float" },
+            "write_full": true
+          }
+        ]
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "rtu-port",
+      "name": "RTU port",
+      "c_symbol": "g_generated_minimal_mb",
+      "map_id": "process-map",
+      "primary_address": 1,
+      "initial_protocol": "rtu",
+      "output_buffer_symbol": "g_generated_minimal_output",
+      "output_buffer_size": 64,
+      "send_function": "generatedMinimalSend",
+      "send_context": null,
+      "user_context": null,
+      "custom_functions": []
+    }
+  ],
+  "output": {
+    "directory": "generated",
+    "language": "c",
+    "map_mode": "runtime",
+    "symbol_prefix": "generatedMinimal",
+    "line_endings": "lf",
+    "files": {
+      "config_header": "generated_minimal_config.h",
+      "types_header": "generated_minimal_types.h",
+      "maps_header": "generated_minimal_maps.h",
+      "maps_source": "generated_minimal_maps.c",
+      "init_header": "generated_minimal_init.h",
+      "init_source": "generated_minimal_init.c",
+      "report": "generated_minimal_report.md"
+    }
+  }
+}

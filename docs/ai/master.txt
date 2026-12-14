@@ -1,4 +1,4 @@
-# Yambex 1.0.0 · Master
+# Yambex 1.0.1 · Master
 
 Enable MB_FEATURE_MASTER and the required transport (MB_FEATURE_MASTER_RTU or MB_FEATURE_MASTER_TCP). YAMBEX_MASTER_CONFIG_HEADER applies after the common configuration. MB_MASTER_TABLE_IN_RAM controls Master descriptor placement independently of Slave tables.
 
@@ -11,3 +11,7 @@ Pass received data and the token to mbMasterOnRtuRx or mbMasterOnTcpFrame. Call 
 Use MB_FEATURE_MASTER_FIELDS to map one reply to application fields. Use groups for a sequence of requests from a device profile. Use the executor to queue multiple jobs on one line.
 
 [First FC03](../en/01-master-quick-start.md) · [API](../en/master-api.md#single-operation-core) · [C header](../../src/yambex_master.h) · [Fields](../MASTER_FIELDS_EN.md) · [Groups](../en/master-groups.md) · [Executor](../en/master-executor.md) · [Polling](../en/master-poll.md) · [Discovery](../en/master-discovery.md).
+
+## Pick a runnable example
+
+[11](../../examples/11_master_integration/README.en.md) shows separate lines and an asynchronous queue. [13](../../examples/13_master_fields/README.en.md) maps received fields. For grouped reads, polling and independent roles, run `python3 examples/run.py 11 11-async 13 groups poll coexist`. Do not equate example 15's Slave map with a Master receive plan.

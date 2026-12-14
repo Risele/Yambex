@@ -1,0 +1,689 @@
+{
+  "compiler": "IAR ANSI C/C++ Compiler V9.70.1.475/W64 for ARM",
+  "flags": [
+    "--cpu=Cortex-M4",
+    "--endian=little",
+    "-e",
+    "-Ohz",
+    "-DNDEBUG",
+    "--warnings_are_errors"
+  ],
+  "src_sha256": "9ca86a6509519a5f69a2a2932c09e800f80c6eeaf9624ef39614d926313dec64",
+  "profiles": {
+    "empty": {
+      "defines": [],
+      "keep": [],
+      "modules": [],
+      "code": 2,
+      "rodata": 0,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          2
+        ]
+      ],
+      "sizes": {
+        "void *": 4
+      },
+      "flash": 2,
+      "delta_flash": 0
+    },
+    "holding": {
+      "defines": [
+        "MB_DISABLE_INPUT_REGS",
+        "MB_DISABLE_COILS",
+        "MB_DISABLE_DISCRETE_INPUTS"
+      ],
+      "keep": [
+        "mbInit",
+        "mbBuildMap",
+        "mbBindMap",
+        "mbProcessFrame"
+      ],
+      "modules": [
+        "yambex",
+        "mb_frame",
+        "mb_map",
+        "mb_register_pipeline",
+        "mb_bit_pipeline",
+        "mb_access",
+        "mb_crc"
+      ],
+      "code": 8818,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          9332
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbBase": 128,
+        "MbTableMap": 28,
+        "MbHoldingRegItem": 16
+      },
+      "flash": 9332,
+      "delta_flash": 9330
+    },
+    "slave": {
+      "defines": [
+        "MB_WRITE_POLICY=MB_WRITE_POLICY_DIRECT"
+      ],
+      "keep": [
+        "mbInit",
+        "mbBuildMap",
+        "mbBindMap",
+        "mbProcessFrame"
+      ],
+      "modules": [
+        "yambex",
+        "mb_frame",
+        "mb_map",
+        "mb_register_pipeline",
+        "mb_bit_pipeline",
+        "mb_access",
+        "mb_crc"
+      ],
+      "code": 13936,
+      "rodata": 512,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          14448
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbBase": 128,
+        "MbTableMap": 96,
+        "MbHoldingRegItem": 16,
+        "MbCoilItem": 16
+      },
+      "flash": 14448,
+      "delta_flash": 14446
+    },
+    "prevalidate": {
+      "defines": [
+        "MB_WRITE_POLICY=MB_WRITE_POLICY_PREVALIDATE"
+      ],
+      "keep": [
+        "mbInit",
+        "mbBuildMap",
+        "mbBindMap",
+        "mbProcessFrame"
+      ],
+      "modules": [
+        "yambex",
+        "mb_frame",
+        "mb_map",
+        "mb_register_pipeline",
+        "mb_bit_pipeline",
+        "mb_access",
+        "mb_crc"
+      ],
+      "code": 14964,
+      "rodata": 512,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          15476
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbBase": 128,
+        "MbTableMap": 96,
+        "MbHoldingRegItem": 16,
+        "MbCoilItem": 16
+      },
+      "flash": 15476,
+      "delta_flash": 15474
+    },
+    "buffered": {
+      "defines": [
+        "MB_WRITE_POLICY=MB_WRITE_POLICY_BUFFERED"
+      ],
+      "keep": [
+        "mbInit",
+        "mbBuildMap",
+        "mbBindMap",
+        "mbProcessFrame"
+      ],
+      "modules": [
+        "yambex",
+        "mb_frame",
+        "mb_map",
+        "mb_register_pipeline",
+        "mb_bit_pipeline",
+        "mb_access",
+        "mb_crc"
+      ],
+      "code": 15994,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          16508
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbBase": 400,
+        "MbTableMap": 96,
+        "MbHoldingRegItem": 16,
+        "MbCoilItem": 16,
+        "window_in_MbBase": 262
+      },
+      "flash": 16508,
+      "delta_flash": 16506
+    },
+    "slave_tcp_rtu": {
+      "defines": [
+        "MB_ENABLE_TCP"
+      ],
+      "keep": [
+        "mbInit",
+        "mbBuildMap",
+        "mbBindMap",
+        "mbProcessFrame"
+      ],
+      "modules": [
+        "yambex",
+        "mb_frame",
+        "mb_map",
+        "mb_register_pipeline",
+        "mb_bit_pipeline",
+        "mb_access",
+        "mb_crc"
+      ],
+      "code": 14702,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          15216
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbBase": 136,
+        "MbTableMap": 96,
+        "MbHoldingRegItem": 16,
+        "MbCoilItem": 16
+      },
+      "flash": 15216,
+      "delta_flash": 15214
+    },
+    "master_rtu03": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU",
+        "MB_MASTER_DISABLE_FC01",
+        "MB_MASTER_DISABLE_FC02",
+        "MB_MASTER_DISABLE_FC04",
+        "MB_MASTER_DISABLE_FC05",
+        "MB_MASTER_DISABLE_FC06",
+        "MB_MASTER_DISABLE_FC15",
+        "MB_MASTER_DISABLE_FC16"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc"
+      ],
+      "code": 1854,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          2368
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 160,
+        "MbMasterResult": 64
+      },
+      "flash": 2368,
+      "delta_flash": 2366
+    },
+    "master_tcp03": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_TCP",
+        "MB_MASTER_DISABLE_FC01",
+        "MB_MASTER_DISABLE_FC02",
+        "MB_MASTER_DISABLE_FC04",
+        "MB_MASTER_DISABLE_FC05",
+        "MB_MASTER_DISABLE_FC06",
+        "MB_MASTER_DISABLE_FC15",
+        "MB_MASTER_DISABLE_FC16"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc"
+      ],
+      "code": 1722,
+      "rodata": 0,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          1722
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 168,
+        "MbMasterResult": 64
+      },
+      "flash": 1722,
+      "delta_flash": 1720
+    },
+    "master_rtu": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc"
+      ],
+      "code": 2394,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          2908
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 160,
+        "MbMasterResult": 64
+      },
+      "flash": 2908,
+      "delta_flash": 2906
+    },
+    "master": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU",
+        "MB_FEATURE_MASTER_TCP"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc"
+      ],
+      "code": 2794,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          3308
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 168,
+        "MbMasterResult": 64
+      },
+      "flash": 3308,
+      "delta_flash": 3306
+    },
+    "groups": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU",
+        "MB_FEATURE_MASTER_TCP",
+        "MB_FEATURE_MASTER_GROUPS"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled",
+        "mbMasterGroupPrepare",
+        "mbMasterGroupBegin",
+        "mbMasterGroupStartNext",
+        "mbMasterGroupPoll",
+        "mbMasterGroupCancel",
+        "mbMasterProfileGroup"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc",
+        "mb_master_groups"
+      ],
+      "code": 6534,
+      "rodata": 514,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          7048
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 168,
+        "MbMasterResult": 64,
+        "MbMasterGroupRun": 176,
+        "MbMasterGroupPart": 20
+      },
+      "flash": 7048,
+      "delta_flash": 7046
+    },
+    "executor": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU",
+        "MB_FEATURE_MASTER_TCP",
+        "MB_FEATURE_MASTER_GROUPS",
+        "MB_FEATURE_EXECUTOR"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled",
+        "mbMasterGroupPrepare",
+        "mbMasterGroupBegin",
+        "mbMasterGroupStartNext",
+        "mbMasterGroupPoll",
+        "mbMasterGroupCancel",
+        "mbMasterProfileGroup",
+        "mbMasterGroupProtocol",
+        "mbExecutorInit",
+        "mbExecutorSubmit",
+        "mbExecutorPoll",
+        "mbExecutorEvent",
+        "mbExecutorCancelActive",
+        "mbExecutorDrain"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc",
+        "mb_master_groups",
+        "mb_master_executor",
+        "mb_executor"
+      ],
+      "code": 7254,
+      "rodata": 530,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          7784
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 168,
+        "MbMasterResult": 64,
+        "MbMasterGroupRun": 176,
+        "MbMasterGroupPart": 20,
+        "MbExecutor": 64,
+        "MbMasterGroupJob": 20
+      },
+      "flash": 7784,
+      "delta_flash": 7782
+    },
+    "poller": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU",
+        "MB_FEATURE_MASTER_TCP",
+        "MB_FEATURE_MASTER_GROUPS",
+        "MB_FEATURE_EXECUTOR",
+        "MB_FEATURE_MASTER_POLL"
+      ],
+      "keep": [
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled",
+        "mbMasterGroupPrepare",
+        "mbMasterGroupBegin",
+        "mbMasterGroupStartNext",
+        "mbMasterGroupPoll",
+        "mbMasterGroupCancel",
+        "mbMasterProfileGroup",
+        "mbMasterGroupProtocol",
+        "mbExecutorInit",
+        "mbExecutorSubmit",
+        "mbExecutorPoll",
+        "mbExecutorEvent",
+        "mbExecutorCancelActive",
+        "mbExecutorDrain",
+        "mbMasterPollerInit",
+        "mbMasterPollerStep",
+        "mbMasterPollerComplete",
+        "mbMasterPollerRequest"
+      ],
+      "modules": [
+        "mb_master",
+        "mb_crc",
+        "mb_master_groups",
+        "mb_master_executor",
+        "mb_executor",
+        "mb_master_poll"
+      ],
+      "code": 8166,
+      "rodata": 530,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          8696
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbMaster": 168,
+        "MbMasterResult": 64,
+        "MbMasterGroupRun": 176,
+        "MbMasterGroupPart": 20,
+        "MbExecutor": 64,
+        "MbMasterGroupJob": 20,
+        "MbMasterPoller": 16,
+        "MbPollTask": 56
+      },
+      "flash": 8696,
+      "delta_flash": 8694
+    },
+    "combined": {
+      "defines": [
+        "MB_FEATURE_MASTER",
+        "MB_FEATURE_MASTER_RTU",
+        "MB_FEATURE_MASTER_TCP",
+        "MB_FEATURE_MASTER_GROUPS",
+        "MB_FEATURE_EXECUTOR",
+        "MB_FEATURE_MASTER_POLL",
+        "MB_ENABLE_TCP",
+        "MB_WRITE_POLICY=MB_WRITE_POLICY_BUFFERED"
+      ],
+      "keep": [
+        "mbInit",
+        "mbBuildMap",
+        "mbBindMap",
+        "mbProcessFrame",
+        "mbMasterInit",
+        "mbMasterStart",
+        "mbMasterStartPdu",
+        "mbMasterGetTx",
+        "mbMasterOnTx",
+        "mbMasterOnRtuRx",
+        "mbMasterOnTcpFrame",
+        "mbMasterRetainsTcpFrame",
+        "mbMasterPoll",
+        "mbMasterCancel",
+        "mbMasterOnTransportReady",
+        "mbMasterTakeResult",
+        "mbMasterReleaseResult",
+        "mbMasterFunctionEnabled",
+        "mbMasterGroupPrepare",
+        "mbMasterGroupBegin",
+        "mbMasterGroupStartNext",
+        "mbMasterGroupPoll",
+        "mbMasterGroupCancel",
+        "mbMasterProfileGroup",
+        "mbMasterGroupProtocol",
+        "mbExecutorInit",
+        "mbExecutorSubmit",
+        "mbExecutorPoll",
+        "mbExecutorEvent",
+        "mbExecutorCancelActive",
+        "mbExecutorDrain",
+        "mbMasterPollerInit",
+        "mbMasterPollerStep",
+        "mbMasterPollerComplete",
+        "mbMasterPollerRequest"
+      ],
+      "modules": [
+        "yambex",
+        "mb_frame",
+        "mb_map",
+        "mb_register_pipeline",
+        "mb_bit_pipeline",
+        "mb_access",
+        "mb_crc",
+        "mb_master",
+        "mb_master_groups",
+        "mb_master_executor",
+        "mb_executor",
+        "mb_master_poll"
+      ],
+      "code": 24642,
+      "rodata": 530,
+      "static_ram": 0,
+      "sections": [
+        [
+          "P1",
+          25172
+        ]
+      ],
+      "sizes": {
+        "void *": 4,
+        "MbBase": 400,
+        "MbTableMap": 96,
+        "MbHoldingRegItem": 16,
+        "MbCoilItem": 16,
+        "MbMaster": 168,
+        "MbMasterResult": 64,
+        "MbMasterGroupRun": 176,
+        "MbMasterGroupPart": 20,
+        "MbExecutor": 64,
+        "MbMasterGroupJob": 20,
+        "MbMasterPoller": 16,
+        "MbPollTask": 56,
+        "window_in_MbBase": 262
+      },
+      "flash": 25172,
+      "delta_flash": 25170
+    }
+  }
+}

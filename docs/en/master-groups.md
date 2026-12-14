@@ -2,6 +2,11 @@
 
 [Русский](../ru/master-groups.md)
 
+A group describes the fields of one device and builds the Modbus requests needed to transfer them.
+Use the [line executor](master-executor.md) to arbitrate access when several jobs share a line.
+Use the [poller](master-poll.md) to schedule recurring jobs. The application connects these layers
+and selects an endpoint for each group run.
+
 ## Readable groups and one profile on several lines
 
 ```c
@@ -49,6 +54,11 @@ fit the available TX/RX buffers. Startup checks actual buffer capacity and rejec
 before transmission. It does not silently rebuild the plan. Preparation rejects overlaps, out-of-order
 entries and ranges extending beyond `65535`. For writes, `function=5/6` selects a single or multiple
 function according to the part size. `15/16` forces the multiple form even for one element.
+
+For example, an RTU FC03 part with two registers needs 8 TX bytes for the request and 9 RX bytes
+for a successful reply, including the unit address and CRC. These are frame capacities. Read
+publication also needs the separate native-value workspace reported by preparation. On TCP,
+the transport supplies the complete RX frame and keeps it valid until the Master releases it.
 
 Zero-initialize `MbMasterGroupRun` before first use. `mbMasterGroupBegin` binds the plan, device,
 selected path, workspace and expected version. `mbMasterGroupStartNext` starts one part.

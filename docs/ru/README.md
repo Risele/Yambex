@@ -1,4 +1,4 @@
-# Руководство Yambex 1.0.0
+# Руководство Yambex 1.0.1
 
 [English](../en/README.md)
 

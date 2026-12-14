@@ -3,10 +3,14 @@
 <title>Master request groups · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="master-request-groups">Master request groups</h1><details><summary>In this chapter</summary><ul><li><a href="#readable-groups-and-one-profile-on-several-lines">Readable groups and one profile on several lines</a></li><li><a href="#writes-through-pointers-and-data-protection">Writes through pointers and data protection</a></li><li><a href="#reads-callbacks-and-group-results">Reads, callbacks and group results</a></li><li><a href="#static-group-plan">Static group plan</a></li></ul></details>
 <p><a href="../ru/master-groups.html">Русский</a></p>
+<p>A group describes the fields of one device and builds the Modbus requests needed to transfer them.
+Use the <a href="master-executor.html">line executor</a> to arbitrate access when several jobs share a line.
+Use the <a href="master-poll.html">poller</a> to schedule recurring jobs. The application connects these layers
+and selects an endpoint for each group run.</p>
 <h2 id="readable-groups-and-one-profile-on-several-lines">Readable groups and one profile on several lines</h2>
 <pre><code class="language-c">typedef struct { uint16_t value, status; } SensorData;
 static MB_MASTER_TABLE(MbMasterField, fields) = {
@@ -47,6 +51,10 @@ fit the available TX/RX buffers. Startup checks actual buffer capacity and rejec
 before transmission. It does not silently rebuild the plan. Preparation rejects overlaps, out-of-order
 entries and ranges extending beyond <code>65535</code>. For writes, <code>function=5/6</code> selects a single or multiple
 function according to the part size. <code>15/16</code> forces the multiple form even for one element.</p>
+<p>For example, an RTU FC03 part with two registers needs 8 TX bytes for the request and 9 RX bytes
+for a successful reply, including the unit address and CRC. These are frame capacities. Read
+publication also needs the separate native-value workspace reported by preparation. On TCP,
+the transport supplies the complete RX frame and keeps it valid until the Master releases it.</p>
 <p>Zero-initialize <code>MbMasterGroupRun</code> before first use. <code>mbMasterGroupBegin</code> binds the plan, device,
 selected path, workspace and expected version. <code>mbMasterGroupStartNext</code> starts one part.
 <code>mbMasterGroupPoll</code> handles the result and publication. <code>MB_GROUP_MORE</code> means the next part is ready.

@@ -2,7 +2,7 @@
  * Yambex 02_datatypes for PC.
  *
  * This example selects yambex_user_types.h through YAMBEX_USER_TYPES_HEADER.
- * The same definition must be used while building every core `src/*.c` file.
+ * The same definition must be used while building each C source file in `src/`.
  */
 
 #include <stdint.h>

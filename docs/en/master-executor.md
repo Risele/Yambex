@@ -7,6 +7,19 @@ transport events, expired deadlines and cancellations. Enable `MB_FEATURE_EXECUT
 FreeRTOS queue, also enable `MB_FEATURE_EXECUTOR_FREERTOS`. `mbMasterGroupProtocol` connects the group
 to the executor.
 
+On a shared RTU bus, give one executor and one `MbMaster` instance ownership of the physical
+line. Each device has its own endpoint with a unit address and can use the same Master instance and
+its TX/RX buffers. Put periodic and on-demand requests through that same line owner.
+
+The time limits cover different intervals, all in microseconds.
+
+| Setting | Interval |
+| --- | --- |
+| `MbExecutorJob.start_timeout_us` | Time from `enqueued_us` to job start. Zero disables this queue deadline. |
+| `mbMasterGroupBegin(..., now_us, timeout_us)` | Time from group begin across all parts, including waits for data locks and continuations. A group begun before submission also spends this budget in the queue. |
+| `MbMasterEndpoint.total_timeout_us` | Time from the start of one Master operation, including transmission. |
+| `MbMasterEndpoint.response_timeout_us` | Time from completed transmission to the reply for that operation. |
+
 ## Job order and FreeRTOS
 
 Before calling `mbExecutorPoll`, deliver pending hardware events through `mbExecutorEvent` with their

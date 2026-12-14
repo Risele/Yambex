@@ -3,7 +3,7 @@
 <title>Integration model · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="integration-model">Integration model</h1><details><summary>In this chapter</summary><ul><li><a href="#lifecycle">Lifecycle</a></li><li><a href="#where-to-define-the-application-map">Where to define the application map</a></li><li><a href="#reception-and-buffers">Reception and buffers</a></li><li><a href="#sending-and-interpreting-the-result">Sending and interpreting the result</a></li><li><a href="#application-contexts">Application contexts</a></li><li><a href="#one-owner-per-mbbase">One owner per MbBase</a></li><li><a href="#pre-request-and-post-request-hooks">Pre-request and post-request hooks</a></li><li><a href="#application-data-consistency">Application data consistency</a></li><li><a href="#port-service-state">Port service state</a></li><li><a href="#checking-the-integration">Checking the integration</a></li><li><a href="#request-boundaries-and-concurrent-access">Request boundaries and concurrent access</a></li><li><a href="#adding-another-role-or-transport">Adding another role or transport</a></li></ul></details>
 <p><a href="../ru/02-integration-model.html">Русский</a></p>
@@ -361,7 +361,7 @@ rejection takes precedence over the port’s service state.</p>
 </tbody>
 </table></div>
 <p>Desktop checks exercise the core contract. Verify scheduling, interrupts, drivers and load on the target
-device. The current hardware test series is pending. See also <a href="03-register-model.html">register model</a>,
+device. See the <a href="technical/measurements.html">test matrix</a> for coverage. See also <a href="03-register-model.html">register model</a>,
 <a href="04-data-types-and-callbacks.html">data types</a> and <a href="practice/09-testing-and-diagnostics.html">diagnostics</a>.</p>
 <h2 id="request-boundaries-and-concurrent-access">Request boundaries and concurrent access</h2>
 <p>Splitting a write across several FC16 requests does not make them a single transaction. <code>PREVALIDATE</code>
@@ -376,4 +376,7 @@ each independent line.</p>
 <p><a href="../../examples/11_master_integration/coexist.c">Using both roles in one application</a> ·
 <a href="09-rtu-stream-check.html">RTU</a> · <a href="tcp-integration.html">TCP</a></p>
 <p><a href="../UML_DIAGRAMS.en.html#concurrent-writes-through-two-ports">Diagram of concurrent writes through two interfaces</a>.</p>
+<h3 id="application-safeguards">Application safeguards</h3>
+<p>Serialize calls to a given instance. Separate instances can reference shared data. Use a snapshot or common lock for a coherent multi-field read. For TCP keep stream parsing state per connection. The number of connections alone does not determine the number of <code>MbBase</code> objects.</p>
+<p>The <code>BUFFERED</code> policy defers direct storage changes. It cannot undo external effects of an earlier setter. Access levels restrict map operations. Peer authentication belongs to the surrounding system.</p>
 </main></div></body></html>

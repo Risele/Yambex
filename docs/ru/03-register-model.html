@@ -3,7 +3,7 @@
 <title>Модель Регистров И Битовых Областей · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
 <body><a class="skip" href="#content">К содержанию страницы</a>
 <header><div class="bar"><a class="brand" href="../../yambex.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../index.html">Оглавление</a></div></header>
 <div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
 <main id="content"><h1 id="модель-регистров-и-битовых-областей">Модель Регистров И Битовых Областей</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D0%BD%D0%B0%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Назначение</a></li><li><a href="#%D0%BA%D1%80%D0%B0%D1%82%D0%BA%D0%BE%D0%B5-%D0%BE%D0%B1%D1%8A%D1%8F%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D1%8B">Краткое объявление таблицы</a></li><li><a href="#%D1%87%D0%B5%D1%82%D1%8B%D1%80%D0%B5-%D1%81%D0%B5%D0%BC%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B0-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86">Четыре семейства таблиц</a></li><li><a href="#%D1%87%D1%82%D0%BE-%D0%BE%D0%BF%D0%B8%D1%81%D1%8B%D0%B2%D0%B0%D0%B5%D1%82-%D1%81%D1%82%D1%80%D0%BE%D0%BA%D0%B0-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D1%8B">Что описывает строка таблицы</a></li><li><a href="#%D1%83%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D0%B5%D0%BB%D1%8C-%D0%B8-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8">Указатель и функции чтения и записи</a></li><li><a href="#holding-registers">Holding Registers</a></li><li><a href="#input-registers">Input Registers</a></li><li><a href="#%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B-%D1%80%D0%B5%D0%B3%D0%B8%D1%81%D1%82%D1%80%D0%BE%D0%B2">Массивы регистров</a></li><li><a href="#%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">Поля массива структур</a></li><li><a href="#coils">Coils</a></li><li><a href="#discrete-inputs">Discrete Inputs</a></li><li><a href="#%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D1%8B-coils-%D0%B8-discrete-inputs">Массивы Coils и Discrete Inputs</a></li><li><a href="#%D0%B1%D0%B8%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%BF%D0%BE%D0%BB%D1%8F-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0-%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80">Битовые поля массива структур</a></li><li><a href="#%D1%81%D0%BE%D1%80%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%BA%D0%B0-%D0%BF%D0%B5%D1%80%D0%B5%D1%81%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D1%80%D0%B0%D0%B7%D0%BC%D0%B5%D1%80-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D1%8B">Сортировка, пересечения и размер таблицы</a></li><li><a href="#%D1%80%D0%B0%D0%B7%D1%80%D1%8B%D0%B2%D1%8B-%D0%B2-%D0%BA%D0%B0%D1%80%D1%82%D0%B5-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%D0%BE%D0%B2">Разрывы в карте адресов</a></li><li><a href="#%D1%87%D0%B0%D1%81%D1%82%D0%B8%D1%87%D0%BD%D0%BE%D0%B5-%D1%87%D1%82%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B8-%D1%87%D0%B0%D1%81%D1%82%D0%B8%D1%87%D0%BD%D0%B0%D1%8F-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C">Частичное чтение и частичная запись</a></li><li><a href="#%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D0%B0-%D0%BC%D0%B0%D0%BA%D1%80%D0%BE%D1%81%D0%BE%D0%B2">Таблица макросов</a></li><li><a href="#%D1%82%D0%B8%D0%BF%D0%B8%D1%87%D0%BD%D1%8B%D0%B5-%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">Типичные ошибки</a></li><li><a href="#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9-%D0%BA%D0%B0%D1%80%D1%82%D1%8B">Подключение полей карты</a></li></ul></details>
 <p><a href="../en/03-register-model.html">English</a></p>
@@ -251,6 +251,7 @@ static MB_TABLE_PRE MbHoldingRegItem g_holdings[] MB_TABLE_POST = {
 каждой структуры целиком как прикладного типа используйте способы из
 <a href="04-data-types-and-callbacks.html">главы о типах</a>.</p>
 <h2 id="поля-массива-структур">Поля массива структур</h2>
+<p>В <a href="../../examples/15_channel_map/index.html">примере 15</a> одноимённые поля трёх каналов занимают соседние регистры. В <a href="../../examples/15_channel_map/main.c">main.c</a> показаны структура <code>Channel</code>, массив каналов и таблицы карты Modbus.</p>
 <p>Один макрос заменяет повторяющиеся строки с прямыми указателями:</p>
 <pre><code class="language-c">static MB_TABLE_PRE MbHoldingRegItem holdings[] MB_TABLE_POST = {
     HREG_FIELD_A(38, MB_TYPE_UINT16, deviceData.emcc, unit, 6),
@@ -317,6 +318,44 @@ IREG_FIELD_A_FROM(addr, type, array, field, first, count)
 программист: отдельной проверки границ вложенного массива нет.</p>
 <p><a href="technical/macro-dispatch.html#%D1%80%D0%B0%D0%B7%D0%B2%D1%91%D1%80%D1%82%D0%BA%D0%B0-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9-%D0%BC%D0%B0%D1%81%D1%81%D0%B8%D0%B2%D0%B0">Устройство развёртки</a>
 описано отдельно.</p>
+<h3 id="подключение-скаляра-массива-и-вложенного-поля">Подключение скаляра, массива и вложенного поля</h3>
+<pre><code class="language-c">#include "yambex.h"
+
+typedef struct { float limit; } ChannelSettings;
+typedef struct {
+    uint16_t status;
+    ChannelSettings settings;
+} Channel;
+
+static uint16_t mode;
+static uint16_t samples[3];
+static Channel channels[2];
+
+static MB_TABLE(MbHoldingRegItem, holdings) = {
+    HREG(40, 1, MB_TYPE_UINT16, &amp;mode),
+    HREG_A(41, MB_TYPE_UINT16, samples, 3),
+    HREG_FIELD_A_F(44, MB_TYPE_FLOAT, channels, settings.limit, 2, 1),
+};
+static MB_TABLE(MbRegValidationRule, checks) = {
+    VREG_RANGE_F(44, 4, 0.0f, 100.0f),
+};
+MB_DEFINE_MAP(channelMap,
+    MB_MAP_HOLDING(holdings),
+    MB_MAP_HOLDING_VALIDATIONS(checks));
+</code></pre>
+<p>Адрес 40 соответствует <code>mode</code>, адреса 41–43 — трём элементам <code>samples</code>, а пары 44–45
+и 46–47 — полям <code>channels[0].settings.limit</code> и <code>channels[1].settings.limit</code>. Шаг между
+полями в памяти равен <code>sizeof(Channel)</code> байт с учётом выравнивания. В карте шаг равен
+двум регистрам по ширине <code>MB_TYPE_FLOAT</code>. Если по спецификации устройства второе поле
+начинается с адреса 52, задайте две строки <code>HREG_F</code> с адресами 44 и 52 или используйте
+<code>MB_TABLE_REPEAT</code> с явным расчётом адресов. Для такой карты задайте отдельное правило
+на два регистра по каждому адресу, чтобы диапазоны правил покрывали только поля карты.</p>
+<p>После успешного <code>mbInit</code> вызовите <code>MB_BIND_MAP(&amp;mb, channelMap)</code> и прервите инициализацию
+при ошибке привязки. Статические таблицы C++11 с прямым доступом проверяются при
+компиляции, обычный построитель проверяет описатели при привязке, если включена
+проверка таблиц. При записи <code>write_full=1</code> требует оба регистра каждого затронутого
+поля <code>limit</code>. При включённой проверке диапазонов <code>VREG_RANGE_F</code> проверяет каждое
+декодированное значение отдельно, включая обе границы.</p>
 <h3 id="составное-поле-зарегистрированного-типа">Составное поле зарегистрированного типа</h3>
 <p>Если каталог приложения содержит:</p>
 <pre><code class="language-c">#define YAMBEX_USER_TYPES(X) \

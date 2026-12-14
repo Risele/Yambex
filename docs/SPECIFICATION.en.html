@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yambex 1.0.0 functions and limits · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
+<title>Yambex 1.0.1 functions and limits · Yambex</title><link rel="stylesheet" href="../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../index.en.html#first-connection">First connection</a><a href="../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../index.en.html#firmware-integration">Firmware integration</a><a href="../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
-<main id="content"><h1 id="yambex-100-functions-and-limits">Yambex 1.0.0 functions and limits</h1><details><summary>In this chapter</summary><ul><li><a href="#1-scope">1. Scope</a></li><li><a href="#2-build-and-configuration">2. Build and configuration</a></li><li><a href="#3-lifetime-and-ownership">3. Lifetime and ownership</a></li><li><a href="#4-input-and-output-buffers">4. Input and output buffers</a></li><li><a href="#5-addresses-and-frames">5. Addresses and frames</a></li><li><a href="#6-tables-and-rules">6. Tables and rules</a></li><li><a href="#7-values-and-application-callbacks">7. Values and application callbacks</a></li><li><a href="#8-access-control-and-value-validation">8. Access control and value validation</a></li><li><a href="#9-write-policies">9. Write policies</a></li><li><a href="#10-shared-write-guard">10. Shared write guard</a></li><li><a href="#11-completion-and-results">11. Completion and results</a></li><li><a href="#optional-master-role">Optional Master role</a></li></ul></details>
+<main id="content"><h1 id="yambex-101-functions-and-limits">Yambex 1.0.1 functions and limits</h1><details><summary>In this chapter</summary><ul><li><a href="#1-scope">1. Scope</a></li><li><a href="#2-build-and-configuration">2. Build and configuration</a></li><li><a href="#3-lifetime-and-ownership">3. Lifetime and ownership</a></li><li><a href="#4-input-and-output-buffers">4. Input and output buffers</a></li><li><a href="#5-addresses-and-frames">5. Addresses and frames</a></li><li><a href="#6-tables-and-rules">6. Tables and rules</a></li><li><a href="#7-values-and-application-callbacks">7. Values and application callbacks</a></li><li><a href="#8-access-control-and-value-validation">8. Access control and value validation</a></li><li><a href="#9-write-policies">9. Write policies</a></li><li><a href="#10-shared-write-guard">10. Shared write guard</a></li><li><a href="#11-completion-and-results">11. Completion and results</a></li><li><a href="#optional-master-role">Optional Master role</a></li><li><a href="#verification-scope">Verification scope</a></li></ul></details>
 <p><a href="SPECIFICATION.html">Русский</a></p>
 <h2 id="1-scope">1. Scope</h2>
 <p>Both roles support the standard operations below. The request address is 16 bits wide. The last address
@@ -375,4 +375,6 @@ automatically inherit the device’s version. Cancelling field processing does n
 C99 plans use a single field description. Disabling the builder does not remove startup resource checks.
 For the layer contracts, see <a href="MASTER_FIELDS_EN.html">fields</a> and <a href="en/master-groups.html">group plans</a>. For
 the contract, sources and limitations, see the <a href="MASTER_GUIDE_EN.html">Master guide</a>.</p>
+<h2 id="verification-scope">Verification scope</h2>
+<p>The <a href="en/technical/measurements.html">test and measurement matrix</a> distinguishes Cortex-M4 links, host execution and Slave board tests. The FC01 and FC02 test maps one bit of a BITFIELD8 at address 65535. The response carries the low bit with the remaining response byte bits cleared.</p>
 </main></div></body></html>

@@ -378,7 +378,7 @@ rejection takes precedence over the port’s service state.
 | The access timer runs separately | Prevent concurrent modification of the same `MbBase`. |
 
 Desktop checks exercise the core contract. Verify scheduling, interrupts, drivers and load on the target
-device. The current hardware test series is pending. See also [register model](03-register-model.md),
+device. See the [test matrix](technical/measurements.md) for coverage. See also [register model](03-register-model.md),
 [data types](04-data-types-and-callbacks.md) and [diagnostics](practice/09-testing-and-diagnostics.md).
 
 ## Request boundaries and concurrent access
@@ -399,3 +399,9 @@ each independent line.
 [RTU](09-rtu-stream-check.md) · [TCP](tcp-integration.md)
 
 [Diagram of concurrent writes through two interfaces](../UML_DIAGRAMS.en.md#concurrent-writes-through-two-ports).
+
+### Application safeguards
+
+Serialize calls to a given instance. Separate instances can reference shared data. Use a snapshot or common lock for a coherent multi-field read. For TCP keep stream parsing state per connection. The number of connections alone does not determine the number of `MbBase` objects.
+
+The `BUFFERED` policy defers direct storage changes. It cannot undo external effects of an earlier setter. Access levels restrict map operations. Peer authentication belongs to the surrounding system.

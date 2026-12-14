@@ -1,4 +1,4 @@
-# Yambex 1.0.0 functions and limits
+# Yambex 1.0.1 functions and limits
 
 [Русский](SPECIFICATION.md)
 
@@ -334,3 +334,7 @@ automatically inherit the device’s version. Cancelling field processing does n
 C99 plans use a single field description. Disabling the builder does not remove startup resource checks.
 For the layer contracts, see [fields](MASTER_FIELDS_EN.md) and [group plans](en/master-groups.md). For
 the contract, sources and limitations, see the [Master guide](MASTER_GUIDE_EN.md).
+
+## Verification scope
+
+The [test and measurement matrix](en/technical/measurements.md) distinguishes Cortex-M4 links, host execution and Slave board tests. The FC01 and FC02 test maps one bit of a BITFIELD8 at address 65535. The response carries the low bit with the remaining response byte bits cleared.

@@ -50,3 +50,5 @@ the application/library boundary. Do not assume that individual size differences
 
 Check minimum and maximum frames, errors, multi-register types, callbacks, two interfaces and the
 selected write policy. Exclude unintended logging delays from timing measurements.
+
+See [object sizes, build profiles and bench tests](measurements.md).

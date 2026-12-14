@@ -3,7 +3,7 @@
 <title>Memory and execution time · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
-<span class="version">1.0.0</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
+<span class="version">1.0.1</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
 <main id="content"><h1 id="memory-and-execution-time">Memory and execution time</h1><details><summary>In this chapter</summary><ul><li><a href="#what-uses-memory">What uses memory</a></li><li><a href="#reducing-memory-requirements">Reducing memory requirements</a></li><li><a href="#what-to-record-when-measuring">What to record when measuring</a></li></ul></details>
 <p><a href="../../ru/technical/memory-and-flash.html">Русский</a></p>
@@ -73,4 +73,5 @@ the target linker map accounts for these sections. Record static RAM and maximum
 the application/library boundary. Do not assume that individual size differences add up to the total.</p>
 <p>Check minimum and maximum frames, errors, multi-register types, callbacks, two interfaces and the
 selected write policy. Exclude unintended logging delays from timing measurements.</p>
+<p>See <a href="measurements.html">object sizes, build profiles and bench tests</a>.</p>
 </main></div></body></html>

@@ -1,4 +1,4 @@
-# Yambex 1.0.0 · Slave write policies
+# Yambex 1.0.1 · Slave write policies
 
 Set MB_WRITE_POLICY for the entire build. Each guarantee applies to one request.
 
@@ -13,3 +13,7 @@ After the send attempt, post-write handlers for affected ranges receive success,
 Coordinate all ports and tasks that modify shared fields. A request can hold a shared mutex from the pre-request callback through send and the post-request callback. With a nonrecursive mutex, avoid acquiring it again through MbWriteGuard. Use mbDescribeRequestAccess to select protection for a standard request. The core still checks whether the operation is allowed.
 
 [Buffer size](../en/write-policies.md#sizing-the-staging-buffer) · [Access and validation](../en/05-access-and-validation.md) · [Post-write handlers](../en/08-post-write-handlers.md) · [Shared mutex](../en/02-integration-model.md#direct-data-access-under-a-mutex).
+
+## Check one field separately from the request policy
+
+In [example 15](../../examples/15_channel_map/main.c), FC16 at 6 writes two registers. The full-field flag rejects FC06 at 6. The repeated validator rejects 101 for limit[0]. It leaves the second bank outside this rule. Use [example 03](../../examples/03_access_control/README.en.md) for permissions and [example 04](../../examples/04_callbacks/README.en.md) for callbacks. See [policy tests](../../tests/core/test_write_policy.c) for failure behavior.

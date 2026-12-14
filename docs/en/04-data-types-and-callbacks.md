@@ -227,6 +227,13 @@ application.
 Pass `-Iapplication` and `-DYAMBEX_USER_TYPES_HEADER=yambex_user_types.h` to every module. Increase
 `MB_LONGEST_TYPE_BYTES` in the common configuration. Use the same catalog throughout the program.
 
+Choose a positive `words` count. The catalog limit is `MB_MAX_REGS_PER_REQ` in a Slave-only build
+and 125 when Master is enabled. The native structure, including padding, must fit in both
+`MB_LONGEST_TYPE_BYTES` and `2 * words` bytes. The Slave field-array macros also require
+`2 * words <= MB_LONGEST_TYPE_BYTES`. Check the request limit for the intended function and
+device separately, since a single typed value must fit in one request. Encode reserved wire bytes
+explicitly in the codec.
+
 ## Structures and arrays of structures
 
 Use `HREG_FIELD_A(...)` / `IREG_FIELD_A(...)` for the same scalar or registered compound field across a

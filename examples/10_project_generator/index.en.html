@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Generated projects · Yambex</title><link rel="stylesheet" href="../../guide.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header><div class="bar"><a class="brand" href="../../yambex.en.html">Yambex</a>
+<span class="version">1.0.1</span><a class="contents" href="../../index.en.html">Contents</a></div></header>
+<div class="layout"><aside><nav aria-label="Guide topics"><a href="../../index.en.html#first-connection">First connection</a><a href="../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../index.en.html#firmware-integration">Firmware integration</a><a href="../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
+<main id="content"><h1 id="10-generated-projects">10. Generated projects</h1>
+<p><a href="index.html">Русский</a></p>
+<p>From the package root</p>
+<pre><code class="language-sh">python examples/run.py 10-minimal 10-structured
+</code></pre>
+<p>Two saved projects are included. The runner builds the existing sources. It does not invoke the generator or the GUI.</p>
+<div aria-labelledby="10-generated-projects" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Project</th>
+<th scope="col">Description</th>
+<th scope="col">Sources</th>
+<th scope="col">Manifest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>10-minimal</code></td>
+<td>C, direct register storage</td>
+<td><a href="minimal/main.c">main.c</a> · <a href="minimal/generated/generated_minimal_maps.c">map</a></td>
+<td><a href="minimal/project.json">JSON</a></td>
+</tr>
+<tr>
+<td><code>10-structured</code></td>
+<td>C++, composite channel record</td>
+<td><a href="structured/main.cpp">main.cpp</a> · <a href="structured/native_types.h">type</a> · <a href="structured/generated/generated_structured_maps.cpp">map</a></td>
+<td><a href="structured/project.json">JSON</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Saved files under <code>generated</code> use output format 2. The manifests reference a schema in the full development tree. The generator and schema are unnecessary for these runs and are omitted. These runs do not establish that regeneration reproduces the saved files.</p>
+<p><a href="../index.en.html">All examples</a></p>
+</main></div></body></html>

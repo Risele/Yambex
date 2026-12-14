@@ -1432,9 +1432,10 @@ uint8_t mb_table_read_bits(MbBase* mb,
                 for (uint16_t scalar_index = first_scalar; scalar_index <= last_scalar; scalar_index++) {
                     MbBitValue native;
                     uint16_t scalar_start = (uint16_t)(item_start + (uint16_t)(scalar_index * scalar_bits));
-                    uint16_t scalar_end = (uint16_t)(scalar_start + scalar_bits - 1u);
+                    /* A partial last scalar can extend past address 65535. */
+                    uint32_t scalar_end = (uint32_t)scalar_start + scalar_bits - 1u;
                     uint16_t scalar_overlap_start = (overlap_start > scalar_start) ? overlap_start : scalar_start;
-                    uint16_t scalar_overlap_end = (overlap_end < scalar_end) ? overlap_end : scalar_end;
+                    uint16_t scalar_overlap_end = (overlap_end < scalar_end) ? overlap_end : (uint16_t)scalar_end;
 
                     memset(&native, 0, sizeof(native));
 
