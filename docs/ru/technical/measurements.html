@@ -1,37 +1,29 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Память и проверенные конфигурации · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<title>Расход памяти и время обработки запросов · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
 <body><a class="skip" href="#content">К содержанию страницы</a>
 <header><div class="bar"><a class="brand" href="../../../yambex.html">Yambex</a>
 <span class="version">1.0.1</span><a class="contents" href="../../../index.html">Оглавление</a></div></header>
 <div class="layout"><aside><nav aria-label="Темы руководства"><a href="../../../index.html#%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B5-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5">Первое подключение</a><a href="../../../index.html#%D0%BA%D0%B0%D1%80%D1%82%D0%B0-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-slave">Карта и запись Slave</a><a href="../../../index.html#%D0%BE%D0%BF%D1%80%D0%BE%D1%81-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2-master">Опрос устройств Master</a><a href="../../../index.html#%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BA-%D0%BF%D1%80%D0%BE%D1%88%D0%B8%D0%B2%D0%BA%D0%B5">Подключение к прошивке</a><a href="../../../index.html#%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B8-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Справочники и проверка</a></nav></aside>
-<main id="content"><h1 id="память-и-проверенные-конфигурации">Память и проверенные конфигурации</h1><details><summary>Разделы главы</summary><ul><li><a href="#%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B8-%D0%B4%D0%BB%D1%8F-cortex-m4">Сборки для Cortex-M4</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8-%D0%B8-%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D0%BD%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8">Проверки и область применимости</a></li><li><a href="#%D0%BE%D0%B4%D0%BD%D0%BE%D0%B2%D1%80%D0%B5%D0%BC%D0%B5%D0%BD%D0%BD%D0%B0%D1%8F-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B0-%D0%BD%D0%B0-stm32f407">Одновременная работа на STM32F407</a></li><li><a href="#%D0%B2%D1%80%D0%B5%D0%BC%D1%8F-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B-%D0%BD%D0%B0-%D0%BF%D0%BA">Время работы на ПК</a></li><li><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B8%D1%82%D1%8C">Как повторить</a></li></ul></details>
+<main id="content"><h1 id="расход-памяти-и-время-обработки-запросов">Расход памяти и время обработки запросов</h1><details><summary>Разделы главы</summary><ul><li><a href="#flash-%D0%B8-ram-%D0%BD%D0%B0-cortex-m4">Flash и RAM на Cortex-M4</a></li><li><a href="#%D0%BA%D0%B0%D0%BA-%D0%BE%D1%86%D0%B5%D0%BD%D0%B8%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%85%D0%BE%D0%B4-ram">Как оценить расход RAM</a></li><li><a href="#%D0%B2%D1%80%D0%B5%D0%BC%D1%8F-%D0%BE%D0%B1%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B8-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2-%D0%BD%D0%B0-%D0%BF%D0%BA">Время обработки запросов на ПК</a></li><li><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8-%D0%BD%D0%B0-%D0%BF%D0%BA">Проверки на ПК</a></li><li><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B8%D1%82%D1%8C-%D0%B8%D0%B7%D0%BC%D0%B5%D1%80%D0%B5%D0%BD%D0%B8%D1%8F">Как повторить измерения</a></li></ul></details>
 <p><a href="../../en/technical/measurements.html">English</a></p>
-<p>Исходники <code>70ec261d61d5cfb908869e4d3b577c7bcf983444</code>. Контрольная сумма дерева <code>src</code>, макросы и сохранённые при компоновке функции приведены в <a href="../../measurements/iar-On.json">результатах -On</a> и <a href="../../measurements/iar-Ohz.json">результатах -Ohz</a>.</p>
-<h2 id="сборки-для-cortex-m4">Сборки для Cortex-M4</h2>
-<p>IAR ICCARM и ILINK 9.70.1.475, Arm EABI, little-endian, 32-битные указатели, C в режиме IAR с расширениями <code>-e</code>, <code>NDEBUG</code>, без LTO. Цель задана ядром без привязки к конкретному МК. Все размеры в байтах. Для каждого режима из суммы кода и констант ILINK вычтена такая же сумма для пустой функции входа. Сумма сверена с размещёнными секциями ELF.</p>
-<div aria-labelledby="сборки-для-cortex-m4" class="table-wrap" role="region" tabindex="0"><table>
+<p>Для Cortex-M4 приведены расход Flash и размеры объектов в RAM. Время обработки запросов измерено на ПК. Задержку ответа на линии и запас стека нужно проверять на целевом устройстве.</p>
+<h2 id="flash-и-ram-на-cortex-m4">Flash и RAM на Cortex-M4</h2>
+<p>Все размеры указаны в байтах. Из суммарного размера кода и констант вычтен размер пустой программы с той же точкой входа. В остальных столбцах указан размер одного объекта (<code>sizeof</code>). Прочерк означает, что объект в профиле не используется.</p>
+<div aria-labelledby="flash-и-ram-на-cortex-m4" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
 <th scope="col">Профиль</th>
-<th scope="col" style="text-align:right">Δ Flash -On</th>
-<th scope="col" style="text-align:right">Δ Flash -Ohz</th>
-<th scope="col" style="text-align:right">MbBase</th>
-<th scope="col" style="text-align:right">MbTableMap</th>
-<th scope="col" style="text-align:right">MbMaster</th>
+<th scope="col" style="text-align:right">Flash <code>-On</code></th>
+<th scope="col" style="text-align:right">Flash <code>-Ohz</code></th>
+<th scope="col" style="text-align:right"><code>MbBase</code></th>
+<th scope="col" style="text-align:right"><code>MbTableMap</code></th>
+<th scope="col" style="text-align:right"><code>MbMaster</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>empty</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">—</td>
-<td style="text-align:right">—</td>
-<td style="text-align:right">—</td>
-</tr>
-<tr>
-<td>holding</td>
+<td><code>holding</code></td>
 <td style="text-align:right">17638</td>
 <td style="text-align:right">9330</td>
 <td style="text-align:right">128</td>
@@ -39,7 +31,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>slave</td>
+<td><code>slave</code></td>
 <td style="text-align:right">27102</td>
 <td style="text-align:right">14446</td>
 <td style="text-align:right">128</td>
@@ -47,7 +39,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>prevalidate</td>
+<td><code>prevalidate</code></td>
 <td style="text-align:right">28170</td>
 <td style="text-align:right">15474</td>
 <td style="text-align:right">128</td>
@@ -55,7 +47,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>buffered</td>
+<td><code>buffered</code></td>
 <td style="text-align:right">30018</td>
 <td style="text-align:right">16506</td>
 <td style="text-align:right">400</td>
@@ -63,7 +55,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>slave_tcp_rtu</td>
+<td><code>slave_tcp_rtu</code></td>
 <td style="text-align:right">28026</td>
 <td style="text-align:right">15214</td>
 <td style="text-align:right">136</td>
@@ -71,7 +63,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>master_rtu03</td>
+<td><code>master_rtu03</code></td>
 <td style="text-align:right">3630</td>
 <td style="text-align:right">2366</td>
 <td style="text-align:right">—</td>
@@ -79,7 +71,7 @@
 <td style="text-align:right">160</td>
 </tr>
 <tr>
-<td>master_tcp03</td>
+<td><code>master_tcp03</code></td>
 <td style="text-align:right">2772</td>
 <td style="text-align:right">1720</td>
 <td style="text-align:right">—</td>
@@ -87,7 +79,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>master_rtu</td>
+<td><code>master_rtu</code></td>
 <td style="text-align:right">4470</td>
 <td style="text-align:right">2906</td>
 <td style="text-align:right">—</td>
@@ -95,7 +87,7 @@
 <td style="text-align:right">160</td>
 </tr>
 <tr>
-<td>master</td>
+<td><code>master</code></td>
 <td style="text-align:right">4894</td>
 <td style="text-align:right">3306</td>
 <td style="text-align:right">—</td>
@@ -103,7 +95,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>groups</td>
+<td><code>groups</code></td>
 <td style="text-align:right">10450</td>
 <td style="text-align:right">7046</td>
 <td style="text-align:right">—</td>
@@ -111,7 +103,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>executor</td>
+<td><code>executor</code></td>
 <td style="text-align:right">11262</td>
 <td style="text-align:right">7782</td>
 <td style="text-align:right">—</td>
@@ -119,7 +111,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>poller</td>
+<td><code>poller</code></td>
 <td style="text-align:right">12654</td>
 <td style="text-align:right">8694</td>
 <td style="text-align:right">—</td>
@@ -127,7 +119,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>combined</td>
+<td><code>combined</code></td>
 <td style="text-align:right">42706</td>
 <td style="text-align:right">25170</td>
 <td style="text-align:right">400</td>
@@ -136,158 +128,97 @@
 </tr>
 </tbody>
 </table></div>
-<p>Профиль <code>holding</code> оставляет только Holding Registers. В <code>slave</code> доступны все четыре таблицы RTU и прямая запись. Профиль <code>slave_tcp_rtu</code> добавляет TCP. Суффикс <code>03</code> оставляет из стандартных функций Master только FC03. Вариант <code>master</code> поддерживает оба транспорта и восемь стандартных функций. Строки <code>groups</code>, <code>executor</code> и <code>poller</code> последовательно добавляют службы Master. В <code>combined</code> к ним подключён Slave RTU/TCP с буферизированной записью.</p>
-<p>Ключ <code>--keep</code> удерживает выбранные точки входа. В итог входят подтянутые функции DLib. Измерительный массив размеров компилируется отдельно. Во всех пробах статическая RAM компоновщика равна нулю, поскольку приложение ещё не выделило объекты. Таблица показывает их <code>sizeof</code>. В ней не учтены стек, код запуска, линии связи, очереди, ОС, данные приложения и внешние буферы.</p>
-<p>Для двух независимых Slave RTU с прямой записью нужно 2 × 128 = 256 байт только на экземпляры. В <code>buffered</code> окно 262 байта уже входит в 400 байт. Описатель Holding занимает 16 байт, данные размещаются отдельно. В <code>poller</code> объекты <code>MbMasterPoller</code>, <code>MbPollTask</code> и <code>MbExecutor</code> занимают 16, 56 и 64 байта соответственно. Для N задач планировщик и массив задач требуют 16 + 56 × N байт без очереди и контекстов.</p>
-<h2 id="проверки-и-область-применимости">Проверки и область применимости</h2>
-<div aria-labelledby="проверки-и-область-применимости" class="table-wrap" role="region" tabindex="0"><table>
+<ul>
+<li><strong>Slave.</strong> В <code>holding</code> доступны только Holding Registers. В <code>slave</code> доступны все четыре области RTU с режимом записи <code>DIRECT</code>. Профили <code>prevalidate</code> и <code>buffered</code> меняют режим записи. Профиль <code>slave_tcp_rtu</code> добавляет TCP к <code>slave</code>.</li>
+<li><strong>Master.</strong> В профилях с суффиксом <code>03</code> из стандартных функций доступна только FC03. Профиль <code>master_rtu</code> поддерживает восемь стандартных функций RTU, а <code>master</code> добавляет TCP. Профили <code>groups</code>, <code>executor</code> и <code>poller</code> последовательно добавляют группы запросов, очередь заданий и периодический опрос.</li>
+<li><strong>Обе роли.</strong> Профиль <code>combined</code> объединяет <code>poller</code> и Slave RTU/TCP с режимом записи <code>BUFFERED</code>.</li>
+</ul>
+<p><strong>Условия измерения.</strong> IAR ICCARM и ILINK 9.70.1.475, Arm EABI, little-endian, 32-битные указатели, <code>-e</code>, <code>NDEBUG</code>, без LTO. Компоновщик сохраняет выбранные функции по ключу <code>--keep</code>. В расход Flash входят используемые функции DLib. Состав профилей и результаты компоновки приведены в файлах <a href="../../measurements/iar-On.json"><code>-On</code></a> и <a href="../../measurements/iar-Ohz.json"><code>-Ohz</code></a>.</p>
+<h2 id="как-оценить-расход-ram">Как оценить расход RAM</h2>
+<ul>
+<li>Два независимых экземпляра Slave RTU в режиме <code>DIRECT</code> занимают 2 × 128 = 256 байт. Память для карты и данных приложения рассчитывают отдельно.</li>
+<li>В режиме <code>BUFFERED</code> размер <code>MbBase</code> уже включает буфер записи на 262 байта. Повторно прибавлять его к 400 байтам не нужно.</li>
+<li>Один описатель <code>MbHoldingRegItem</code> занимает 16 байт независимо от размера данных, на которые он указывает.</li>
+<li>В профиле <code>poller</code> планировщик <code>MbMasterPoller</code> и массив из N заданий <code>MbPollTask</code> занимают 16 + 56 × N байт. Объект <code>MbExecutor</code> занимает ещё 64 байта.</li>
+</ul>
+<p>К сумме размеров используемых объектов добавьте память для стека, очередей, внешних буферов, ОС и данных приложения.</p>
+<h2 id="время-обработки-запросов-на-пк">Время обработки запросов на ПК</h2>
+<p>В каждой серии измеряли среднее время одного вызова <code>mbProcessFrame</code>. В таблице приведена медиана девяти серий в микросекундах. Для FC06 и FC16 количество задано в регистрах, для FC15 — в битах.</p>
+<div aria-labelledby="время-обработки-запросов-на-пк" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Функция</th>
+<th scope="col" style="text-align:right">Количество</th>
+<th scope="col" style="text-align:right">Вызовов в серии</th>
+<th scope="col" style="text-align:right"><code>DIRECT</code></th>
+<th scope="col" style="text-align:right"><code>PREVALIDATE</code></th>
+<th scope="col" style="text-align:right"><code>BUFFERED</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FC06</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">200000</td>
+<td style="text-align:right">0,127</td>
+<td style="text-align:right">0,167</td>
+<td style="text-align:right">0,181</td>
+</tr>
+<tr>
+<td>FC16</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">90000</td>
+<td style="text-align:right">0,319</td>
+<td style="text-align:right">0,332</td>
+<td style="text-align:right">0,467</td>
+</tr>
+<tr>
+<td>FC16</td>
+<td style="text-align:right">123</td>
+<td style="text-align:right">12000</td>
+<td style="text-align:right">2,903</td>
+<td style="text-align:right">2,897</td>
+<td style="text-align:right">4,296</td>
+</tr>
+<tr>
+<td>FC15</td>
+<td style="text-align:right">1968</td>
+<td style="text-align:right">2500</td>
+<td style="text-align:right">7,821</td>
+<td style="text-align:right">8,098</td>
+<td style="text-align:right">7,019</td>
+</tr>
+</tbody>
+</table></div>
+<p>Windows x64, GCC 15.2, C99, <code>-O2</code>. Перед каждой серией выполнялись 600 вызовов для прогрева. Время измерялось с помощью <code>QueryPerformanceCounter</code>. Тест использует заглушку для отправки ответа, поэтому время передачи по линии в результат не входит. <a href="../../measurements/windows.csv">Исходные данные</a>.</p>
+<h2 id="проверки-на-пк">Проверки на ПК</h2>
+<div aria-labelledby="проверки-на-пк" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
 <th scope="col">Среда</th>
-<th scope="col">Сборка</th>
-<th scope="col">Выполнение</th>
-<th scope="col">Плата</th>
+<th scope="col">Что проверено</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Windows x64, GCC/G++ 15.2</td>
-<td>C99, C11, C++11</td>
-<td>Семь наборов Master и совместной работы, две линии в памяти, проверки Slave</td>
-<td>Нет</td>
+<td>Slave и Master, совместная работа обеих ролей, две независимые линии в памяти, C99, C11 и C++11</td>
 </tr>
 <tr>
-<td>Ubuntu x86_64, WSL2</td>
-<td>GCC/G++ 13.3.0, ASan, UBSan</td>
-<td>Буферизованная запись, обработка кадров и матрица конфигураций</td>
-<td>Нет</td>
+<td>Ubuntu x86_64, WSL2, GCC/G++ 13.3.0</td>
+<td>Буферизованная запись, обработка кадров и сочетания настроек под ASan и UBSan</td>
 </tr>
 <tr>
-<td>Ubuntu x86_64, WSL2</td>
-<td>Clang/Clang++ 18.1.3</td>
-<td>API C и C++, статические карты, синхронизация и пользовательские функции</td>
-<td>Нет</td>
-</tr>
-<tr>
-<td>STM32F407, FreeRTOS и lwIP</td>
-<td>IAR 9.30.1, Yambex 1.0.0</td>
-<td>Полная сборка прошивки и сверка BIN с ELF, без запуска</td>
-<td>Нет</td>
-</tr>
-<tr>
-<td>IAR Cortex-M4</td>
-<td>Сборка и компоновка</td>
-<td>Без выполнения</td>
-<td>Нет</td>
-</tr>
-<tr>
-<td>IAR Cortex-M4, FreeRTOS 10.3.1</td>
-<td>Адаптер очереди, заголовки IAR ARM_CM4F</td>
-<td>Без запуска планировщика</td>
-<td>Нет</td>
-</tr>
-<tr>
-<td>STM32F407, 168 МГц, FreeRTOS и lwIP</td>
-<td>Историческая</td>
-<td>4 TCP-клиента, RTU Slave, RTU Master и HTTP</td>
-<td>Да, Yambex r8 <code>1ab8ef3592b24</code></td>
-</tr>
-<tr>
-<td>Nano ATmega328P, RTU 19 200</td>
-<td>Историческая</td>
-<td>48/48 для трёх политик записи</td>
-<td>Да, <code>707b75a174f8</code></td>
-</tr>
-<tr>
-<td>STM32F103C8, 72 МГц, RTU 115 200</td>
-<td>Историческая</td>
-<td>60/60 в четырёх профилях, ещё 3/3 при повторе</td>
-<td>Да, <code>707b75a174f8</code></td>
+<td>Ubuntu x86_64, WSL2, Clang/Clang++ 18.1.3</td>
+<td>API для C и C++, статические карты, синхронизация и пользовательские функции</td>
 </tr>
 </tbody>
 </table></div>
-<p>Результаты Nano и STM32F103C8 относятся к снимку Slave <code>src-2a4702ac4078</code>. На Nano отдельная диагностическая сборка BUFFERED исчерпала запас SRAM при максимальном FC15, после чего контрольное чтение осталось без ответа. Успех функциональных проверок не гарантирует запас стека. Для Yambex 1.0.1 повторные испытания на платах и измерения запаса стека задач FreeRTOS отложены. Результаты стенда ниже относятся к r8.</p>
-<p>В Ubuntu первые две цели GCC прошли на <code>ae5d017</code>, матрица GCC и проверка Clang — на <code>8efae0f</code>. Каталог <code>src/</code> в обеих ревизиях одинаков. В полном дереве разработки выполните <code>make run-write-policy-buffered-sanitized run-frame-property run-sanitizer-matrix</code> и отдельно <code>make run-clang-portability</code>. Clang также скомпилировал и частично скомпоновал профили <code>nano_min</code>, <code>stm32_balanced</code> и <code>diagnostic_full</code> для x86_64.</p>
-<h2 id="одновременная-работа-на-stm32f407">Одновременная работа на STM32F407</h2>
-<p>В испытании 21 октября 2026 года участвовала Yambex r8 (<code>1ab8ef3592b24</code>). Прошивка выделяла по одному <code>MbBase</code> на каждый из четырёх TCP-клиентов. У каждого клиента были отдельный разборщик потока и два буфера по 260 байт. Одна задача обслуживала все четыре сокета lwIP. Пятый <code>MbBase</code> обслуживал внешнюю линию USART1, RTU 38 400 бод, 8N1.</p>
-<p>Для внутренних линий USART2 и USART3 приложение создало два <code>MbExecutor</code> с отдельными очередями FreeRTOS по четыре задания. На USART2 один <code>MbMaster</code> читал регистры по FC03 и делил линию с другим протоколом. Прибор на USART3 в этой серии был отключён. Четыре TCP-клиента, RTU-клиент и HTTP-клиент на ПК начали чтение по общему сигналу.</p>
-<div aria-labelledby="одновременная-работа-на-stm32f407" class="table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th scope="col">Интерфейс</th>
-<th scope="col" style="text-align:right">Запросы</th>
-<th scope="col" style="text-align:right">Максимум одного запроса на ПК, мс</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Modbus TCP</td>
-<td style="text-align:right">4 × 120</td>
-<td style="text-align:right">35,47</td>
-</tr>
-<tr>
-<td>Modbus RTU</td>
-<td style="text-align:right">80</td>
-<td style="text-align:right">20,02</td>
-</tr>
-<tr>
-<td>HTTP</td>
-<td style="text-align:right">120</td>
-<td style="text-align:right">80,04</td>
-</tr>
-</tbody>
-</table></div>
-<p>Серия завершилась без ошибок. Интервал между первым и последним из 40 снимков состояния составил 15,72 с. Во всех снимках возраст данных обоих внутренних приборов был меньше 2 с. Время на ПК включает транспорт и планирование. Такой короткий прогон не устанавливает предельную пропускную способность.</p>
-<p>Карта IAR 9.30.1 показывает 299 209 байт Flash и 111 358 байт статической RAM всей прошивки. На объектные модули Yambex с <code>-Ohz</code> приходится 12 414 байт Flash. Приложение хранит состояния и буферы. Например, массив четырёх TCP-клиентов занимает 2 720 байт в составе этой RAM. Минимальный наблюдавшийся остаток кучи FreeRTOS составил 8 320 байт, стека задачи внутреннего обмена — 896 байт. Эти данные относятся к конкретной сборке r8. Исходники изделия в комплект не входят.</p>
-<h2 id="время-работы-на-пк">Время работы на ПК</h2>
-<p>Медиана девяти серий в мкс на вызов <code>mbProcessFrame</code> с тестовой функцией отправки. Windows x64, GCC 15.2, C99, <code>-O2</code>, QueryPerformanceCounter, 600 вызовов для прогрева. Указано число операций в одной серии. Эти <a href="../../measurements/windows.csv">наблюдения</a> зависят от загрузки ПК и не характеризуют задержку линии или МК.</p>
-<div aria-labelledby="время-работы-на-пк" class="table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th scope="col">Запрос</th>
-<th scope="col" style="text-align:right">Вызовов</th>
-<th scope="col" style="text-align:right">DIRECT</th>
-<th scope="col" style="text-align:right">PREVALIDATE</th>
-<th scope="col" style="text-align:right">BUFFERED</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>FC06_1</td>
-<td style="text-align:right">200000</td>
-<td style="text-align:right">0.127</td>
-<td style="text-align:right">0.167</td>
-<td style="text-align:right">0.181</td>
-</tr>
-<tr>
-<td>FC16_8</td>
-<td style="text-align:right">90000</td>
-<td style="text-align:right">0.319</td>
-<td style="text-align:right">0.332</td>
-<td style="text-align:right">0.467</td>
-</tr>
-<tr>
-<td>FC16_123</td>
-<td style="text-align:right">12000</td>
-<td style="text-align:right">2.903</td>
-<td style="text-align:right">2.897</td>
-<td style="text-align:right">4.296</td>
-</tr>
-<tr>
-<td>FC15_1968</td>
-<td style="text-align:right">2500</td>
-<td style="text-align:right">7.821</td>
-<td style="text-align:right">8.098</td>
-<td style="text-align:right">7.019</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="как-повторить">Как повторить</h2>
-<p>Из корня полного комплекта библиотеки или дерева разработки запустите команды с Python 3.10 или новее. Для примеров нужны GCC и G++, для времени — Windows и GCC. Укажите путь к ICCARM вместо имени файла. Результаты компоновки, карты и JSON появятся в заданных каталогах, выборки времени — в <code>build/policy-timing</code>.</p>
-<pre><code class="language-text">python tests/core/check_release_examples.py
-python tests/core/measure_profiles.py --iar iccarm.exe --out build/profiles
-python tests/core/measure_profiles.py --iar iccarm.exe --size --out build/profiles-size
+<h2 id="как-повторить-измерения">Как повторить измерения</h2>
+<p>Выполните команды из корня библиотеки с Python 3.10 или новее. В первых двух командах замените путь к <code>iccarm.exe</code> на свой. Для замера времени нужны Windows и GCC в <code>PATH</code>.</p>
+<pre><code class="language-text">python tests/core/measure_profiles.py --iar "C:/IAR/arm/bin/iccarm.exe" --out build/profiles
+python tests/core/measure_profiles.py --iar "C:/IAR/arm/bin/iccarm.exe" --size --out build/profiles-size
 python tests/core/time_write_policy.py
 </code></pre>
-<p>См. <a href="../../../tests/core/check_release_examples.py">проверку примеров</a>, <a href="../../../tests/core/measure_profiles.py">сборку профилей</a> и <a href="../../../tests/core/time_write_policy.py">замер времени</a>. Для полного дерева разработки доступны также <code>python tests/core/run_master_checks.py</code>, <code>python tests/core/run_master_matrix.py</code> и <code>make run-write-policy-buffered-sanitized</code> в среде с ASan и UBSan.</p>
+<p><a href="../../../tests/core/measure_profiles.py">Скрипт оценки памяти</a> сохраняет <code>profiles.json</code> в каждом из указанных каталогов. <a href="../../../tests/core/time_write_policy.py">Скрипт измерения времени</a> записывает результаты в <code>build/policy-timing/samples.csv</code>.</p>
 </main></div></body></html>

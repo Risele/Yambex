@@ -378,7 +378,7 @@ rejection takes precedence over the port’s service state.
 | The access timer runs separately | Prevent concurrent modification of the same `MbBase`. |
 
 Desktop checks exercise the core contract. Verify scheduling, interrupts, drivers and load on the target
-device. See the [test matrix](technical/measurements.md) for coverage. See also [register model](03-register-model.md),
+device. See [measurement conditions and host tests](technical/measurements.md). See also [register model](03-register-model.md),
 [data types](04-data-types-and-callbacks.md) and [diagnostics](practice/09-testing-and-diagnostics.md).
 
 ## Request boundaries and concurrent access

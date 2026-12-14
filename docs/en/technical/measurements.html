@@ -1,37 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory and verified configurations · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
+<title>Memory usage and request processing time · Yambex</title><link rel="stylesheet" href="../../../guide.css"></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><div class="bar"><a class="brand" href="../../../yambex.en.html">Yambex</a>
 <span class="version">1.0.1</span><a class="contents" href="../../../index.en.html">Contents</a></div></header>
 <div class="layout"><aside><nav aria-label="Guide topics"><a href="../../../index.en.html#first-connection">First connection</a><a href="../../../index.en.html#slave-map-and-writes">Slave map and writes</a><a href="../../../index.en.html#polling-devices-with-master">Polling devices with Master</a><a href="../../../index.en.html#firmware-integration">Firmware integration</a><a href="../../../index.en.html#reference-and-verification">Reference and verification</a></nav></aside>
-<main id="content"><h1 id="memory-and-verified-configurations">Memory and verified configurations</h1><details><summary>In this chapter</summary><ul><li><a href="#cortex-m4-builds">Cortex-M4 builds</a></li><li><a href="#test-coverage-and-scope">Test coverage and scope</a></li><li><a href="#concurrent-operation-on-stm32f407">Concurrent operation on STM32F407</a></li><li><a href="#host-processing-time">Host processing time</a></li><li><a href="#reproduction">Reproduction</a></li></ul></details>
+<main id="content"><h1 id="memory-usage-and-request-processing-time">Memory usage and request processing time</h1><details><summary>In this chapter</summary><ul><li><a href="#flash-and-ram-on-cortex-m4">Flash and RAM on Cortex-M4</a></li><li><a href="#estimating-ram-usage">Estimating RAM usage</a></li><li><a href="#request-processing-time-on-a-pc">Request processing time on a PC</a></li><li><a href="#host-tests">Host tests</a></li><li><a href="#reproducing-the-measurements">Reproducing the measurements</a></li></ul></details>
 <p><a href="../../ru/technical/measurements.html">Русский</a></p>
-<p>Sources: <code>70ec261d61d5cfb908869e4d3b577c7bcf983444</code>. See the <a href="../../measurements/iar-On.json">results for -On</a> and <a href="../../measurements/iar-Ohz.json">results for -Ohz</a> for the <code>src</code> tree digest, macros and retained functions.</p>
-<h2 id="cortex-m4-builds">Cortex-M4 builds</h2>
-<p>IAR ICCARM and ILINK 9.70.1.475, Arm EABI, little-endian, 32-bit pointers, IAR C with extensions (<code>-e</code>), <code>NDEBUG</code>, no LTO. The target specifies a core without selecting a particular MCU. Sizes are bytes. Each Flash delta subtracts the matching empty entry point from ILINK read-only code plus constants. Allocated ELF sections cross-check the total.</p>
-<div aria-labelledby="cortex-m4-builds" class="table-wrap" role="region" tabindex="0"><table>
+<p>The Cortex-M4 figures cover Flash usage and object sizes in RAM. Request processing times were measured on a PC. Measure response latency on the communication link and stack headroom on the target device.</p>
+<h2 id="flash-and-ram-on-cortex-m4">Flash and RAM on Cortex-M4</h2>
+<p>All sizes are in bytes. The Flash columns show the size of code and constants after subtracting the size of an empty program with the same entry point. The other columns show the size of one object (<code>sizeof</code>). A dash means the profile does not use that object.</p>
+<div aria-labelledby="flash-and-ram-on-cortex-m4" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
 <th scope="col">Profile</th>
-<th scope="col" style="text-align:right">Δ Flash -On</th>
-<th scope="col" style="text-align:right">Δ Flash -Ohz</th>
-<th scope="col" style="text-align:right">MbBase</th>
-<th scope="col" style="text-align:right">MbTableMap</th>
-<th scope="col" style="text-align:right">MbMaster</th>
+<th scope="col" style="text-align:right">Flash <code>-On</code></th>
+<th scope="col" style="text-align:right">Flash <code>-Ohz</code></th>
+<th scope="col" style="text-align:right"><code>MbBase</code></th>
+<th scope="col" style="text-align:right"><code>MbTableMap</code></th>
+<th scope="col" style="text-align:right"><code>MbMaster</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>empty</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">—</td>
-<td style="text-align:right">—</td>
-<td style="text-align:right">—</td>
-</tr>
-<tr>
-<td>holding</td>
+<td><code>holding</code></td>
 <td style="text-align:right">17638</td>
 <td style="text-align:right">9330</td>
 <td style="text-align:right">128</td>
@@ -39,7 +31,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>slave</td>
+<td><code>slave</code></td>
 <td style="text-align:right">27102</td>
 <td style="text-align:right">14446</td>
 <td style="text-align:right">128</td>
@@ -47,7 +39,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>prevalidate</td>
+<td><code>prevalidate</code></td>
 <td style="text-align:right">28170</td>
 <td style="text-align:right">15474</td>
 <td style="text-align:right">128</td>
@@ -55,7 +47,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>buffered</td>
+<td><code>buffered</code></td>
 <td style="text-align:right">30018</td>
 <td style="text-align:right">16506</td>
 <td style="text-align:right">400</td>
@@ -63,7 +55,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>slave_tcp_rtu</td>
+<td><code>slave_tcp_rtu</code></td>
 <td style="text-align:right">28026</td>
 <td style="text-align:right">15214</td>
 <td style="text-align:right">136</td>
@@ -71,7 +63,7 @@
 <td style="text-align:right">—</td>
 </tr>
 <tr>
-<td>master_rtu03</td>
+<td><code>master_rtu03</code></td>
 <td style="text-align:right">3630</td>
 <td style="text-align:right">2366</td>
 <td style="text-align:right">—</td>
@@ -79,7 +71,7 @@
 <td style="text-align:right">160</td>
 </tr>
 <tr>
-<td>master_tcp03</td>
+<td><code>master_tcp03</code></td>
 <td style="text-align:right">2772</td>
 <td style="text-align:right">1720</td>
 <td style="text-align:right">—</td>
@@ -87,7 +79,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>master_rtu</td>
+<td><code>master_rtu</code></td>
 <td style="text-align:right">4470</td>
 <td style="text-align:right">2906</td>
 <td style="text-align:right">—</td>
@@ -95,7 +87,7 @@
 <td style="text-align:right">160</td>
 </tr>
 <tr>
-<td>master</td>
+<td><code>master</code></td>
 <td style="text-align:right">4894</td>
 <td style="text-align:right">3306</td>
 <td style="text-align:right">—</td>
@@ -103,7 +95,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>groups</td>
+<td><code>groups</code></td>
 <td style="text-align:right">10450</td>
 <td style="text-align:right">7046</td>
 <td style="text-align:right">—</td>
@@ -111,7 +103,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>executor</td>
+<td><code>executor</code></td>
 <td style="text-align:right">11262</td>
 <td style="text-align:right">7782</td>
 <td style="text-align:right">—</td>
@@ -119,7 +111,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>poller</td>
+<td><code>poller</code></td>
 <td style="text-align:right">12654</td>
 <td style="text-align:right">8694</td>
 <td style="text-align:right">—</td>
@@ -127,7 +119,7 @@
 <td style="text-align:right">168</td>
 </tr>
 <tr>
-<td>combined</td>
+<td><code>combined</code></td>
 <td style="text-align:right">42706</td>
 <td style="text-align:right">25170</td>
 <td style="text-align:right">400</td>
@@ -136,145 +128,61 @@
 </tr>
 </tbody>
 </table></div>
-<p>The <code>holding</code> profile retains only Holding Registers. The <code>slave</code> profile enables all four RTU tables with direct writes. The <code>slave_tcp_rtu</code> profile adds TCP. Suffix <code>03</code> retains only FC03 among the standard Master functions. The <code>master</code> profile includes both transports and all eight standard functions. The <code>groups</code>, <code>executor</code> and <code>poller</code> rows add Master services cumulatively. The <code>combined</code> row also includes a buffered RTU/TCP Slave.</p>
-<p>The linker retains selected entry points with <code>--keep</code>. Totals include linked DLib routines. A separate object supplies the size measurements. Static RAM in every link is zero because the application has yet to allocate any objects. The table shows their <code>sizeof</code>. It excludes stack, startup, transport, queues, OS, application data and external buffers.</p>
-<p>Two independent direct-write RTU Slaves require 2 × 128 = 256 bytes for the instances alone. The 400 bytes in <code>buffered</code> already include the 262-byte window. Each Holding descriptor occupies 16 bytes with separate application data. In <code>poller</code>, <code>MbMasterPoller</code>, <code>MbPollTask</code> and <code>MbExecutor</code> occupy 16, 56 and 64 bytes respectively. For N tasks the poller and its task array use 16 + 56 × N bytes before queue storage and contexts.</p>
-<h2 id="test-coverage-and-scope">Test coverage and scope</h2>
-<div aria-labelledby="test-coverage-and-scope" class="table-wrap" role="region" tabindex="0"><table>
+<ul>
+<li><strong>Slave.</strong> The <code>holding</code> profile supports only Holding Registers. The <code>slave</code> profile supports all four RTU data areas with the <code>DIRECT</code> write policy. The <code>prevalidate</code> and <code>buffered</code> profiles change the write policy. The <code>slave_tcp_rtu</code> profile adds TCP to <code>slave</code>.</li>
+<li><strong>Master.</strong> The <code>03</code> suffix limits standard functions to FC03. The <code>master_rtu</code> profile supports eight standard RTU functions, and <code>master</code> adds TCP. The <code>groups</code>, <code>executor</code> and <code>poller</code> profiles successively add request groups, a job queue and periodic polling.</li>
+<li><strong>Both roles.</strong> The <code>combined</code> profile includes <code>poller</code> and an RTU/TCP Slave with the <code>BUFFERED</code> write policy.</li>
+</ul>
+<p><strong>Measurement conditions.</strong> IAR ICCARM and ILINK 9.70.1.475, Arm EABI, little-endian, 32-bit pointers, <code>-e</code>, <code>NDEBUG</code>, no LTO. The linker retains selected functions with <code>--keep</code>. Flash usage includes linked DLib routines. See the <a href="../../measurements/iar-On.json"><code>-On</code></a> and <a href="../../measurements/iar-Ohz.json"><code>-Ohz</code></a> data files for profile definitions and linker results.</p>
+<h2 id="estimating-ram-usage">Estimating RAM usage</h2>
+<ul>
+<li>Two independent RTU Slave instances with the <code>DIRECT</code> policy use 2 × 128 = 256 bytes. Count the map and application data separately.</li>
+<li>With <code>BUFFERED</code>, the 400 bytes for <code>MbBase</code> already include the 262-byte write buffer. Count it only once.</li>
+<li>Each <code>MbHoldingRegItem</code> descriptor occupies 16 bytes regardless of the size of the data it points to.</li>
+<li>In the <code>poller</code> profile, the <code>MbMasterPoller</code> and an array of N <code>MbPollTask</code> entries use 16 + 56 × N bytes. The <code>MbExecutor</code> object uses another 64 bytes.</li>
+</ul>
+<p>Add the memory required for the stack, queues, external buffers, operating system and application data to the total size of the objects you use.</p>
+<h2 id="request-processing-time-on-a-pc">Request processing time on a PC</h2>
+<p>Each value is the median of nine runs, in microseconds per call to <code>mbProcessFrame</code>. Each run measures the average time per call. Quantity counts registers for FC06 and FC16 and bits for FC15.</p>
+<div aria-labelledby="request-processing-time-on-a-pc" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Environment</th>
-<th scope="col">Build</th>
-<th scope="col">Execution</th>
-<th scope="col">Board</th>
+<th scope="col">Function</th>
+<th scope="col" style="text-align:right">Quantity</th>
+<th scope="col" style="text-align:right">Calls per run</th>
+<th scope="col" style="text-align:right"><code>DIRECT</code></th>
+<th scope="col" style="text-align:right"><code>PREVALIDATE</code></th>
+<th scope="col" style="text-align:right"><code>BUFFERED</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Windows x64, GCC/G++ 15.2</td>
-<td>C99, C11, C++11</td>
-<td>Seven Master and coexistence suites, two in-memory lines, Slave checks</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Ubuntu x86_64, WSL2</td>
-<td>GCC/G++ 13.3.0, ASan, UBSan</td>
-<td>Buffered writes, frame handling and the configuration matrix</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Ubuntu x86_64, WSL2</td>
-<td>Clang/Clang++ 18.1.3</td>
-<td>C and C++ API, static maps, synchronization and custom functions</td>
-<td>No</td>
-</tr>
-<tr>
-<td>STM32F407, FreeRTOS and lwIP</td>
-<td>IAR 9.30.1, Yambex 1.0.0</td>
-<td>Full firmware build and BIN verification against ELF, no execution</td>
-<td>No</td>
-</tr>
-<tr>
-<td>IAR Cortex-M4</td>
-<td>Compile and link</td>
-<td>No execution</td>
-<td>No</td>
-</tr>
-<tr>
-<td>IAR Cortex-M4, FreeRTOS 10.3.1</td>
-<td>Queue adapter, IAR ARM_CM4F headers</td>
-<td>Scheduler not run</td>
-<td>No</td>
-</tr>
-<tr>
-<td>STM32F407, 168 MHz, FreeRTOS and lwIP</td>
-<td>Historical</td>
-<td>4 TCP clients, RTU Slave, RTU Master and HTTP</td>
-<td>Yes, Yambex r8 <code>1ab8ef3592b24</code></td>
-</tr>
-<tr>
-<td>Nano ATmega328P, RTU 19 200</td>
-<td>Historical</td>
-<td>48/48 across three write policies</td>
-<td>Yes, <code>707b75a174f8</code></td>
-</tr>
-<tr>
-<td>STM32F103C8, 72 MHz, RTU 115 200</td>
-<td>Historical</td>
-<td>60/60 across four profiles, another 3/3 on repeat</td>
-<td>Yes, <code>707b75a174f8</code></td>
-</tr>
-</tbody>
-</table></div>
-<p>Nano and STM32F103C8 results refer to Slave snapshot <code>src-2a4702ac4078</code>. On Nano a separate instrumented BUFFERED build reached zero SRAM headroom during a maximum FC15 and failed to answer the following read. Functional passes do not establish stack headroom. Repeat board tests and FreeRTOS task stack measurements for Yambex 1.0.1 are pending. The bench results below apply to r8.</p>
-<p>On Ubuntu, the first two GCC targets passed on <code>ae5d017</code>. The GCC matrix and Clang checks passed on <code>8efae0f</code>. Both revisions have identical <code>src/</code> trees. In a full development checkout, run <code>make run-write-policy-buffered-sanitized run-frame-property run-sanitizer-matrix</code> and separately <code>make run-clang-portability</code>. Clang also compiled and partially linked the <code>nano_min</code>, <code>stm32_balanced</code> and <code>diagnostic_full</code> profiles for x86_64.</p>
-<h2 id="concurrent-operation-on-stm32f407">Concurrent operation on STM32F407</h2>
-<p>The 21 October 2026 test used Yambex r8 (<code>1ab8ef3592b24</code>). The firmware allocated one <code>MbBase</code> per TCP client for four clients. Each had its own stream framer and two 260-byte buffers. One task served all four lwIP sockets. A fifth <code>MbBase</code> handled the external USART1 line at 38 400 baud, RTU 8N1.</p>
-<p>For internal lines USART2 and USART3 the application created two <code>MbExecutor</code> objects with separate four-job FreeRTOS queues. On USART2 a single <code>MbMaster</code> read registers via FC03 and shared the line with another protocol. The device on USART3 was disabled during this run. Four TCP clients, one RTU client and one HTTP client on the host began reading at a common start signal.</p>
-<div aria-labelledby="concurrent-operation-on-stm32f407" class="table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th scope="col">Interface</th>
-<th scope="col" style="text-align:right">Requests</th>
-<th scope="col" style="text-align:right">Maximum single request on the host, ms</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Modbus TCP</td>
-<td style="text-align:right">4 × 120</td>
-<td style="text-align:right">35.47</td>
-</tr>
-<tr>
-<td>Modbus RTU</td>
-<td style="text-align:right">80</td>
-<td style="text-align:right">20.02</td>
-</tr>
-<tr>
-<td>HTTP</td>
-<td style="text-align:right">120</td>
-<td style="text-align:right">80.04</td>
-</tr>
-</tbody>
-</table></div>
-<p>The run completed without errors. The first and last of 40 state samples were 15.72 s apart. Both internal devices had data less than 2 s old at every sample. Host times include transport and scheduling. This short run does not establish a throughput limit.</p>
-<p>The IAR 9.30.1 map shows 299 209 bytes of Flash and 111 358 bytes of static RAM for the entire firmware. Yambex object modules built with <code>-Ohz</code> account for 12 414 bytes of Flash. The application stores state and buffers. For example, the array of four TCP clients accounts for 2 720 bytes of that RAM. Minimum observed free FreeRTOS heap was 8 320 bytes and the internal communication task had at least 896 bytes of unused stack during the test. These figures apply to this r8 build. The product source is outside the distribution.</p>
-<h2 id="host-processing-time">Host processing time</h2>
-<p>Median of nine batch means in µs per <code>mbProcessFrame</code> call with a test send callback. Windows x64, GCC 15.2, C99, <code>-O2</code>, QueryPerformanceCounter, 600 warm-up calls. Counts are per batch. These <a href="../../measurements/windows.csv">samples</a> depend on host load and do not measure wire or MCU latency.</p>
-<div aria-labelledby="host-processing-time" class="table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th scope="col">Request</th>
-<th scope="col" style="text-align:right">Calls</th>
-<th scope="col" style="text-align:right">DIRECT</th>
-<th scope="col" style="text-align:right">PREVALIDATE</th>
-<th scope="col" style="text-align:right">BUFFERED</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>FC06_1</td>
+<td>FC06</td>
+<td style="text-align:right">1</td>
 <td style="text-align:right">200000</td>
 <td style="text-align:right">0.127</td>
 <td style="text-align:right">0.167</td>
 <td style="text-align:right">0.181</td>
 </tr>
 <tr>
-<td>FC16_8</td>
+<td>FC16</td>
+<td style="text-align:right">8</td>
 <td style="text-align:right">90000</td>
 <td style="text-align:right">0.319</td>
 <td style="text-align:right">0.332</td>
 <td style="text-align:right">0.467</td>
 </tr>
 <tr>
-<td>FC16_123</td>
+<td>FC16</td>
+<td style="text-align:right">123</td>
 <td style="text-align:right">12000</td>
 <td style="text-align:right">2.903</td>
 <td style="text-align:right">2.897</td>
 <td style="text-align:right">4.296</td>
 </tr>
 <tr>
-<td>FC15_1968</td>
+<td>FC15</td>
+<td style="text-align:right">1968</td>
 <td style="text-align:right">2500</td>
 <td style="text-align:right">7.821</td>
 <td style="text-align:right">8.098</td>
@@ -282,12 +190,35 @@
 </tr>
 </tbody>
 </table></div>
-<h2 id="reproduction">Reproduction</h2>
-<p>Run from the full distribution or development checkout root with Python 3.10 or later. Examples require GCC and G++. Timing requires Windows and GCC. Replace the ICCARM filename with its path. Link images, maps and JSON go to the requested directories. Timing samples go to <code>build/policy-timing</code>.</p>
-<pre><code class="language-text">python tests/core/check_release_examples.py
-python tests/core/measure_profiles.py --iar iccarm.exe --out build/profiles
-python tests/core/measure_profiles.py --iar iccarm.exe --size --out build/profiles-size
+<p>Windows x64, GCC 15.2, C99, <code>-O2</code>. Each run starts with 600 warm-up calls. The test uses <code>QueryPerformanceCounter</code> and a mock send function, so the timings exclude transmission over the link. <a href="../../measurements/windows.csv">Raw timing data</a>.</p>
+<h2 id="host-tests">Host tests</h2>
+<div aria-labelledby="host-tests" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Environment</th>
+<th scope="col">Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows x64, GCC/G++ 15.2</td>
+<td>Slave and Master, both roles operating together, two independent in-memory links, C99, C11 and C++11</td>
+</tr>
+<tr>
+<td>Ubuntu x86_64, WSL2, GCC/G++ 13.3.0</td>
+<td>Buffered writes, frame handling and configuration combinations under ASan and UBSan</td>
+</tr>
+<tr>
+<td>Ubuntu x86_64, WSL2, Clang/Clang++ 18.1.3</td>
+<td>C and C++ APIs, static maps, synchronization and custom functions</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reproducing-the-measurements">Reproducing the measurements</h2>
+<p>Run these commands from the library root with Python 3.10 or later. Replace the example path to <code>iccarm.exe</code> in the first two commands with your own. Timing measurements require Windows and GCC on <code>PATH</code>.</p>
+<pre><code class="language-text">python tests/core/measure_profiles.py --iar "C:/IAR/arm/bin/iccarm.exe" --out build/profiles
+python tests/core/measure_profiles.py --iar "C:/IAR/arm/bin/iccarm.exe" --size --out build/profiles-size
 python tests/core/time_write_policy.py
 </code></pre>
-<p>See the <a href="../../../tests/core/check_release_examples.py">example checks</a>, <a href="../../../tests/core/measure_profiles.py">profile builder</a> and <a href="../../../tests/core/time_write_policy.py">timing harness</a>. The development checkout also supports <code>python tests/core/run_master_checks.py</code>, <code>python tests/core/run_master_matrix.py</code> and <code>make run-write-policy-buffered-sanitized</code> in an environment with ASan and UBSan.</p>
+<p>The <a href="../../../tests/core/measure_profiles.py">memory profiling script</a> saves <code>profiles.json</code> in each specified directory. The <a href="../../../tests/core/time_write_policy.py">timing script</a> writes the results to <code>build/policy-timing/samples.csv</code>.</p>
 </main></div></body></html>

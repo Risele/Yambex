@@ -21,4 +21,4 @@ Run `python3 examples/run.py --list` from the package root. Use `python3 example
 
 In a distribution ZIP, [graph.json](graphify-out/graph.json) indexes documented functions and map macros. Try `graphify explain "mbMasterTakeResult" --graph graphify-out/graph.json` or search by symbol. A mentions edge records the first literal occurrence in a file. Check the header or implementation before inferring behavior. For symbols outside the graph search src/.
 
-Quote [measurements](docs/en/technical/measurements.md) with the revision, target, toolchain and profile. Host checks, firmware builds and tests on hardware are distinct. The STM32F407 firmware build for 1.0.0 has no corresponding board run in this package. The multichannel bench series used r8.
+When citing [measurements](docs/en/technical/measurements.md), specify the target, toolchain and profile. Object sizes exclude stack and external buffers. PC timings measure frame processing only. They do not establish device response times.

@@ -337,4 +337,4 @@ the contract, sources and limitations, see the [Master guide](MASTER_GUIDE_EN.md
 
 ## Verification scope
 
-The [test and measurement matrix](en/technical/measurements.md) distinguishes Cortex-M4 links, host execution and Slave board tests. The FC01 and FC02 test maps one bit of a BITFIELD8 at address 65535. The response carries the low bit with the remaining response byte bits cleared.
+See [memory usage on Cortex-M4 and request processing times on a PC](en/technical/measurements.md). The FC01 and FC02 test maps one bit of a BITFIELD8 at address 65535. The response carries the low bit with the remaining response byte bits cleared.

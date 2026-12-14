@@ -114,14 +114,14 @@ Both sensors share the same field definitions. Each sensor has its own `SensorDa
 - **[Build-time configuration](docs/en/06-configuration.md).** Disable unused data areas, checks, statistics and logging. This flexibility requires familiarity with the built-in [macro API](docs/en/technical/macro-dispatch.md) for configuring the library and defining maps.
 - **[Modbus RTU](docs/en/09-rtu-stream-check.md).** The application determines frame boundaries. The Slave handler takes a complete frame and does not assemble fragments. The [Master](docs/MASTER_GUIDE_EN.md) can receive an RTU response in chunks.
 - **[Modbus TCP](docs/en/tcp-integration.md).** The handler takes a complete frame. The application can use the separate `MbTcpFramer` module to assemble frames from a TCP stream.
-- **[Sharing a link with another protocol](docs/en/technical/measurements.md).** Modbus RTU can share a communication link with another protocol. The application coordinates access to the link.
+- **[Sharing a link with another protocol](examples/11_master_integration/ASYNC_LINE_EN.md#another-protocol).** Modbus RTU can share a communication link with another protocol. The application coordinates access to the link.
 - **[Synchronization](examples/reference/mb_sync_patterns.c).** Built-in hooks let you acquire a mutex before processing a request and release it afterwards. The package includes a [FreeRTOS adapter](examples/reference/mb_freertos_mutex.c).
 - **[Logging](src/yambex_config.h).** Six log levels are available — `ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE` and `BUS`. The application chooses where to send log messages.
 
 ### Examples and documentation
 
 - [Example catalog](examples/README.en.md) — 30 host scenarios, Arduino sketches and STM32 examples.
-- [Flash and RAM usage](docs/en/technical/measurements.md) — memory usage by configuration, host test results and board tests with version details.
+- [Flash and RAM usage](docs/en/technical/measurements.md) — memory usage by profile on Cortex-M4 and request processing times on a PC.
 - [Specification](docs/SPECIFICATION.en.md) · [Error codes](docs/error_codes.en.md) · [Exchange diagrams](docs/UML_DIAGRAMS.en.md) · [AI resources](llms.txt).
 
 After extracting the archive, open `index.en.html` to read the guide or `Yambex-examples.en.html` to search the examples and source code.
@@ -244,14 +244,14 @@ static MB_MASTER_TABLE(MbMasterField, fields) = {
 - **[Настройка при сборке](docs/ru/06-configuration.md).** Можно отключить ненужные области данных, проверки, статистику и журналирование. Такая гибкость требует знакомства со встроенным [макро-API](docs/ru/technical/macro-dispatch.md). Он используется для настройки библиотеки и описания карт.
 - **[Modbus RTU](docs/ru/09-rtu-stream-check.md).** Приложение определяет границы кадра. Обработчик Slave получает полный кадр и не собирает его из фрагментов. [Master](docs/MASTER_GUIDE_RU.md) может принимать ответ RTU частями.
 - **[Modbus TCP](docs/ru/tcp-integration.md).** Обработчик получает готовый кадр. Для сборки кадров из потока TCP приложение может использовать отдельный модуль `MbTcpFramer`.
-- **[Мультипротокольность](docs/ru/technical/measurements.md).** Modbus RTU может делить одну линию с другим протоколом. Доступ к линии распределяет приложение.
+- **[Мультипротокольность](examples/11_master_integration/ASYNC_LINE_RU.md#другой-протокол).** Modbus RTU может делить одну линию с другим протоколом. Доступ к линии распределяет приложение.
 - **[Синхронизация](examples/reference/mb_sync_patterns.c).** Готовые хуки до и после обработки запроса позволяют захватить и освободить мьютекс. В комплекте есть [адаптер для FreeRTOS](examples/reference/mb_freertos_mutex.c).
 - **[Журналирование](src/yambex_config.h).** Шесть уровней детализации — `ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE` и `BUS`. Приложение выбирает, куда выводить сообщения.
 
 ### Примеры и документация
 
 - [Каталог примеров](examples/README.md) — 30 сценариев для ПК, скетчи Arduino и примеры для STM32.
-- [Расход Flash и RAM](docs/ru/technical/measurements.md) — размеры для разных конфигураций, результаты проверок на ПК и испытаний на платах с указанием версий.
+- [Расход Flash и RAM](docs/ru/technical/measurements.md) — размеры для разных профилей Cortex-M4 и время обработки запросов на ПК.
 - [Спецификация](docs/SPECIFICATION.md) · [Коды ошибок](docs/error_codes.md) · [Диаграммы обмена](docs/UML_DIAGRAMS.md) · [Материалы для ИИ](llms.txt).
 
 В распакованном архиве откройте `index.html` для чтения руководства или `Yambex-examples.html` для поиска по примерам и исходному коду.

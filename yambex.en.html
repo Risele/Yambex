@@ -160,14 +160,14 @@ static MB_MASTER_TABLE(MbMasterField, fields) = {
 <li><strong><a href="docs/en/06-configuration.html">Build-time configuration</a>.</strong> Disable unused data areas, checks, statistics and logging. This flexibility requires familiarity with the built-in <a href="docs/en/technical/macro-dispatch.html">macro API</a> for configuring the library and defining maps.</li>
 <li><strong><a href="docs/en/09-rtu-stream-check.html">Modbus RTU</a>.</strong> The application determines frame boundaries. The Slave handler takes a complete frame and does not assemble fragments. The <a href="docs/MASTER_GUIDE_EN.html">Master</a> can receive an RTU response in chunks.</li>
 <li><strong><a href="docs/en/tcp-integration.html">Modbus TCP</a>.</strong> The handler takes a complete frame. The application can use the separate <code>MbTcpFramer</code> module to assemble frames from a TCP stream.</li>
-<li><strong><a href="docs/en/technical/measurements.html">Sharing a link with another protocol</a>.</strong> Modbus RTU can share a communication link with another protocol. The application coordinates access to the link.</li>
+<li><strong><a href="examples/11_master_integration/ASYNC_LINE_EN.html#another-protocol">Sharing a link with another protocol</a>.</strong> Modbus RTU can share a communication link with another protocol. The application coordinates access to the link.</li>
 <li><strong><a href="examples/reference/mb_sync_patterns.c">Synchronization</a>.</strong> Built-in hooks let you acquire a mutex before processing a request and release it afterwards. The package includes a <a href="examples/reference/mb_freertos_mutex.c">FreeRTOS adapter</a>.</li>
 <li><strong><a href="src/yambex_config.h">Logging</a>.</strong> Six log levels are available — <code>ERROR</code>, <code>WARN</code>, <code>INFO</code>, <code>DEBUG</code>, <code>TRACE</code> and <code>BUS</code>. The application chooses where to send log messages.</li>
 </ul>
 <h2 id="examples-and-documentation">Examples and documentation</h2>
 <ul>
 <li><a href="examples/index.en.html">Example catalog</a> — 30 host scenarios, Arduino sketches and STM32 examples.</li>
-<li><a href="docs/en/technical/measurements.html">Flash and RAM usage</a> — memory usage by configuration, host test results and board tests with version details.</li>
+<li><a href="docs/en/technical/measurements.html">Flash and RAM usage</a> — memory usage by profile on Cortex-M4 and request processing times on a PC.</li>
 <li><a href="docs/SPECIFICATION.en.html">Specification</a> · <a href="docs/error_codes.en.html">Error codes</a> · <a href="docs/UML_DIAGRAMS.en.html">Exchange diagrams</a> · <a href="llms.txt">AI resources</a>.</li>
 </ul>
 <p>After extracting the archive, open <code>index.en.html</code> to read the guide or <code>Yambex-examples.en.html</code> to search the examples and source code.</p>

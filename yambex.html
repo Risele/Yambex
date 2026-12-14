@@ -160,14 +160,14 @@ static MB_MASTER_TABLE(MbMasterField, fields) = {
 <li><strong><a href="docs/ru/06-configuration.html">Настройка при сборке</a>.</strong> Можно отключить ненужные области данных, проверки, статистику и журналирование. Такая гибкость требует знакомства со встроенным <a href="docs/ru/technical/macro-dispatch.html">макро-API</a>. Он используется для настройки библиотеки и описания карт.</li>
 <li><strong><a href="docs/ru/09-rtu-stream-check.html">Modbus RTU</a>.</strong> Приложение определяет границы кадра. Обработчик Slave получает полный кадр и не собирает его из фрагментов. <a href="docs/MASTER_GUIDE_RU.html">Master</a> может принимать ответ RTU частями.</li>
 <li><strong><a href="docs/ru/tcp-integration.html">Modbus TCP</a>.</strong> Обработчик получает готовый кадр. Для сборки кадров из потока TCP приложение может использовать отдельный модуль <code>MbTcpFramer</code>.</li>
-<li><strong><a href="docs/ru/technical/measurements.html">Мультипротокольность</a>.</strong> Modbus RTU может делить одну линию с другим протоколом. Доступ к линии распределяет приложение.</li>
+<li><strong><a href="examples/11_master_integration/ASYNC_LINE_RU.html#%D0%B4%D1%80%D1%83%D0%B3%D0%BE%D0%B9-%D0%BF%D1%80%D0%BE%D1%82%D0%BE%D0%BA%D0%BE%D0%BB">Мультипротокольность</a>.</strong> Modbus RTU может делить одну линию с другим протоколом. Доступ к линии распределяет приложение.</li>
 <li><strong><a href="examples/reference/mb_sync_patterns.c">Синхронизация</a>.</strong> Готовые хуки до и после обработки запроса позволяют захватить и освободить мьютекс. В комплекте есть <a href="examples/reference/mb_freertos_mutex.c">адаптер для FreeRTOS</a>.</li>
 <li><strong><a href="src/yambex_config.h">Журналирование</a>.</strong> Шесть уровней детализации — <code>ERROR</code>, <code>WARN</code>, <code>INFO</code>, <code>DEBUG</code>, <code>TRACE</code> и <code>BUS</code>. Приложение выбирает, куда выводить сообщения.</li>
 </ul>
 <h2 id="примеры-и-документация">Примеры и документация</h2>
 <ul>
 <li><a href="examples/index.html">Каталог примеров</a> — 30 сценариев для ПК, скетчи Arduino и примеры для STM32.</li>
-<li><a href="docs/ru/technical/measurements.html">Расход Flash и RAM</a> — размеры для разных конфигураций, результаты проверок на ПК и испытаний на платах с указанием версий.</li>
+<li><a href="docs/ru/technical/measurements.html">Расход Flash и RAM</a> — размеры для разных профилей Cortex-M4 и время обработки запросов на ПК.</li>
 <li><a href="docs/SPECIFICATION.html">Спецификация</a> · <a href="docs/error_codes.html">Коды ошибок</a> · <a href="docs/UML_DIAGRAMS.html">Диаграммы обмена</a> · <a href="llms.txt">Материалы для ИИ</a>.</li>
 </ul>
 <p>В распакованном архиве откройте <code>index.html</code> для чтения руководства или <code>Yambex-examples.html</code> для поиска по примерам и исходному коду.</p>
